@@ -87,27 +87,34 @@ function sourceFiles() {
 }
 function inspectEnvironment(bridgeExtension) {
   let environment;
-  const piExecutable = fs.realpathSync(
-    execFileSync("/usr/bin/which", ["pi"], {
-      env: { PATH: process.env.PATH ?? "/usr/bin:/bin" },
-      encoding: "utf8",
-      timeout: 5000,
-    }).trim()
-  );
-  const piVersion = execFileSync(piExecutable, ["--version"], {
-    env: {
-      PATH: path.dirname(process.execPath) + ":/usr/bin:/bin",
-      HOME: "/nonexistent-qni-version-home",
-      PI_CODING_AGENT_DIR: "/nonexistent-qni-version-home/.pi/agent",
-      JITI_FS_CACHE: "false",
-    },
-    encoding: "utf8",
-    timeout: 5000,
-  }).trim();
-  assert.match(piVersion, /1\.5\.0/);
   const sdkEntry = require.resolve("@anthropic-ai/claude-agent-sdk", {
     paths: [path.dirname(bridgeExtension)],
   });
+  const piRelease = path.resolve(
+    path.dirname(sdkEntry),
+    "../../../../install/releases/1.5.0"
+  );
+  const piExecutable = fs.realpathSync(
+    path.join(
+      piRelease,
+      "node_modules/@earendil-works/pi-coding-agent/dist/cli.js"
+    )
+  );
+  const piVersion = execFileSync(
+    process.execPath,
+    [piExecutable, "--version"],
+    {
+      env: {
+        PATH: path.dirname(process.execPath) + ":/usr/bin:/bin",
+        HOME: "/nonexistent-qni-version-home",
+        PI_CODING_AGENT_DIR: "/nonexistent-qni-version-home/.pi/agent",
+        JITI_FS_CACHE: "false",
+      },
+      encoding: "utf8",
+      timeout: 5000,
+    }
+  ).trim();
+  assert.match(piVersion, /1\.5\.0/);
   const sdkPackage = path.join(path.dirname(sdkEntry), "package.json");
   const sdkVersion = JSON.parse(fs.readFileSync(sdkPackage)).version;
   assert.equal(sdkVersion, "0.3.293");
@@ -141,10 +148,7 @@ function inspectEnvironment(bridgeExtension) {
     piExecutable,
     piSha256: sha(piExecutable),
     piVersion,
-    runtimeReadOnly: [
-      path.resolve(path.dirname(piExecutable), "../install/releases/1.5.0"),
-      path.resolve(path.dirname(sdkEntry), "../.."),
-    ],
+    runtimeReadOnly: [piRelease, path.resolve(path.dirname(sdkEntry), "../..")],
     sdkDirectory: path.dirname(sdkEntry),
     sdkTreeSha256: treeHash(path.dirname(sdkEntry)),
     sdkEntry,
@@ -162,10 +166,7 @@ function inspectEnvironment(bridgeExtension) {
     fs.readFileSync(environment.bridgePackage)
   ).version;
   assert.equal(environment.bridgeVersion, "0.9.3");
-  const scope = path.resolve(
-    path.dirname(piExecutable),
-    "../install/releases/1.5.0/node_modules/@earendil-works"
-  );
+  const scope = path.join(piRelease, "node_modules/@earendil-works");
   environment.piRuntimeTrees = [
     "pi-coding-agent",
     "pi-ai",
