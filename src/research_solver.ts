@@ -157,20 +157,22 @@ const INVALID_NEUTRAL_CIRCUIT_JSON_SUBMISSION =
   "qni __invalid-neutral-circuit-json-submission__";
 const PI_EXECUTION_ERROR_SUBMISSION = "qni __pi-execution-error__";
 const PI_TIMEOUT_MS = 60 * 60 * 1000;
-const PI_TASK_SETTINGS = {
+export const PI_TASK_SETTINGS = {
   retry: { enabled: false, provider: { maxRetries: 0 } },
   transport: "sse",
   cacheWarming: "off",
   compaction: { enabled: false },
 } as const;
-const CLAUDE_BRIDGE_PROCESS_ENV = {
+export const CLAUDE_BRIDGE_PROCESS_ENV = {
   CLAUDE_CODE_MAX_RETRIES: "0",
   CLAUDE_CODE_NO_MODEL_FALLBACK: "1",
   CLAUDE_CODE_DISABLE_MODEL_ACCESS_FALLBACK: "1",
   CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK: "1",
 } as const;
 const CLAUDE_BRIDGE_PROVIDER = "claude-bridge";
-const CLAUDE_BRIDGE_CONFIG = { provider: { settingSources: [] } } as const;
+export const CLAUDE_BRIDGE_CONFIG = {
+  provider: { settingSources: [] },
+} as const;
 const CLAUDE_BRIDGE_INVALID_CONFIG_PROBE = {
   provider: { settingSources: "qni-invalid-setting-sources-probe" },
 } as const;

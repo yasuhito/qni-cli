@@ -1,0 +1,216 @@
+const { test } = require("node:test"),
+  assert = require("node:assert/strict"),
+  fs = require("node:fs"),
+  path = require("node:path"),
+  os = require("node:os");
+const {
+  prepare,
+  executeCell,
+  runRpc,
+  observedTotals,
+} = require("./qni_assistance_pilot");
+const ROOT = path.resolve(__dirname, ".."),
+  compiled = path.join(ROOT, "tmp/typescript-tests/src");
+function temp() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), "qni-pilot-rpc-test-"));
+}
+function fakeRpc() {
+  return path.join(ROOT, "test/fixtures/qni_pilot_rpc.cjs");
+}
+function setup(root) {
+  const dir = path.join(root, "bridge-src");
+  fs.mkdirSync(dir);
+  const bridge = path.join(dir, "bridge.js");
+  fs.writeFileSync(
+    bridge,
+    "// synthetic bridge placeholder; never loaded by fixture"
+  );
+  return prepare(path.join(root, "pilot"), {
+    compiled,
+    bridgeExtension: bridge,
+    validationOnly: true,
+  });
+}
+test("prepares exactly eight fresh fixed-task cells with identical prompts and no model execution", () => {
+  const root = temp();
+  try {
+    const p = setup(root);
+    assert.equal(p.protocol.cells.length, 8);
+    assert(
+      p.protocol.cells.every(
+        (c) =>
+          c.taskId === "basic-gates/two-qubit-gate-1" && c.thinking === "high"
+      )
+    );
+    assert.equal(p.protocol.tokenHardLimits, false);
+    assert.equal(p.protocol.billingStopGuaranteed, false);
+    assert(!fs.existsSync(path.join(p.output, "00")));
+    assert.match(
+      fs.readFileSync(path.join(p.output, "user.txt"), "utf8"),
+      /asin\/acos\/atan/
+    );
+    assert.throws(() => setup(root));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+test("mock RPC executes all eight cells, grades privately and does not reuse either arm workspace", async () => {
+  const root = temp();
+  try {
+    const p = setup(root),
+      fake = fakeRpc(root),
+      inodes = new Set(),
+      modelPaths = new Set();
+    for (const cell of p.protocol.cells) {
+      const r = await executeCell(p.output, cell.id, {
+        piCommand: { command: process.execPath, prefix: [fake, "ok"] },
+      });
+      assert.equal(r.failure, null, JSON.stringify(r));
+      assert.equal(r.validationOnly, true);
+      inodes.add(r.workspaceIdentity);
+      modelPaths.add(r.workspaceModelPath);
+      assert(!fs.existsSync(path.join(p.output, "active-workspace")));
+      assert.equal(r.visibleTurns.length, 1);
+      assert.equal(r.observedReportedTotals.output, 5);
+      assert.equal(r.allUpstreamUsage, null);
+      assert(["failed", "passed", "disallowed"].includes(r.grading.status));
+      const circuit = path.join(p.output, cell.id, "workspace/circuit.json");
+      assert.equal(fs.existsSync(circuit), cell.arm === "qni-assisted");
+    }
+    assert.equal(inodes.size, 8);
+    assert.equal(modelPaths.size, 1);
+    await assert.rejects(
+      executeCell(p.output, "00", {
+        piCommand: { command: process.execPath, prefix: [fake, "ok"] },
+      })
+    );
+    await assert.rejects(
+      executeCell(p.output, "08", {
+        piCommand: { command: process.execPath, prefix: [fake, "ok"] },
+      })
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+for (const mode of [
+  "missing",
+  "burst",
+  "wrong",
+  "endpoint",
+  "response-wrong",
+  "error",
+  "recovery",
+  "timeout",
+  "duplicate",
+  "malformed",
+  "ui",
+])
+  test("stops on " + mode + " without fallback or a later cell", async () => {
+    const root = temp();
+    try {
+      const p = setup(root),
+        fake = fakeRpc(root);
+      const r = await executeCell(p.output, "00", {
+        piCommand: { command: process.execPath, prefix: [fake, mode] },
+        answerWallMs: 70,
+        setupMs: 2000,
+        outerMs: 3000,
+      });
+      assert(r.failure);
+      if (mode === "burst") {
+        assert.equal(
+          r.answerWallMs,
+          null,
+          "no task send after the first protocol error"
+        );
+        assert.equal(r.taskPromptSendAttempted, false);
+        assert.equal(
+          r.visibleTurns[0].usage.output,
+          3,
+          "retain late partial accounting after stop"
+        );
+      }
+      assert(fs.existsSync(path.join(p.output, "STOP.json")));
+      if (["missing", "wrong", "endpoint"].includes(mode))
+        assert(!fs.existsSync(path.join(p.output, "00/ordinary-prompt-sent")));
+      await assert.rejects(
+        executeCell(p.output, "01", {
+          piCommand: { command: process.execPath, prefix: [fake, "ok"] },
+        })
+      );
+      assert.equal(r.upstreamBillingStopGuaranteed, false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+test("missing terminal usage remains unknown, not fabricated as zero", async () => {
+  const root = temp();
+  try {
+    const p = setup(root),
+      fake = fakeRpc(root),
+      r = await executeCell(p.output, "00", {
+        piCommand: {
+          command: process.execPath,
+          prefix: [fake, "missing-usage"],
+        },
+      });
+    assert.equal(r.failure, null);
+    assert.equal(r.usageIncomplete, true);
+    assert.equal(r.visibleTurns[0].usage, null);
+    assert.equal(r.observedReportedTotals, null);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+test("approval, validation-only and input-freeze gates stop before workspace creation", async () => {
+  const root = temp();
+  try {
+    const p = setup(root);
+    await assert.rejects(executeCell(p.output, "00"));
+    await assert.rejects(
+      executeCell(p.output, "00", {
+        allowModelCalls: true,
+        approvedProtocolSha256: p.sha256,
+      })
+    );
+    assert(!fs.existsSync(path.join(p.output, "00")));
+    fs.appendFileSync(path.join(p.output, "user.txt"), "tampered");
+    await assert.rejects(
+      executeCell(p.output, "00", {
+        piCommand: { command: process.execPath, prefix: [fakeRpc(root), "ok"] },
+      })
+    );
+    assert(!fs.existsSync(path.join(p.output, "00")));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("usage aggregates finalized messages only, with reasoning a subset of output", () => {
+  assert.deepEqual(
+    observedTotals([
+      {
+        usage: {
+          input: 1,
+          output: 7,
+          cacheRead: 2,
+          cacheWrite: 3,
+          reasoning: 5,
+        },
+      },
+      {
+        usage: {
+          input: 4,
+          output: 8,
+          cacheRead: 5,
+          cacheWrite: 6,
+          reasoning: 6,
+        },
+      },
+    ]),
+    { input: 5, output: 15, cacheRead: 7, cacheWrite: 9, reasoning: 11 }
+  );
+  assert.equal(observedTotals([{}]), null);
+});
+module.exports = { fakeRpc };
