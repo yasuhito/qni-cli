@@ -16,6 +16,14 @@
 
 - Then リポジトリファイル "docs/reports/qni-assistance-preparation-2026-11-05.md" は "SDK へ `maxTokens` と `maxTurns` が渡らない" を含む
 
+## Scenario: SDK の taskBudget を累積出力の厳密な上限とみなさない
+
+- Then リポジトリファイル "docs/reports/qni-budget-compatibility-2026-11-05.md" は "24,009" を含む
+
+## Scenario: 帰属が曖昧な文字列を勝手に伏せ字にしない
+
+- Then リポジトリファイル "docs/reports/qni-budget-compatibility-2026-11-05.md" は "確定した置換規則は0件" を含む
+
 ## Scenario: 公開候補の伏せ字は正確な対象が分かってから作る
 
 - Then リポジトリファイル "docs/reports/qni-assistance-preparation-2026-11-05.md" は "認証ストアを再読して置換対象を補わない" を含む
