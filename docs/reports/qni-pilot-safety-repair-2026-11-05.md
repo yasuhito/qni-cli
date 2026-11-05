@@ -65,4 +65,10 @@ Bridge の合成メッセージ要求は6回だった。モデル名と `high` �
 
 raw は許可された方法で独立した内容検証を終える必要がある。それまで Git へ追加せず、人間へ公開承認を求めない。試験の承認と公開の承認は別である。
 
-実装の確定後に、審査用の新しいソース HEAD と `protocol.json` のハッシュを追記する。この資料には実際の認証ファイルをまだ指定しておらず、そのままでは実モデルを開始できない。
+## 固定した安全審査用の資料
+
+実装 HEAD は `92b54334de38c8c042826a7f928f8c6d38d32e48`。清浄な作業木で `--prepare` だけを実行した。審査用の `pilot-safety-private/protocol-review/protocol.json` の SHA-256 は `ebf2e8e912d66e600ca3824ae149c26597cd10e6f56887dfef6e7d112f636937` である。`proposalStatus` は安全審査用、`credentialBindings` は空、`realAuthTransportValidated` は `false` である。この資料のままでは実モデルを開始できない。
+
+局所テスト54件が成功した。`npm run check` と実装コミットのフックも成功し、Cucumber は1,585シナリオ・4,246ステップ、パッケージの動作確認も成功した。CI 成功は確認していない。
+
+実装確定後にも、`native-bridge-final/native-validation.json` と `codex-native-final/codex-native-capture.json` を新しい私有領域に生成した。前者は実 Bridge・SDK・同梱 CLI と qni の往復、後者は組み込み Codex の送信前捕捉である。両方とも実装 HEAD と同じコードで検証し、実推論は0件である。これらと `raw-hash-comparison.json`、`raw-existing-structural-evidence.json` を、安全修正と非本文の追加照合の審査資料とする。内容の独立検証に代えるものではない。
