@@ -5,6 +5,7 @@ const {
   knownUsage,
   safeMessage,
   sourceSha,
+  verifySmoke,
 } = require("./qni_native_cell");
 test("native caller cannot open auth before an exact checked-source execution command", () => {
   assert.throws(
@@ -40,6 +41,45 @@ test("CLI refuses an unchecked source before constructing a native SDK session",
   assert.equal(r.status, 1);
   assert.match(r.stderr, /sensitive error text omitted/);
   assert.equal(r.stdout, "");
+});
+test("smoke requires successful build followed by actual nonempty run or expect output", () => {
+  assert.equal(verifySmoke([]).status, "unused");
+  assert.equal(
+    verifySmoke([
+      { type: "start", id: "a", args: ["add"] },
+      { type: "end", id: "a", result: { code: 0, displayText: "" } },
+    ]).passed,
+    false
+  );
+  const records = [
+    { type: "start", id: "a", args: ["add", "X"] },
+    { type: "end", id: "a", result: { code: 0, displayText: "" } },
+    { type: "start", id: "b", args: ["run"] },
+    {
+      type: "end",
+      id: "b",
+      result: { code: 0, displayText: "synthetic actual output" },
+    },
+  ];
+  assert.equal(verifySmoke(records).passed, true);
+  assert.equal(verifySmoke([...records, { type: "error" }]).status, "error");
+});
+test("dedicated smoke CLI refuses unchecked sources and arbitrary extra arms", () => {
+  const { spawnSync } = require("node:child_process"),
+    path = require("node:path");
+  for (const args of [
+    ["--smoke", "not-checked"],
+    ["--smoke", "no-tools", "not-checked"],
+    ["--finish-smoke", "no-tools"],
+  ]) {
+    const r = spawnSync(
+      process.execPath,
+      [path.join(__dirname, "qni_native_cell.js"), ...args],
+      { encoding: "utf8" }
+    );
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout, "");
+  }
 });
 test("normalized absent usage is unknown rather than zero", () => {
   assert.equal(

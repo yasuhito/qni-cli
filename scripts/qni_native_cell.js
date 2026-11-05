@@ -12,8 +12,11 @@ const ROOT = path.resolve(__dirname, ".."),
     "/home/yasuhito/.local/share/qni-evidence/model-effort-matrix-20261104",
   INPUT = BASE + "/pilot-direct-native-proposal-private",
   OUTPUT = BASE + "/pilot-native-caller-private/cells",
+  SMOKE_OUTPUT = BASE + "/pilot-native-smoke-private/cell",
   WORKSPACE = INPUT + "/active-workspace",
   AUTH = "/home/yasuhito/.pi/agent/auth.json";
+const SMOKE_INSTRUCTION =
+  "\n\n追加の道具往復確認: qniで検算してから回答する。これは性能比較ではない。最終回答の前に、qni で課題の回路を作成し、run または expect を実行して、実際に返された出力を確認してください。検算結果を確認してから、同じ中立 JSON だけを最終回答として返してください。非公開の採点機能や標準解にはアクセスしないでください。";
 const SDK =
   "/home/yasuhito/.pi/agent/install/releases/1.5.0/node_modules/@earendil-works/pi-coding-agent/dist/index.js";
 const HASHES = {
@@ -60,6 +63,39 @@ function safeMessage(m) {
     errorMessageOmitted: Boolean(m.errorMessage),
   };
 }
+function verifySmoke(records) {
+  const starts = new Map();
+  let built = false;
+  const outputs = [];
+  if (!records.length)
+    return { passed: false, status: "unused", verificationOutputs: [] };
+  for (const record of records) {
+    if (record.type === "error" || record.type === "blocked")
+      return { passed: false, status: "error", verificationOutputs: outputs };
+    if (record.type === "start") starts.set(record.id, record.args);
+    if (record.type === "end") {
+      if (record.result?.code !== 0)
+        return { passed: false, status: "error", verificationOutputs: outputs };
+      const args = starts.get(record.id) ?? [];
+      if (args[0] === "add") built = true;
+      if (
+        built &&
+        ["run", "expect"].includes(args[0]) &&
+        record.result.displayText?.trim()
+      )
+        outputs.push({
+          id: record.id,
+          args,
+          output: record.result.displayText,
+        });
+    }
+  }
+  return {
+    passed: outputs.length > 0,
+    status: outputs.length ? "verified" : "verification-missing",
+    verificationOutputs: outputs,
+  };
+}
 async function authMetadata() {
   const { getAgentDir } = await import(
     path.join(path.dirname(SDK), "config.js")
@@ -87,9 +123,10 @@ async function authMetadata() {
 async function runCell({
   arm,
   checkedSourceSha,
+  smoke = false,
   validationOnly = false,
   modelRuntime,
-  output = OUTPUT,
+  output = smoke ? SMOKE_OUTPUT : OUTPUT,
   workspace = WORKSPACE,
   expectedBaseUrl = "https://chatgpt.com/backend-api",
 } = {}) {
@@ -97,7 +134,7 @@ async function runCell({
   const started = Date.now();
   if (!validationOnly) {
     validateExecution(arm, checkedSourceSha, process.pid === 1);
-    assert.equal(output, OUTPUT);
+    assert.equal(output, smoke ? SMOKE_OUTPUT : OUTPUT);
     assert.equal(workspace, WORKSPACE);
     assert.equal(expectedBaseUrl, "https://chatgpt.com/backend-api");
     assert(!modelRuntime, "native runtime may not be substituted");
@@ -113,7 +150,9 @@ async function runCell({
     });
   }
   assert(["no-tools", "qni-assisted"].includes(arm), "unapproved arm");
-  const id = arm === "no-tools" ? "00" : "01";
+  if (smoke)
+    assert.equal(arm, "qni-assisted", "smoke is one fixed qni-assisted run");
+  const id = smoke || arm === "no-tools" ? "00" : "01";
   if (id === "01") {
     const first = JSON.parse(fs.readFileSync(output + "/00/finish.json"));
     assert(
@@ -132,9 +171,11 @@ async function runCell({
     "workspace must be fresh and empty"
   );
   const system = fs.readFileSync(INPUT + "/system.txt", "utf8"),
-    user = fs.readFileSync(INPUT + "/user.txt", "utf8");
+    baseUser = fs.readFileSync(INPUT + "/user.txt", "utf8");
   assert.equal(sha(system), HASHES.system);
-  assert.equal(sha(user), HASHES.user);
+  assert.equal(sha(baseUser), HASHES.user);
+  const user = baseUser + (smoke ? SMOKE_INSTRUCTION : "");
+  fs.writeFileSync(artifacts + "/user.txt", user, { mode: 0o600, flag: "wx" });
   const taskSha256 = sha(
     fs.readFileSync(
       ROOT + "/benchmarks/quantum-katas/basic-gates/two-qubit-gate-1.md"
@@ -149,6 +190,9 @@ async function runCell({
     arm,
     validationOnly,
     sourceSha256: sourceSha(),
+    smoke,
+    systemSha256: sha(system),
+    userSha256: sha(user),
     taskSha256,
     started,
     provider: "openai-codex",
@@ -294,6 +338,14 @@ async function runCell({
         failure = "unapproved-tool-attempt";
         void session.abort();
       }
+      if (
+        smoke &&
+        event.type === "tool_execution_end" &&
+        (event.isError || event.result?.isError)
+      ) {
+        failure = "smoke-tool-error";
+        void session.abort();
+      }
       if (event.type === "message_end" && event.message?.role === "assistant") {
         turns.push(safeMessage(event.message));
         if (
@@ -381,8 +433,21 @@ async function runCell({
   const toolAttempts = turns.flatMap((m) =>
     (m.content ?? []).filter((c) => c.type === "toolCall")
   );
+  let smokeVerification = null;
+  if (smoke) {
+    const file = artifacts + "/tools.jsonl";
+    smokeVerification = verifySmoke(
+      fs.existsSync(file)
+        ? fs.readFileSync(file, "utf8").trim().split("\n").map(JSON.parse)
+        : []
+    );
+    if (!smokeVerification.passed)
+      failure ??= "smoke-" + smokeVerification.status;
+  }
   const result = {
     arm,
+    smoke,
+    smokeVerification,
     validationOnly,
     failure,
     toolAttempts,
@@ -405,10 +470,15 @@ async function runCell({
 }
 async function finishCell(
   arm,
-  { output = OUTPUT, workspace = WORKSPACE } = {}
+  {
+    smoke = false,
+    output = smoke ? SMOKE_OUTPUT : OUTPUT,
+    workspace = WORKSPACE,
+  } = {}
 ) {
   assert(["no-tools", "qni-assisted"].includes(arm));
-  const artifacts = output + "/" + (arm === "no-tools" ? "00" : "01");
+  if (smoke) assert.equal(arm, "qni-assisted");
+  const artifacts = output + "/" + (smoke || arm === "no-tools" ? "00" : "01");
   const check = spawnSync("/usr/bin/lsof", ["-t", "+D", workspace], {
     env: { PATH: "/usr/bin:/bin", LANG: "C" },
     encoding: "utf8",
@@ -422,12 +492,13 @@ async function finishCell(
     ? JSON.parse(fs.readFileSync(artifacts + "/result.json"))
     : {
         arm,
+        smoke,
         failure: "model-process-interrupted",
         observedReportedTotals: null,
         allUpstreamUsage: null,
         usageIncomplete: true,
       };
-  if (!result.failure) {
+  if (!result.failure || (smoke && result.finalText)) {
     const { convertNeutralCircuitJsonToQniSubmission } = require(
       path.join(
         ROOT,
@@ -460,16 +531,17 @@ async function finishCell(
       { cwd: ROOT, timeoutMs: 10000, maxBytes: 1048576 }
     );
     write(artifacts + "/grade-output.json", grade);
-    if (grade.reason || grade.signal) result.failure = "grading-process-failed";
+    if (grade.reason || grade.signal)
+      result.failure ??= "grading-process-failed";
     else {
       try {
         result.grading = JSON.parse(grade.stdout);
         assert.equal(result.grading.taskId, "basic-gates/two-qubit-gate-1");
         assert.equal(result.grading.exitCode, grade.code);
         if (grade.code !== 0 || result.grading.status !== "passed")
-          result.failure = "grading-not-passed";
+          result.failure ??= "grading-not-passed";
       } catch {
-        result.failure = "grading-result-invalid";
+        result.failure ??= "grading-result-invalid";
       }
     }
   }
@@ -484,7 +556,18 @@ if (require.main === module)
     assert.equal(extra.length, 0);
     let r;
     if (mode === "--run") r = await runCell({ arm, checkedSourceSha: hash });
-    else {
+    else if (mode === "--smoke") {
+      assert.equal(hash, undefined);
+      r = await runCell({
+        arm: "qni-assisted",
+        smoke: true,
+        checkedSourceSha: arm,
+      });
+    } else if (mode === "--finish-smoke") {
+      assert.equal(arm, undefined);
+      assert.equal(hash, undefined);
+      r = await finishCell("qni-assisted", { smoke: true });
+    } else {
       assert.equal(mode, "--finish");
       assert.equal(hash, undefined);
       r = await finishCell(arm);
@@ -513,4 +596,7 @@ module.exports = {
   HASHES,
   WORKSPACE,
   OUTPUT,
+  SMOKE_OUTPUT,
+  SMOKE_INSTRUCTION,
+  verifySmoke,
 };
