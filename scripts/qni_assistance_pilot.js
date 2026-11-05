@@ -6,6 +6,7 @@ const fs = require("node:fs"),
 const { execFileSync } = require("node:child_process");
 const { StringDecoder } = require("node:string_decoder");
 const { boundedProcess, runQni } = require("./qni_pilot_tool");
+const { lifetimeArguments } = require("./qni_pilot_lifetime");
 const {
   POLICY,
   cellEnvironment,
@@ -13,6 +14,8 @@ const {
   initializeHome,
   settingsHashes,
   credentialMounts,
+  loopbackModels,
+  cleanupOwnedHome,
 } = require("./qni_pilot_environment");
 const ROOT = path.resolve(__dirname, ".."),
   TASK = "basic-gates/two-qubit-gate-1",
@@ -122,27 +125,37 @@ function inspectEnvironment(bridgeExtension) {
     "@anthropic-ai/claude-agent-sdk-linux-x64/claude",
     { paths: [path.dirname(sdkEntry)] }
   );
-  const versionHome = fs.mkdtempSync(
+  const versionRoot = fs.mkdtempSync(
     path.join(require("node:os").tmpdir(), "qni-pilot-version-")
   );
-  let nativeVersion;
+  const versionHome = path.join(versionRoot, "home");
+  initializeHome(versionHome, {}, {});
+  let nativeVersion, versionHomeCleanup;
   try {
     nativeVersion = execFileSync(
-      "/usr/bin/unshare",
-      ["--user", "--map-current-user", "--net", native, "--version"],
-      {
-        env: {
-          PATH: "/usr/bin:/bin",
-          HOME: versionHome,
-          CLAUDE_CONFIG_DIR: path.join(versionHome, "config"),
-        },
-        encoding: "utf8",
-        timeout: 5000,
-      }
+      "/usr/bin/bwrap",
+      [
+        "--unshare-net",
+        ...lifetimeArguments(native, ["--version"], {
+          cwd: versionHome,
+          env: {
+            PATH: "/usr/bin:/bin",
+            HOME: versionHome,
+            CLAUDE_CONFIG_DIR: path.join(versionHome, "config"),
+          },
+          writable: [versionHome],
+          timeoutMs: 5000,
+        }),
+      ],
+      { env: { PATH: "/usr/bin:/bin" }, encoding: "utf8", timeout: 6000 }
     ).trim();
     assert.match(nativeVersion, /2\.1\.293/);
   } finally {
-    fs.rmSync(versionHome, { recursive: true, force: true });
+    // execFileSync has reaped the owned Bubblewrap wrapper (or never spawned it).
+    versionHomeCleanup = cleanupOwnedHome(versionHome, {
+      consumersEnded: true,
+    });
+    fs.rmdirSync(versionRoot);
   }
   environment = {
     piExecutable,
@@ -158,6 +171,7 @@ function inspectEnvironment(bridgeExtension) {
     sdkVersion,
     native,
     nativeVersion,
+    versionHomeCleanup,
     nativeSha256: sha(native),
     bridgePackage: path.join(path.dirname(bridgeExtension), "../package.json"),
   };
@@ -175,9 +189,11 @@ function inspectEnvironment(bridgeExtension) {
     const directory = path.join(scope, name, "dist");
     return { directory, sha256: treeHash(directory) };
   });
-  environment.osLifetimeTools = ["/usr/bin/bwrap", "/usr/bin/timeout"].map(
-    (file) => ({ file, sha256: sha(file) })
-  );
+  environment.osLifetimeTools = [
+    "/usr/bin/bwrap",
+    "/usr/bin/timeout",
+    "/usr/bin/lsof",
+  ].map((file) => ({ file, sha256: sha(file) }));
   environment.kernel = require("node:os").release();
   return environment;
 }
@@ -190,6 +206,10 @@ function prepare(
     credentialBindings = {},
   } = {}
 ) {
+  assert(
+    credentialBindings && Object.keys(credentialBindings).length === 0,
+    "live credential bindings disabled pending refresh/writeback approval"
+  );
   validateBindings(credentialBindings);
   process.umask(0o077);
   output = path.resolve(output);
@@ -270,12 +290,16 @@ function prepare(
         taskId: TASK,
       });
   const protocol = {
-    schema: "qni-one-task-pilot-v2",
+    schema: "qni-one-task-pilot-v3",
     environmentPolicy: POLICY,
     credentialBindings,
     realAuthTransportValidated: false,
+    authHandlingStatus:
+      "blocked: native refresh/writeback scope unapproved; read-only binds withdrawn",
+    homeRetention:
+      "nonsecret settings hashes only; owned temporary HOME removed after consumer checks",
     proposalStatus:
-      "safety-review-only; explicit auth bindings and new review/approval required",
+      "mock-validated; live auth ownership/writeback blocked; credentialBindings must remain empty",
     validationOnly,
     environment,
     sourceHead: execFileSync("git", ["rev-parse", "HEAD"], {
@@ -330,6 +354,10 @@ function prepare(
 function validateProtocol(folder) {
   const p = JSON.parse(fs.readFileSync(path.join(folder, "protocol.json")));
   assert.equal(p.environmentPolicy, POLICY);
+  assert(
+    p.credentialBindings && Object.keys(p.credentialBindings).length === 0,
+    "live credential bindings remain disabled"
+  );
   validateBindings(p.credentialBindings);
   assert.deepEqual(
     p.cells.map((x) => [x.provider, x.model]),
@@ -467,9 +495,10 @@ async function runRpc(command, args, options) {
           s.thinkingLevel !== "high" ||
           s.autoCompactionEnabled !== false ||
           s.model.baseUrl !==
-            (cell.provider === "openai-codex"
-              ? "https://chatgpt.com/backend-api"
-              : "claude-bridge") ||
+            (options.expectedBaseUrl ??
+              (cell.provider === "openai-codex"
+                ? "https://chatgpt.com/backend-api"
+                : "claude-bridge")) ||
           s.model.api !==
             (cell.provider === "openai-codex"
               ? "openai-codex-responses"
@@ -656,6 +685,14 @@ async function executeCell(
   );
   const cell = protocol.cells.find((x) => x.id === id);
   assert(cell, "unknown cell");
+  const codexLoopback = mock ? piCommand.fixture?.codexLoopbackUrl : undefined;
+  const fixtureModels = codexLoopback
+    ? loopbackModels(codexLoopback, {
+        validationOnly: protocol.validationOnly,
+        mock,
+        provider: cell.provider,
+      })
+    : null;
   for (const previous of protocol.cells.slice(0, Number(id)))
     assert(
       fs.existsSync(path.join(folder, previous.id, "result.json")),
@@ -698,6 +735,12 @@ async function executeCell(
     path.join(workspace, ".pi/settings.json"),
     path.join(workspace, ".pi/claude-bridge.json"),
   ]);
+  if (fixtureModels)
+    fs.writeFileSync(
+      path.join(home, ".pi/agent/models.json"),
+      JSON.stringify(fixtureModels, null, 2) + "\n",
+      { mode: 0o600 }
+    );
   const configHashes = settingsHashes(configFiles);
   write(path.join(artifacts, "nonsecret-settings.json"), configHashes);
   write(path.join(workspace, ".pi/pilot-cell.json"), {
@@ -711,7 +754,8 @@ async function executeCell(
       ...piCommand.fixture,
       validationOnly: true,
     });
-  let result;
+  let result,
+    homeConsumersEnded = true;
   try {
     const env = cellEnvironment(
       home,
@@ -738,11 +782,30 @@ async function executeCell(
       prefix = piCommand?.prefix ?? [
         path.join(protocol.environment.piRuntimeTrees[0].directory, "cli.js"),
       ];
+    const lifetime = {
+      deadlineMs: CAPS.piOsLifetimeMs,
+      readOnly: [
+        __dirname,
+        protocol.runtime.compiled,
+        protocol.runtime.modules,
+        protocol.runtime.package,
+        path.dirname(protocol.bridgeExtension),
+        ...(protocol.environment?.runtimeReadOnly ?? []),
+        ...(piCommand?.readOnly ?? []),
+        ...prefix.filter((p) => path.isAbsolute(p) && fs.existsSync(p)),
+      ],
+      writable: [workspace, artifacts, home],
+      mounts,
+    };
+    homeConsumersEnded = false;
     const version = await boundedProcess(command, [...prefix, "--version"], {
+      cwd: workspace,
       timeoutMs: 5000,
       maxBytes: 4096,
       env,
+      lifetime,
     });
+    homeConsumersEnded = version.ownedPidNamespaceEnded === true;
     assert.equal(version.code, 0);
     assert.match(version.stdout, /1\.5\.0/);
     const args = [
@@ -771,21 +834,7 @@ async function executeCell(
       "--system-prompt",
       fs.readFileSync(path.join(folder, "system.txt"), "utf8"),
     ];
-    const lifetime = {
-      deadlineMs: CAPS.piOsLifetimeMs,
-      readOnly: [
-        __dirname,
-        protocol.runtime.compiled,
-        protocol.runtime.modules,
-        protocol.runtime.package,
-        path.dirname(protocol.bridgeExtension),
-        ...(protocol.environment?.runtimeReadOnly ?? []),
-        ...(piCommand?.readOnly ?? []),
-        ...prefix.filter((p) => path.isAbsolute(p) && fs.existsSync(p)),
-      ],
-      writable: [workspace, artifacts, home],
-      mounts,
-    };
+    homeConsumersEnded = false;
     result = await runRpc(command, args, {
       cell,
       workspace,
@@ -793,10 +842,14 @@ async function executeCell(
       user: fs.readFileSync(path.join(folder, "user.txt"), "utf8"),
       env,
       lifetime,
+      expectedBaseUrl: codexLoopback
+        ? new URL(codexLoopback).origin
+        : undefined,
       answerWallMs,
       setupMs,
       outerMs,
     });
+    homeConsumersEnded = result.process.ownedPidNamespaceEnded === true;
     validateProtocol(folder);
     assert.deepEqual(
       settingsHashes(configFiles),
@@ -851,7 +904,6 @@ async function executeCell(
   }
   try {
     fs.renameSync(workspace, workspaceArchive);
-    fs.renameSync(home, path.join(artifacts, "home"));
   } catch (error) {
     result = {
       ...result,
@@ -859,8 +911,21 @@ async function executeCell(
       error: error.message,
     };
   }
+  let homeCleanup;
+  try {
+    homeCleanup = cleanupOwnedHome(home, {
+      consumersEnded: homeConsumersEnded,
+    });
+  } catch {
+    homeCleanup = { deleted: false, blocked: true };
+    result = {
+      ...result,
+      failure: result.failure ?? "temporary-home-cleanup-blocked",
+    };
+  }
   result = {
     ...result,
+    homeCleanup,
     cell,
     workspaceIdentity,
     workspaceModelPath: workspace,
@@ -898,14 +963,10 @@ if (require.main === module)
     const [mode, folder, id, ...flags] = process.argv.slice(2);
     if (mode === "--prepare") {
       assert(
-        flags.length === 0 ||
-          (flags.length === 2 && flags[0] === "--auth-bindings"),
-        "unexpected preparation arguments"
+        flags.length === 0,
+        "credential binding/write scopes are disabled pending approval"
       );
-      const credentialBindings = flags.length
-        ? JSON.parse(fs.readFileSync(flags[1]))
-        : {};
-      const p = prepare(folder, { bridgeExtension: id, credentialBindings });
+      const p = prepare(folder, { bridgeExtension: id });
       console.log(
         JSON.stringify({ protocolSha256: p.sha256, cells: 8, modelCalls: 0 })
       );

@@ -303,6 +303,7 @@ function boundedProcess(
         observedBytes: bytes,
         capturedBytes: storedBytes,
         localProcessEnded: true,
+        ownedPidNamespaceEnded: Boolean(lifetime),
         upstreamBillingStopGuaranteed: false,
       });
     });

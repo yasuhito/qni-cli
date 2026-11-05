@@ -15,6 +15,12 @@ const mode = process.argv[2],
   handlers = {},
   commands = {},
   tools = {};
+if (mode === "home-canary")
+  fs.writeFileSync(
+    path.join(process.env.HOME, "auth-canary.json"),
+    "SYNTHETIC_CANARY_NOT_RETAINED",
+    { mode: 0o600 }
+  );
 const pi = {
   on(n, h) {
     handlers[n] = h;

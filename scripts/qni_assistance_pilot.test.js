@@ -234,4 +234,61 @@ test("rejects inherited alternate-provider routing before sending a task", async
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+test("temporary HOME and credential canary are not retained in cell artifacts", async () => {
+  const root = temp();
+  try {
+    const p = setup(root),
+      r = await executeCell(p.output, "00", {
+        piCommand: {
+          command: process.execPath,
+          prefix: [fakeRpc(root), "home-canary"],
+        },
+      });
+    assert.equal(r.failure, null);
+    assert(
+      !fs.existsSync(path.join(p.output, "00/home")),
+      "must not archive temporary HOME"
+    );
+    assert(
+      !fs.existsSync(path.join(p.output, "active-home")),
+      "owned temporary HOME must be cleaned after consumer exit"
+    );
+    assert.equal(r.homeCleanup.deleted, true);
+    function scan(dir) {
+      for (const name of fs.readdirSync(dir)) {
+        const p = path.join(dir, name),
+          s = fs.lstatSync(p);
+        if (s.isDirectory()) scan(p);
+        else if (s.isFile())
+          assert(
+            !fs
+              .readFileSync(p)
+              .includes(Buffer.from("SYNTHETIC_CANARY_NOT_RETAINED")),
+            "credential canary leaked into retained artifacts"
+          );
+      }
+    }
+    scan(path.join(p.output, "00"));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+test("preparation refuses nonempty credential bindings before inspecting any credential path", () => {
+  const root = temp();
+  try {
+    assert.throws(
+      () =>
+        prepare(path.join(root, "pilot"), {
+          compiled,
+          validationOnly: true,
+          bridgeExtension: "/synthetic/not-present",
+          credentialBindings: { pi: "/synthetic/not-present-secret" },
+        }),
+      /disabled/
+    );
+    assert(!fs.existsSync(path.join(root, "pilot")));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
 module.exports = { fakeRpc };

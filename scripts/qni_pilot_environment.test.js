@@ -107,7 +107,9 @@ test("credential declarations check metadata only and require explicit read-only
       };
       validateBindings({ pi: file });
       assert.deepEqual(
-        credentialMounts("/synthetic/home", { pi: file }, "openai-codex"),
+        credentialMounts("/synthetic/home", { pi: file }, "openai-codex", {
+          validationOnly: true,
+        }),
         [{ source: file, destination: "/synthetic/home/.pi/agent/auth.json" }]
       );
     } finally {

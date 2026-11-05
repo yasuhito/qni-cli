@@ -4,6 +4,11 @@ import path from "node:path";
 if (!process.argv.includes("--version")) {
   const config = JSON.parse(fs.readFileSync(".pi/native-fixture.json"));
   if (config.validationOnly !== true) throw new Error("fixture only");
+  fs.writeFileSync(
+    path.join(process.env.HOME, "native-home-canary.json"),
+    "SYNTHETIC_NATIVE_HOME_CANARY_NOT_RETAINED",
+    { mode: 0o600, flag: "wx" }
+  );
   const token =
     Buffer.from("{}").toString("base64url") +
     "." +

@@ -3,7 +3,8 @@ const fs = require("node:fs"),
   path = require("node:path"),
   crypto = require("node:crypto"),
   assert = require("node:assert/strict");
-const POLICY = "isolated-home-readonly-auth-v1";
+const POLICY = "isolated-home-no-live-auth-v2";
+const ownedHomes = new Map();
 const ROUTING =
   /^(?:PI_|ANTHROPIC_|CLAUDE_|CLAUDECODE$|OPENAI_|CODEX_|AZURE_|AWS_|GOOGLE_|GCLOUD_|CLOUDSDK_|VERTEX_|BEDROCK_|.*proxy|NODE_|LD_|SSL_CERT_|REQUESTS_CA_BUNDLE$)/i;
 function cellEnvironment(home, guards, inherited = process.env) {
@@ -83,6 +84,8 @@ function initializeHome(home, settings, bridge) {
       JSON.stringify(value, null, 2) + "\n",
       { mode: 0o600, flag: "wx" }
     );
+  const identity = fs.lstatSync(home, { bigint: true });
+  ownedHomes.set(home, { device: identity.dev, inode: identity.ino });
   return Object.keys(entries).map((name) => path.join(home, name));
 }
 function settingsHashes(files) {
@@ -101,11 +104,10 @@ function credentialMounts(
   { validationOnly = false } = {}
 ) {
   validateBindings(bindings);
-  if (!validationOnly)
-    assert(
-      bindings[provider === "openai-codex" ? "pi" : "claude"],
-      "explicit approved credential-file binding required"
-    );
+  assert(
+    validationOnly,
+    "live credential bindings disabled: refresh/writeback ownership requires review and explicit approval"
+  );
   const destination = {
     pi: path.join(home, ".pi/agent/auth.json"),
     claude: path.join(home, ".claude/.credentials.json"),
@@ -116,7 +118,83 @@ function credentialMounts(
     )
     .map(([kind, source]) => ({ source, destination: destination[kind] }));
 }
+function loopbackModels(url, { validationOnly, mock, provider }) {
+  assert(
+    validationOnly === true && mock === true && provider === "openai-codex",
+    "model override is restricted to validationOnly Codex fixtures"
+  );
+  const parsed = new URL(url);
+  assert(
+    parsed.protocol === "http:" &&
+      parsed.hostname === "127.0.0.1" &&
+      parsed.port &&
+      parsed.pathname === "/" &&
+      !parsed.username &&
+      !parsed.password &&
+      !parsed.search &&
+      !parsed.hash,
+    "fixture endpoint must be explicit loopback HTTP origin"
+  );
+  assert(
+    Object.keys(require("node:os").networkInterfaces()).every(
+      (n) => n === "lo"
+    ) &&
+      fs.readFileSync("/proc/net/route", "utf8").trim().split("\n").length ===
+        1,
+    "fixture endpoint requires network isolation"
+  );
+  return { providers: { "openai-codex": { baseUrl: parsed.origin } } };
+}
+function cleanupOwnedHome(home, { consumersEnded }) {
+  assert(
+    consumersEnded === true,
+    "temporary HOME consumers not confirmed ended"
+  );
+  const expected = ownedHomes.get(home),
+    current = fs.lstatSync(home, { bigint: true });
+  assert(
+    expected &&
+      current.isDirectory() &&
+      !current.isSymbolicLink() &&
+      current.dev === expected.device &&
+      current.ino === expected.inode &&
+      current.uid === BigInt(process.getuid()),
+    "temporary HOME identity changed"
+  );
+  const check = require("node:child_process").spawnSync(
+    "/usr/bin/lsof",
+    ["-t", "+D", home],
+    {
+      env: { PATH: "/usr/bin:/bin", LANG: "C" },
+      encoding: "utf8",
+      timeout: 5000,
+      maxBuffer: 65536,
+    }
+  );
+  assert(
+    !check.error && check.status === 1 && !check.stdout && !check.stderr,
+    "temporary HOME still has consumers or consumer check failed"
+  );
+  const after = fs.lstatSync(home, { bigint: true });
+  assert(
+    after.isDirectory() &&
+      !after.isSymbolicLink() &&
+      after.dev === expected.device &&
+      after.ino === expected.inode &&
+      after.uid === BigInt(process.getuid()),
+    "temporary HOME identity changed during consumer check"
+  );
+  fs.rmSync(home, { recursive: true, force: false });
+  ownedHomes.delete(home);
+  return {
+    deleted: true,
+    namespaceConsumersEnded: true,
+    scopedLsofConfirmedEmpty: true,
+  };
+}
 module.exports = {
+  loopbackModels,
+  cleanupOwnedHome,
   POLICY,
   cellEnvironment,
   validateBindings,

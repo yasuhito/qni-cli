@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update
           # TeX Live 2025 moved quantikz from texlive-pictures to texlive-science.
-          sudo apt-get install -y texlive-latex-base texlive-latex-extra texlive-science poppler-utils bubblewrap
+          sudo apt-get install -y texlive-latex-base texlive-latex-extra texlive-science poppler-utils bubblewrap lsof
           kpsewhich quantikz.sty
 
       - name: Set up symbolic Python runtime
