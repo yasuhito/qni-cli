@@ -213,4 +213,25 @@ test("usage aggregates finalized messages only, with reasoning a subset of outpu
   );
   assert.equal(observedTotals([{}]), null);
 });
+test("rejects inherited alternate-provider routing before sending a task", async () => {
+  const root = temp(),
+    old = process.env.CLAUDE_CODE_USE_BEDROCK;
+  try {
+    process.env.CLAUDE_CODE_USE_BEDROCK = "synthetic-route";
+    const p = setup(root),
+      r = await executeCell(p.output, "00", {
+        piCommand: {
+          command: process.execPath,
+          prefix: [fakeRpc(root), "ok"],
+          inheritedEnvironment: { CLAUDE_CODE_USE_BEDROCK: "synthetic-route" },
+        },
+      });
+    assert(r.failure);
+    assert(!fs.existsSync(path.join(p.output, "00/ordinary-prompt-sent")));
+  } finally {
+    if (old === undefined) delete process.env.CLAUDE_CODE_USE_BEDROCK;
+    else process.env.CLAUDE_CODE_USE_BEDROCK = old;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
 module.exports = { fakeRpc };

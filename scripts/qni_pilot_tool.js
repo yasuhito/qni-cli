@@ -199,17 +199,26 @@ function boundedProcess(
     onChunk,
     onSpawn,
     onStop,
+    lifetime,
     input = false,
   } = {}
 ) {
   return new Promise((resolve, reject) => {
-    const started = performance.now(),
-      child = spawn(executable, args, {
-        cwd,
-        env,
-        stdio: [input ? "pipe" : "ignore", "pipe", "pipe"],
-        detached: true,
-      });
+    const started = performance.now();
+    const guardedArgs = lifetime
+      ? require("./qni_pilot_lifetime").lifetimeArguments(executable, args, {
+          ...lifetime,
+          cwd: cwd ?? process.cwd(),
+          env: env ?? {},
+          timeoutMs: Math.min(timeoutMs, lifetime.deadlineMs ?? timeoutMs),
+        })
+      : args;
+    const child = spawn(lifetime ? "/usr/bin/bwrap" : executable, guardedArgs, {
+      cwd,
+      env,
+      stdio: [input ? "pipe" : "ignore", "pipe", "pipe"],
+      detached: true,
+    });
     let stdout = "",
       stderr = "",
       bytes = 0,
@@ -282,6 +291,8 @@ function boundedProcess(
       try {
         process.kill(-child.pid, "SIGKILL");
       } catch {}
+      if (lifetime && !reason && [124, 137].includes(code))
+        reason = "os-lifetime-limit";
       resolve({
         code,
         signal: signalName,
@@ -308,6 +319,10 @@ async function runQni(runtime, workspace, args, signal) {
     "/usr/bin/bwrap",
     [
       ...sandboxArguments(runtime, workspace),
+      "/usr/bin/timeout",
+      "--signal=KILL",
+      "--kill-after=1s",
+      "5s",
       "/qni/node",
       "/qni/dist/bin/qni.js",
       ...args,

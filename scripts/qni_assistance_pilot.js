@@ -6,6 +6,14 @@ const fs = require("node:fs"),
 const { execFileSync } = require("node:child_process");
 const { StringDecoder } = require("node:string_decoder");
 const { boundedProcess, runQni } = require("./qni_pilot_tool");
+const {
+  POLICY,
+  cellEnvironment,
+  validateBindings,
+  initializeHome,
+  settingsHashes,
+  credentialMounts,
+} = require("./qni_pilot_environment");
 const ROOT = path.resolve(__dirname, ".."),
   TASK = "basic-gates/two-qubit-gate-1",
   TREE = "c8ed36f52b2ad3d27cc9477696d64d1d333f0594";
@@ -21,6 +29,7 @@ const CAPS = {
   answerWallMs: 300000,
   setupMs: 30000,
   cellOuterMs: 360000,
+  piOsLifetimeMs: 300000,
   toolMs: 5000,
   toolCharacters: 8000,
   visibleTurnsTarget: 6,
@@ -72,14 +81,26 @@ function sourceFiles() {
     "qni_assistance_pilot.js",
     "qni_pilot_tool.js",
     "qni_pilot_extension.js",
+    "qni_pilot_environment.js",
+    "qni_pilot_lifetime.js",
   ].map((n) => [path.join(__dirname, n), sha(path.join(__dirname, n))]);
 }
 function inspectEnvironment(bridgeExtension) {
   let environment;
   const piExecutable = fs.realpathSync(
-    execFileSync("which", ["pi"], { encoding: "utf8", timeout: 5000 }).trim()
+    execFileSync("/usr/bin/which", ["pi"], {
+      env: { PATH: process.env.PATH ?? "/usr/bin:/bin" },
+      encoding: "utf8",
+      timeout: 5000,
+    }).trim()
   );
   const piVersion = execFileSync(piExecutable, ["--version"], {
+    env: {
+      PATH: path.dirname(process.execPath) + ":/usr/bin:/bin",
+      HOME: "/nonexistent-qni-version-home",
+      PI_CODING_AGENT_DIR: "/nonexistent-qni-version-home/.pi/agent",
+      JITI_FS_CACHE: "false",
+    },
     encoding: "utf8",
     timeout: 5000,
   }).trim();
@@ -120,6 +141,10 @@ function inspectEnvironment(bridgeExtension) {
     piExecutable,
     piSha256: sha(piExecutable),
     piVersion,
+    runtimeReadOnly: [
+      path.resolve(path.dirname(piExecutable), "../install/releases/1.5.0"),
+      path.resolve(path.dirname(sdkEntry), "../.."),
+    ],
     sdkDirectory: path.dirname(sdkEntry),
     sdkTreeSha256: treeHash(path.dirname(sdkEntry)),
     sdkEntry,
@@ -149,6 +174,10 @@ function inspectEnvironment(bridgeExtension) {
     const directory = path.join(scope, name, "dist");
     return { directory, sha256: treeHash(directory) };
   });
+  environment.osLifetimeTools = ["/usr/bin/bwrap", "/usr/bin/timeout"].map(
+    (file) => ({ file, sha256: sha(file) })
+  );
+  environment.kernel = require("node:os").release();
   return environment;
 }
 function prepare(
@@ -157,8 +186,10 @@ function prepare(
     compiled = path.join(ROOT, "dist"),
     bridgeExtension,
     validationOnly = false,
+    credentialBindings = {},
   } = {}
 ) {
+  validateBindings(credentialBindings);
   process.umask(0o077);
   output = path.resolve(output);
   assert(
@@ -238,7 +269,12 @@ function prepare(
         taskId: TASK,
       });
   const protocol = {
-    schema: "qni-one-task-pilot-v1",
+    schema: "qni-one-task-pilot-v2",
+    environmentPolicy: POLICY,
+    credentialBindings,
+    realAuthTransportValidated: false,
+    proposalStatus:
+      "safety-review-only; explicit auth bindings and new review/approval required",
     validationOnly,
     environment,
     sourceHead: execFileSync("git", ["rev-parse", "HEAD"], {
@@ -292,6 +328,8 @@ function prepare(
 }
 function validateProtocol(folder) {
   const p = JSON.parse(fs.readFileSync(path.join(folder, "protocol.json")));
+  assert.equal(p.environmentPolicy, POLICY);
+  validateBindings(p.credentialBindings);
   assert.deepEqual(
     p.cells.map((x) => [x.provider, x.model]),
     MODELS.flatMap((x) => [x, x])
@@ -340,6 +378,9 @@ function validateProtocol(folder) {
     );
   if (p.environment) {
     const e = p.environment;
+    for (const entry of e.osLifetimeTools)
+      assert.equal(sha(entry.file), entry.sha256);
+    assert.equal(require("node:os").release(), e.kernel, "kernel changed");
     assert.equal(treeHash(e.sdkDirectory), e.sdkTreeSha256);
     for (const [file, h] of [
       [e.piExecutable, e.piSha256],
@@ -485,6 +526,7 @@ async function runRpc(command, args, options) {
   const result = await boundedProcess(command, args, {
     cwd: options.workspace,
     env: options.env,
+    lifetime: options.lifetime,
     input: true,
     signal: controller.signal,
     timeoutMs: options.outerMs ?? 360000,
@@ -620,7 +662,8 @@ async function executeCell(
     );
   const artifacts = path.join(folder, id),
     workspace = path.join(folder, "active-workspace"),
-    workspaceArchive = path.join(artifacts, "workspace");
+    workspaceArchive = path.join(artifacts, "workspace"),
+    home = path.join(folder, "active-home");
   fs.mkdirSync(artifacts, { mode: 0o700 });
   fs.mkdirSync(workspace, { mode: 0o700 });
   assert.deepEqual(fs.readdirSync(workspace), []);
@@ -634,11 +677,12 @@ async function executeCell(
   });
   const common = compiledModules(protocol.runtime.compiled);
   fs.mkdirSync(path.join(workspace, ".pi"), { mode: 0o700 });
-  write(path.join(workspace, ".pi/settings.json"), {
+  const settings = {
     ...common.PI_TASK_SETTINGS,
     defaultTools: cell.arm === "qni-assisted" ? ["qni"] : [],
-  });
-  write(path.join(workspace, ".pi/claude-bridge.json"), {
+  };
+  write(path.join(workspace, ".pi/settings.json"), settings);
+  const bridgeSettings = {
     ...common.CLAUDE_BRIDGE_CONFIG,
     provider: {
       ...common.CLAUDE_BRIDGE_CONFIG.provider,
@@ -646,15 +690,39 @@ async function executeCell(
       autoMemoryEnabled: false,
     },
     askClaude: { enabled: false },
-  });
+    startupNoticeShown: new Date().toISOString().slice(0, 10),
+  };
+  write(path.join(workspace, ".pi/claude-bridge.json"), bridgeSettings);
+  const configFiles = initializeHome(home, settings, bridgeSettings).concat([
+    path.join(workspace, ".pi/settings.json"),
+    path.join(workspace, ".pi/claude-bridge.json"),
+  ]);
+  const configHashes = settingsHashes(configFiles);
+  write(path.join(artifacts, "nonsecret-settings.json"), configHashes);
   write(path.join(workspace, ".pi/pilot-cell.json"), {
     ...cell,
     runtime: protocol.runtime,
     workspace,
     artifacts,
   });
+  if (mock && piCommand.fixture)
+    write(path.join(workspace, ".pi/native-fixture.json"), {
+      ...piCommand.fixture,
+      validationOnly: true,
+    });
   let result;
   try {
+    const env = cellEnvironment(
+      home,
+      common.CLAUDE_BRIDGE_PROCESS_ENV,
+      mock ? (piCommand.inheritedEnvironment ?? {}) : process.env
+    );
+    const mounts = credentialMounts(
+      home,
+      protocol.credentialBindings,
+      cell.provider,
+      { validationOnly: mock }
+    );
     const probe = await runQni(protocol.runtime, workspace, [
       "add",
       "H",
@@ -665,11 +733,14 @@ async function executeCell(
     ]);
     assert.equal(probe.code, 0, "qni sandbox preflight");
     fs.unlinkSync(path.join(workspace, "circuit.json"));
-    const command = piCommand?.command ?? protocol.environment.piExecutable,
-      prefix = piCommand?.prefix ?? [];
+    const command = piCommand?.command ?? process.execPath,
+      prefix = piCommand?.prefix ?? [
+        path.join(protocol.environment.piRuntimeTrees[0].directory, "cli.js"),
+      ];
     const version = await boundedProcess(command, [...prefix, "--version"], {
       timeoutMs: 5000,
       maxBytes: 4096,
+      env,
     });
     assert.equal(version.code, 0);
     assert.match(version.stdout, /1\.5\.0/);
@@ -699,29 +770,38 @@ async function executeCell(
       "--system-prompt",
       fs.readFileSync(path.join(folder, "system.txt"), "utf8"),
     ];
-    const env = {
-      ...process.env,
-      ...common.CLAUDE_BRIDGE_PROCESS_ENV,
-      JITI_FS_CACHE: "false",
+    const lifetime = {
+      deadlineMs: CAPS.piOsLifetimeMs,
+      readOnly: [
+        __dirname,
+        protocol.runtime.compiled,
+        protocol.runtime.modules,
+        protocol.runtime.package,
+        path.dirname(protocol.bridgeExtension),
+        ...(protocol.environment?.runtimeReadOnly ?? []),
+        ...(piCommand?.readOnly ?? []),
+        ...prefix.filter((p) => path.isAbsolute(p) && fs.existsSync(p)),
+      ],
+      writable: [workspace, artifacts, home],
+      mounts,
     };
-    if (cell.provider === "claude-bridge")
-      for (const k of [
-        "ANTHROPIC_API_KEY",
-        "ANTHROPIC_AUTH_TOKEN",
-        "ANTHROPIC_BASE_URL",
-      ])
-        delete env[k];
     result = await runRpc(command, args, {
       cell,
       workspace,
       artifacts,
       user: fs.readFileSync(path.join(folder, "user.txt"), "utf8"),
       env,
+      lifetime,
       answerWallMs,
       setupMs,
       outerMs,
     });
     validateProtocol(folder);
+    assert.deepEqual(
+      settingsHashes(configFiles),
+      configHashes,
+      "nonsecret settings changed during cell"
+    );
     const stopFile = path.join(artifacts, "tool-stop.json");
     if (fs.existsSync(stopFile))
       result.failure = JSON.parse(fs.readFileSync(stopFile)).kind;
@@ -770,6 +850,7 @@ async function executeCell(
   }
   try {
     fs.renameSync(workspace, workspaceArchive);
+    fs.renameSync(home, path.join(artifacts, "home"));
   } catch (error) {
     result = {
       ...result,
@@ -815,7 +896,15 @@ if (require.main === module)
   (async () => {
     const [mode, folder, id, ...flags] = process.argv.slice(2);
     if (mode === "--prepare") {
-      const p = prepare(folder, { bridgeExtension: id });
+      assert(
+        flags.length === 0 ||
+          (flags.length === 2 && flags[0] === "--auth-bindings"),
+        "unexpected preparation arguments"
+      );
+      const credentialBindings = flags.length
+        ? JSON.parse(fs.readFileSync(flags[1]))
+        : {};
+      const p = prepare(folder, { bridgeExtension: id, credentialBindings });
       console.log(
         JSON.stringify({ protocolSha256: p.sha256, cells: 8, modelCalls: 0 })
       );
