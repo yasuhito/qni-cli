@@ -1,5 +1,9 @@
 # Feature: 認証更新と一時 HOME の保存範囲を審査する
 
+## Scenario: 安全に削除できなかった一時 HOME を結果に明記する
+
+- Then リポジトリファイル "docs/reports/qni-pilot-auth-home-2026-11-05.md" は "homeRetained" を含む
+
 ## Scenario: 読み取り専用の認証割り当てを撤回する
 
 - Then リポジトリファイル "docs/reports/qni-pilot-auth-home-2026-11-05.md" は "読み取り専用の認証ファイル割り当てを撤回" を含む

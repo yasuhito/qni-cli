@@ -917,7 +917,16 @@ async function executeCell(
       consumersEnded: homeConsumersEnded,
     });
   } catch {
-    homeCleanup = { deleted: false, blocked: true };
+    homeCleanup = {
+      deleted: false,
+      blocked: true,
+      homeRetained: true,
+      private: true,
+      path: home,
+      reason: homeConsumersEnded
+        ? "consumer-check-or-home-identity-unverified"
+        : "consumer-exit-unconfirmed",
+    };
     result = {
       ...result,
       failure: result.failure ?? "temporary-home-cleanup-blocked",

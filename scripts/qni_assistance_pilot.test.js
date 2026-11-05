@@ -291,4 +291,67 @@ test("preparation refuses nonempty credential bindings before inspecting any cre
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+test("startup failure explicitly reports retained private HOME without forcing deletion", async () => {
+  const root = temp();
+  let home;
+  try {
+    const p = setup(root);
+    home = path.join(p.output, "active-home");
+    const r = await executeCell(p.output, "00", {
+      piCommand: { command: "relative-invalid-command", prefix: [] },
+    });
+    assert.equal(r.homeCleanup.homeRetained, true);
+    assert.equal(r.homeCleanup.private, true);
+    assert.equal(r.homeCleanup.path, home);
+    assert.equal(r.homeCleanup.reason, "consumer-exit-unconfirmed");
+    assert.equal(r.homeCleanup.deleted, false);
+    assert(fs.existsSync(home));
+    assert.equal(fs.statSync(home).mode & 0o777, 0o700);
+    assert.deepEqual(
+      JSON.parse(fs.readFileSync(path.join(p.output, "00/result.json")))
+        .homeCleanup,
+      r.homeCleanup
+    );
+  } finally {
+    if (home && fs.existsSync(home))
+      require("./qni_pilot_environment").cleanupOwnedHome(home, {
+        consumersEnded: true,
+      });
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+test("lsof warning retains private HOME and reports an unverified consumer check", async () => {
+  const root = temp(),
+    cp = require("node:child_process"),
+    spawnSync = cp.spawnSync;
+  let home;
+  try {
+    const p = setup(root);
+    home = path.join(p.output, "active-home");
+    cp.spawnSync = (command, args, options) =>
+      command === "/usr/bin/lsof" && args.includes(home)
+        ? { status: 1, stdout: "", stderr: "synthetic warning" }
+        : spawnSync(command, args, options);
+    const r = await executeCell(p.output, "00", {
+      piCommand: { command: process.execPath, prefix: [fakeRpc(root), "ok"] },
+    });
+    assert.equal(r.failure, "temporary-home-cleanup-blocked");
+    assert.equal(r.homeCleanup.homeRetained, true);
+    assert.equal(r.homeCleanup.private, true);
+    assert.equal(r.homeCleanup.path, home);
+    assert.equal(
+      r.homeCleanup.reason,
+      "consumer-check-or-home-identity-unverified"
+    );
+    assert.equal(r.homeCleanup.deleted, false);
+    assert(fs.existsSync(home));
+  } finally {
+    cp.spawnSync = spawnSync;
+    if (home && fs.existsSync(home))
+      require("./qni_pilot_environment").cleanupOwnedHome(home, {
+        consumersEnded: true,
+      });
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
 module.exports = { fakeRpc };
