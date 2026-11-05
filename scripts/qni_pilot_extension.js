@@ -58,7 +58,7 @@ module.exports = function pilotExtension(pi) {
     description:
       "Operate only your own quantum circuit. Commands: " +
       COMMANDS.join(", ") +
-      ". Use args as separate argv strings. add H --qubit 0 --step 0; add X --control 0 --qubit 1 --step 1. gate reads a cell using --qubit and --step. run is numeric, view is text. expect accepts Pauli strings. Use command --help for syntax. No shell/files/network/benchmark/research. At most 8 qubits, 256 steps, 5s and 8000 returned Unicode characters per call.",
+      '. Pass separate argv strings. Use ["--help"] or ["-h"] for global help, or ["add", "--help"] for command syntax. Help may list other commands; only the Commands list above is permitted. Build CNOT with ["add", "X", "--control", "0", "--qubit", "1", "--step", "0"]. Inspect using ["view"], ["run"], or ["expect", "ZZ"]. Successful add/rm/clear is silent; "(no output)" is normal. Gates such as H may prepare exploratory test states; final JSON must obey the task available_gates. gate reads a cell using --qubit and --step. run is numeric, view is text. expect accepts Pauli strings. No shell/files/network/benchmark/research. At most 8 qubits, 256 steps, 5s and 8000 returned Unicode characters per call.',
     defaultActive: config.arm === "qni-assisted",
     executionMode: "sequential",
     parameters: {

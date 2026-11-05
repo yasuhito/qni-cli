@@ -41,6 +41,147 @@ test("rejects prohibited commands, flags and resource escapes before spawning", 
     "0",
   ]);
 });
+test("exact global help flags reach the real native CLI without changing the workspace", async () => {
+  const w = temp();
+  try {
+    const results = [];
+    for (const flag of ["--help", "-h"]) {
+      const r = await runQni(runtime, w, [flag]);
+      assert.equal(r.code, 0);
+      assert.equal(r.signal, null);
+      assert.equal(r.reason, null);
+      assert.equal(r.stderr, "");
+      assert.match(r.stdout, /^qni commands:/);
+      results.push(r.stdout);
+    }
+    assert.equal(results[0], results[1]);
+    assert.deepEqual(fs.readdirSync(w), []);
+  } finally {
+    fs.rmSync(w, { recursive: true, force: true });
+  }
+});
+test("global help is not a prefix escape for commands, files or network options", () => {
+  for (const args of [
+    ["--help", "benchmark", "run"],
+    ["-h", "research", "solve"],
+    ["--help", "--file", "/etc/passwd"],
+    ["--help", "--output", "/tmp/x"],
+    ["-h", "--url", "https://example.invalid"],
+    ["--help", "--"],
+    ["--help", "--help"],
+    ["--help=benchmark"],
+    ["--", "--help"],
+    ["help"],
+    ["benchmark", "--help"],
+    ["research", "-h"],
+    ["bash", "--help"],
+    ["read", "/etc/passwd"],
+    ["view", "--help", "--output", "/tmp/x"],
+    ["run", "--help", "--symbolic"],
+  ])
+    assert.throws(() => validateArguments(args));
+  validateArguments(["--help"]);
+  validateArguments(["-h"]);
+  validateArguments(["add", "--help"]);
+  validateArguments(["add", "-h"]);
+});
+test("model-visible qni contract describes and returns fixed root help", async () => {
+  const w = temp(),
+    cwd = process.cwd();
+  try {
+    fs.mkdirSync(path.join(w, ".pi"));
+    fs.writeFileSync(
+      path.join(w, ".pi/pilot-cell.json"),
+      JSON.stringify({
+        arm: "qni-assisted",
+        artifacts: w,
+        workspace: w,
+        runtime,
+      })
+    );
+    process.chdir(w);
+    let tool;
+    require("./qni_pilot_extension")({
+      registerCommand() {},
+      on() {},
+      registerTool(t) {
+        tool = t;
+      },
+    });
+    assert.match(tool.description, /\["--help"\]/);
+    assert.match(tool.description, /"--control", "0", "--qubit", "1"/);
+    assert.match(tool.description, /silent/);
+    assert.match(tool.description, /final JSON must obey/);
+    const result = await tool.execute(
+      "fixed-help",
+      { args: ["--help"] },
+      undefined,
+      undefined,
+      {
+        abort() {
+          throw new Error("unexpected help abort");
+        },
+      }
+    );
+    assert.equal(result.isError, false);
+    assert.match(result.content[0].text, /^qni commands:/);
+    assert.equal(result.details.code, 0);
+  } finally {
+    process.chdir(cwd);
+    fs.rmSync(w, { recursive: true, force: true });
+  }
+});
+test("successful mutations are silent and exploration gates do not relax final task gates", async () => {
+  const w = temp();
+  try {
+    for (const args of [
+      ["clear"],
+      ["add", "X", "--control", "0", "--qubit", "1", "--step", "0"],
+    ]) {
+      const r = await runQni(runtime, w, args);
+      assert.equal(r.code, 0);
+      assert.equal(r.stdout, "");
+      assert.equal(r.stderr, "");
+    }
+    assert.equal(
+      (await runQni(runtime, w, ["run"])).stdout,
+      "1.0,0.0,0.0,0.0\n"
+    );
+    assert.equal(
+      (await runQni(runtime, w, ["expect", "ZZ"])).stdout,
+      "ZZ=1.0\n"
+    );
+    await runQni(runtime, w, ["clear"]);
+    assert.equal(
+      (await runQni(runtime, w, ["add", "H", "--qubit", "0", "--step", "0"]))
+        .code,
+      0
+    );
+    const { convertNeutralCircuitJsonToQniSubmission: convert } = require(
+      path.join(
+        runtime.compiled,
+        "evaluation_runner/neutral_circuit_json_submission"
+      )
+    );
+    assert.throws(
+      () =>
+        convert({
+          availableGates: ["CNOT"],
+          submissionText: '{"operations":[{"gate":"H","targets":[0]}]}',
+        }),
+      { name: "NeutralCircuitJsonSubmissionError" }
+    );
+    assert.doesNotThrow(() =>
+      convert({
+        availableGates: ["CNOT"],
+        submissionText:
+          '{"operations":[{"gate":"CNOT","controls":[0],"targets":[1]}]}',
+      })
+    );
+  } finally {
+    fs.rmSync(w, { recursive: true, force: true });
+  }
+});
 test("real qni mutates and reads only its mounted workspace", async () => {
   const w = temp();
   try {

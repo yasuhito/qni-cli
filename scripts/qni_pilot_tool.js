@@ -32,6 +32,7 @@ function validateArguments(args) {
     )
   )
     throw new PilotSafetyError("invalid qni arguments");
+  if (args.length === 1 && ["--help", "-h"].includes(args[0])) return;
   const [command, ...rest] = args;
   if (!COMMANDS.includes(command))
     throw new PilotSafetyError("qni command denied");
