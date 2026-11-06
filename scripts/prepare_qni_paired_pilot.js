@@ -29,7 +29,7 @@ function ordered(values, seed, group) {
     .map((x) => x.value);
 }
 function makeSchedule(seed = SEED) {
-  assert(typeof seed === "string" && seed.length > 0);
+  assert.equal(seed, SEED, "unapproved schedule seed");
   const models = ordered(MODELS, seed, "models"),
     tasks = ordered(TASKS, seed, "tasks"),
     pairs = [];
@@ -56,13 +56,73 @@ function makeSchedule(seed = SEED) {
   );
 }
 const TOOL_DESCRIPTION =
-  'Optional tool for checking only your own circuit. Tool use is optional; a final answer without tool calls is valid. Pass separate argv strings. Allowed commands: add, rm, clear, gate, state, variable, view, run, expect. Exact ["--help"] or ["-h"] and allowed-command help are supported; other commands shown in native help remain forbidden. Mutation success may have no output. run computes the configured numeric state; expect computes Pauli expectations. Numerical checks do not prove all inputs. The final JSON must obey the task available_gates. No shell, arbitrary files, network, benchmark, research or hidden grading. At most 12 calls per run. Each call permits at most 8 qubits, 256 steps, 5 seconds and 8000 returned Unicode characters.';
+  'Optional tool for checking only your own circuit. Tool use is optional; a final answer without tool calls is valid. Pass separate argv strings. Allowed commands: add, rm, clear, gate, state, variable, view, run, expect. Exact ["--help"] or ["-h"] and allowed-command help are supported; other commands shown in native help remain forbidden. Mutation success may have no output. run computes the configured numeric state; expect computes Pauli expectations. Numerical checks do not prove all inputs. The final JSON must obey the task available_gates. No shell, arbitrary files, network, benchmark, research or hidden grading. Ordinary argument, syntax and real-domain errors are returned for correction within the same overall time, turn and call limits and count as calls; security violations, internal faults and output capture caps stop the cell. At most 12 calls per run. Each call permits at most 8 qubits, 256 steps, 5 seconds and 8000 returned Unicode characters.';
 const RESOURCE_KINDS = [
   "wall_timeout",
   "output_limit",
   "turn_limit",
   "tool_budget",
 ];
+const EXECUTION_FAILURES = [
+  "auth_error",
+  "identity_error",
+  "transport_error",
+  "quota_error",
+  "security_error",
+  "unexpected_recovery",
+  "ledger_error",
+  "grader_error",
+  "cleanup_error",
+  "tool_security_violation",
+  "tool_internal_error",
+  "tool_output_cap",
+  "tool_timeout",
+  "tool_resource_limit",
+];
+const TERMINAL_KINDS = [
+  "correct",
+  "incorrect",
+  "invalid_submission",
+  ...RESOURCE_KINDS,
+  ...EXECUTION_FAILURES,
+];
+function toolDisposition({ exitCode, fault = null }) {
+  if (fault === "ordinary_cli") {
+    assert.equal(exitCode, 1);
+    return "ordinary_tool_error";
+  }
+  const kinds = {
+    ordinary_validation: "ordinary_tool_error",
+    security: "tool_security_violation",
+    internal: "tool_internal_error",
+    output_cap: "tool_output_cap",
+    timeout: "tool_timeout",
+    resource_limit: "tool_resource_limit",
+  };
+  if (fault !== null) {
+    assert(Object.hasOwn(kinds, fault), "unknown tool fault");
+    return kinds[fault];
+  }
+  return exitCode === 0 ? "tool_success" : "tool_internal_error";
+}
+function assertLiveEnvironment(pins) {
+  assert.equal(
+    pins.approvedForLive,
+    true,
+    "environment selection not approved"
+  );
+  assert.equal(pins.versionDrift, false, "environment version drift");
+  assert.equal(
+    pins.sdkVersion,
+    pins.expectedSdkVersion,
+    "SDK version mismatch"
+  );
+  assert(
+    typeof pins.nativeCliVersion === "string" &&
+      /^2\.1\.\d+$/.test(pins.nativeCliVersion),
+    "native version unverified"
+  );
+}
 function gradeKind(grade, exitCode) {
   if (grade?.exitCode !== exitCode) return "grader_error";
   if (grade?.status === "passed" && exitCode === 0) return "correct";
@@ -72,6 +132,12 @@ function gradeKind(grade, exitCode) {
   return "grader_error";
 }
 function continuation(kind, consumersEnded) {
+  assert(
+    [...TERMINAL_KINDS, "ordinary_tool_error"].includes(kind),
+    "unknown observation kind"
+  );
+  if (kind === "ordinary_tool_error")
+    return consumersEnded === true ? "continue-current-cell" : "pause";
   return consumersEnded === true &&
     ["correct", "incorrect", "invalid_submission", ...RESOURCE_KINDS].includes(
       kind
@@ -81,6 +147,13 @@ function continuation(kind, consumersEnded) {
 }
 function summarizeSlots(rows, planned) {
   assert(Number.isInteger(planned) && planned > 0 && rows.length <= planned);
+  const countsByKind = Object.fromEntries(
+    TERMINAL_KINDS.map((kind) => [kind, 0])
+  );
+  for (const row of rows) {
+    assert(TERMINAL_KINDS.includes(row.kind), "unknown terminal kind");
+    countsByKind[row.kind]++;
+  }
   const passed = rows.filter((r) => r.kind === "correct").length,
     attempted = rows.length,
     completed = rows.filter((r) =>
@@ -91,6 +164,7 @@ function summarizeSlots(rows, planned) {
     planned,
     attempted,
     notStarted,
+    countsByKind,
     passed,
     timeouts: rows.filter((r) => r.kind === "wall_timeout").length,
     endToEndAttemptedRate: attempted ? passed / attempted : null,
@@ -146,6 +220,7 @@ function prepare(
   { compiled = path.join(ROOT, "dist"), seed = SEED, environment = true } = {}
 ) {
   process.umask(0o077);
+  assert.equal(seed, SEED, "unapproved schedule seed");
   output = path.resolve(output);
   assert(
     !output.startsWith(ROOT + path.sep),
@@ -334,9 +409,20 @@ function prepare(
       sdkEntrySha256: shaFile(
         "/home/yasuhito/.pi/agent/npm/node_modules/@anthropic-ai/claude-agent-sdk/sdk.mjs"
       ),
-      expectedSdkVersion: "0.3.293",
+      expectedSdkVersion: "0.3.308",
+      expectedSdkEntrySha256:
+        "2134165c8a55a57099360e5f970a60586a8efc278d33404b6e50bdad43d7fdd3",
+      expectedNativeCliSha256:
+        "356733f185fa988e6bf3aa9a555269fdd167982a2e2a80d3c8a78037bb92ad58",
+      expectedNativeCliVersion: "2.1.308",
       nativeCliVersion: null,
-      lastReviewedNativeCliVersion: "2.1.293",
+      historicalReviewedStack: {
+        sdkVersion: "0.3.293",
+        nativeCliVersion: "2.1.293",
+        evidencePreserved: true,
+      },
+      candidateSelectionOnly: true,
+      approvedForLive: false,
       nativeCliSha256: shaFile(
         "/home/yasuhito/.pi/agent/npm/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude"
       ),
@@ -348,13 +434,27 @@ function prepare(
       versionsWereNotCheckedUsingRealAuth: true,
     };
     assert.equal(environmentPins.piVersion, "1.5.0");
+    if (
+      environmentPins.nativeCliSha256 ===
+      environmentPins.expectedNativeCliSha256
+    )
+      environmentPins.nativeCliVersion =
+        environmentPins.expectedNativeCliVersion;
+    environmentPins.historicalStackChanged =
+      environmentPins.sdkVersion !==
+      environmentPins.historicalReviewedStack.sdkVersion;
     environmentPins.versionDrift =
-      environmentPins.sdkVersion !== environmentPins.expectedSdkVersion;
+      environmentPins.sdkVersion !== environmentPins.expectedSdkVersion ||
+      environmentPins.sdkEntrySha256 !==
+        environmentPins.expectedSdkEntrySha256 ||
+      environmentPins.nativeCliSha256 !==
+        environmentPins.expectedNativeCliSha256 ||
+      environmentPins.nativeCliVersion === null;
     environmentPins.reviewRequiredBeforeLive = true;
     assert.equal(environmentPins.bridgeVersion, "0.9.3");
   }
   const plan = {
-    schema: "qni-paired-high-24-plan-v1",
+    schema: "qni-paired-high-24-plan-v2",
     preparationOnly: true,
     fixtureOnly: !environment,
     liveAuthorized: false,
@@ -439,22 +539,31 @@ function prepare(
       invalid_submission: "continue-unstarted",
       resourceLimits: RESOURCE_KINDS,
       outputLimitScope:
-        "provider response length only; tool capture limit requires tool-error adjudication; ledger overflow is ledger_error",
+        "provider response length only; tool capture overflow is terminal tool_output_cap; ledger overflow is ledger_error",
       resourceContinuation:
         "continue only after verified owned-process and workspace cleanup",
-      model_tool_error:
-        "pause for non-AI adjudication; do not continue or retry model",
-      executionFailures: [
-        "auth_error",
-        "identity_error",
-        "transport_error",
-        "quota_error",
-        "security_error",
-        "unexpected_recovery",
-        "ledger_error",
-        "grader_error",
-        "cleanup_error",
-      ],
+      ordinary_tool_error: {
+        status:
+          "proposed benchmark-only policy requiring exact 24-slot human approval",
+        examples: [
+          "known argument validation",
+          "known syntax validation",
+          "known real-domain validation",
+        ],
+        decision: "return bounded error as tool result; continue same cell",
+        attemptsConsumedPerError: 1,
+        toolCallBudget: 12,
+        sameOsLifetimeMs: 300000,
+        sameVisibleTurnLimit: 6,
+        retrySameApiRequest: false,
+        unchangedOldSmokeStopSemantics: true,
+        exitCodeAloneDoesNotProveOrdinary: true,
+        unknownFault: "tool_internal_error",
+      },
+      executionFailures: EXECUTION_FAILURES,
+      terminalKinds: TERMINAL_KINDS,
+      terminalToolFailures:
+        "pause; retain attempted/nonpass primary denominator, never exclude aided failures post hoc",
       resume:
         "explicit operator approval, same frozen version, unstarted slots only; never rerun a claimed slot",
       sourceChange:
@@ -485,24 +594,41 @@ function prepare(
         previousTwoRunApprovalDoesNotAuthorize24: true,
       },
       claude: {
-        normalNativeOwner: "not yet confirmed",
+        normalNativeOwner:
+          "current user; metadata-only verification 2026-11-06",
+        candidateFilesMetadata: {
+          regularFiles: true,
+          ownedByCurrentUser: true,
+          mode: "600",
+          pathSymlinks: false,
+          valuesRead: false,
+        },
+        proposedNativeScope:
+          "standard native credential/account read-lock-refresh-atomic-writeback; native session mirror in ~/.claude/projects for the fixed workspace; no manual global settings changes",
+        exactLockTempNames:
+          "native-owned adjacent locks and atomic temporary files; names not exhaustively traced",
+        ordinarySettingsSources: [],
+        approvedForThisPilot: false,
         credentialFileCandidate: "/home/yasuhito/.claude/.credentials.json",
         accountStateCandidate: "/home/yasuhito/.claude.json",
         bindOrWriteApproved: false,
         reviewRequiredBeforeLive: true,
+        recheckOwnerModeAndNoSymlinksBeforeAuth: true,
         tokenInspection: false,
       },
       copyCredentials: false,
       customBroker: false,
       globalConfigMutation: false,
+      globalConfigMeaning:
+        "no deliberate global settings edits; standard native credential/account/session writeback is proposed separately for human approval",
       hardKillRefreshPersistenceGuaranteed: false,
       billingStopGuaranteed: false,
     },
     requiredBeforeLive: [
-      "resolve any observed SDK/native version drift and approve one frozen environment",
+      "human selects proposed SDK0.3.308/native2.1.308 hashes or a new reviewed stack; candidate match alone is not approval",
       "independent plan/prompt review",
       "minimal comparative SDK cell caller and request-free transport/accounting validation",
-      "normal Claude auth owner/read-lock-refresh-writeback exact-scope review",
+      "human approves complete proposed native auth/account/session persistence scope with verified owner metadata",
       "human exact 24-slot/source/environment/prompt/order/cap approval",
     ],
     history: {
@@ -518,7 +644,8 @@ function prepare(
 function checkPlan(output) {
   output = path.resolve(output);
   const p = JSON.parse(fs.readFileSync(output + "/plan.json"));
-  assert.equal(p.schema, "qni-paired-high-24-plan-v1");
+  assert.equal(p.schema, "qni-paired-high-24-plan-v2");
+  assert.equal(p.seed, SEED, "unapproved schedule seed");
   assert.equal(p.preparationOnly, true);
   assert.equal(p.liveAuthorized, false);
   assert.equal(p.dispatch.available, false);
@@ -633,4 +760,6 @@ module.exports = {
   prepare,
   checkPlan,
   summarizeSlots,
+  toolDisposition,
+  assertLiveEnvironment,
 };
