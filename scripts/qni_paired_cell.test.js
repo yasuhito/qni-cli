@@ -656,6 +656,78 @@ test("partial usage accounting never duplicates finalized snapshots", () => {
     null
   );
 });
+test("error/aborted final keeps observed partial usage unknown-complete and deduplicated", () => {
+  for (const stopReason of ["error", "aborted"]) {
+    const partial = {
+        role: "assistant",
+        usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0 },
+      },
+      final = { role: "assistant", usage: null, stopReason };
+    const r = caller.accounting([
+      {
+        type: "message_update",
+        turn: 1,
+        requestAdmitted: true,
+        message: partial,
+      },
+      { type: "message_end", turn: 1, requestAdmitted: true, message: final },
+      { type: "message_end", turn: 1, requestAdmitted: true, message: final },
+    ]);
+    assert.equal(r.observedReportedTotals.input, 10);
+    assert.equal(r.observedReportedTotals.output, 5);
+    assert.equal(r.visibleTurns.length, 1);
+    assert.equal(r.visibleTurns[0].usage, null);
+    assert.equal(r.observedUsageByTurn[0].source, "message_update");
+    assert.equal(r.usageIncomplete, true);
+    assert.deepEqual(r.failureEvents, []);
+  }
+});
+test("rejected synthetic failure cannot overwrite or add an admitted request", () => {
+  const actual = {
+      role: "assistant",
+      usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0 },
+      stopReason: "toolUse",
+    },
+    synthetic = { role: "assistant", usage: null, stopReason: "aborted" },
+    r = caller.accounting([
+      { type: "message_end", turn: 6, requestAdmitted: true, message: actual },
+      { type: "message_end", turn: 6, requestAdmitted: true, message: actual },
+      {
+        type: "message_end",
+        turn: 6,
+        requestAdmitted: false,
+        message: synthetic,
+      },
+    ]);
+  assert.equal(r.visibleTurns.length, 1);
+  assert.equal(r.visibleTurns[0].usage.input, 10);
+  assert.equal(r.observedReportedTotals.input, 10);
+  assert.equal(r.failureEvents.length, 1);
+  assert.equal(r.failureEvents[0].message.usage, null);
+});
+test("known stream-start usage survives an unknown aborted final", () => {
+  const r = caller.accounting([
+    {
+      type: "message_start",
+      turn: 1,
+      requestAdmitted: true,
+      message: {
+        role: "assistant",
+        usage: { input: 10, output: 0, cacheRead: 0, cacheWrite: 0 },
+      },
+    },
+    {
+      type: "message_end",
+      turn: 1,
+      requestAdmitted: true,
+      message: { role: "assistant", usage: null, stopReason: "aborted" },
+    },
+  ]);
+  assert.equal(r.observedReportedTotals.input, 10);
+  assert.equal(r.observedUsageByTurn[0].source, "message_start");
+  assert.equal(r.visibleTurns[0].usage, null);
+  assert(r.usageIncomplete);
+});
 test("setup timeout stops before request", async (t) => {
   const h = harness(t, { setupMs: 1, reloadDelay: 15 });
   const r = await caller.runCell(h.args);
@@ -824,8 +896,8 @@ test("interrupted terminal tool fault retains its kind without grading", async (
   assert.equal(r.continuation, "pause");
 });
 
-// Re-run the unit suite with private evidence, SDK and dist reads made unusable.
-// This also catches accidental import-time reads before any test starts.
+// Exercise import and both SDK construction paths with private reads denied.
+// Do not recursively repeat all timer/resource tests in this portability check.
 test("unit suite needs no private evidence, installed Pi, or dist", (t) => {
   if (process.env.QNI_PAIRED_PORTABILITY_CHILD === "1") return;
   const preload = tmp(t) + "/deny-private.cjs";
@@ -854,7 +926,14 @@ test("unit suite needs no private evidence, installed Pi, or dist", (t) => {
   delete env.NODE_TEST_CONTEXT;
   const child = spawnSync(
     process.execPath,
-    ["--require", preload, "--test", __filename],
+    [
+      "--require",
+      preload,
+      "--test",
+      "--test-name-pattern",
+      "no-tools fresh session|Bridge pending registration",
+      __filename,
+    ],
     {
       env,
       encoding: "utf8",

@@ -14,6 +14,14 @@ const root = () => fs.mkdtempSync(path.join(os.tmpdir(), "qni-home-cleanup-"));
 test("owned HOME cleanup requires closed consumers and an unchanged directory identity", () => {
   const dir = root(),
     home = path.join(dir, "active-home");
+  const cp = require("node:child_process"),
+    original = cp.spawnSync;
+  cp.spawnSync = (command, args, options) => {
+    assert.equal(command, "/usr/bin/lsof");
+    assert.deepEqual(args, ["-t", "+D", home]);
+    assert.equal(options.timeout, 5000);
+    return { status: 1, stdout: "", stderr: "" };
+  };
   try {
     initializeHome(home, {}, {});
     assert.throws(() => cleanupOwnedHome(home, { consumersEnded: false }));
@@ -22,10 +30,38 @@ test("owned HOME cleanup requires closed consumers and an unchanged directory id
     assert.equal(result.deleted, true);
     assert(!fs.existsSync(home));
   } finally {
+    cp.spawnSync = original;
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 test("scoped consumer check refuses deletion while an owned test process uses HOME", async () => {
+  if (process.env.QNI_HOME_CONSUMER_NAMESPACE !== "1") {
+    const result = require("node:child_process").spawnSync(
+      "/usr/bin/unshare",
+      [
+        "--user",
+        "--map-root-user",
+        "--mount",
+        "--pid",
+        "--fork",
+        "--mount-proc",
+        "--kill-child=SIGKILL",
+        process.execPath,
+        "--test",
+        "--test-name-pattern",
+        "^scoped consumer check refuses",
+        __filename,
+      ],
+      {
+        env: { ...process.env, QNI_HOME_CONSUMER_NAMESPACE: "1" },
+        encoding: "utf8",
+        timeout: 30000,
+      }
+    );
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    return;
+  }
   const dir = root(),
     home = path.join(dir, "active-home");
   initializeHome(home, {}, {});

@@ -273,28 +273,64 @@ function recoverEvents(artifacts) {
   return events;
 }
 function accounting(events) {
-  // Finalized turns are authoritative; only one unfinished snapshot is added.
+  // One admitted request has one canonical final, never a sum of snapshots.
+  // SDK failures before prepareRequest returns are separate, unmetered events.
   const finalized = new Map(),
-    partial = new Map();
+    partial = new Map(),
+    observed = new Map(),
+    failureEvents = [],
+    failureKeys = new Set();
+  const recordFailure = (e, provenance) => {
+    const key = JSON.stringify([e.turn, provenance, e.message]);
+    if (!failureKeys.has(key)) {
+      failureKeys.add(key);
+      failureEvents.push({ turn: e.turn, provenance, message: e.message });
+    }
+  };
   for (const e of events) {
-    if (e.message?.role !== "assistant") continue;
+    if (
+      e.message?.role !== "assistant" ||
+      !["message_start", "message_end", "message_update"].includes(e.type)
+    )
+      continue;
+    if (e.requestAdmitted === false) {
+      if (e.type === "message_end")
+        recordFailure(e, "before-request-admission");
+      continue;
+    }
+    if (finalized.has(e.turn)) {
+      if (
+        e.type === "message_end" &&
+        JSON.stringify(finalized.get(e.turn)) !== JSON.stringify(e.message)
+      )
+        recordFailure(e, "additional-terminal-event");
+      continue;
+    }
+    if (knownUsage(e.message))
+      observed.set(e.turn, {
+        turn: e.turn,
+        source: e.type,
+        usage: e.message.usage,
+      });
     if (e.type === "message_end") {
       finalized.set(e.turn, e.message);
       partial.delete(e.turn);
-    } else if (e.type === "message_update") partial.set(e.turn, e.message);
+    } else partial.set(e.turn, e.message);
   }
-  const turns = [...finalized.values()];
-  const messages = [...turns, ...partial.values()];
+  const turns = [...finalized.values()],
+    messages = [...turns, ...partial.values()];
   const totals = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
-  for (const m of messages)
-    if (knownUsage(m))
-      for (const key of Object.keys(totals)) totals[key] += m.usage[key];
+  for (const snapshot of observed.values())
+    for (const key of Object.keys(totals)) totals[key] += snapshot.usage[key];
   return {
     visibleTurns: turns,
     partialTurns: [...partial.values()],
-    observedReportedTotals: messages.some((m) => knownUsage(m)) ? totals : null,
+    observedReportedTotals: observed.size ? totals : null,
+    observedUsageByTurn: [...observed.values()],
+    failureEvents,
     usageIncomplete:
       !messages.length ||
+      failureEvents.length > 0 ||
       partial.size > 0 ||
       messages.some((m) => !knownUsage(m)),
     allUpstreamUsage: null,
@@ -349,9 +385,10 @@ function runtimeFailureKind(message) {
     return "quota_error";
   return "transport_error";
 }
-function bindBounds(session, controller, cell) {
+function bindBounds(session, controller, cell, onAdmission = () => {}) {
   const prepare = session.agent.prepareRequest;
   session.agent.prepareRequest = async (...args) => {
+    onAdmission(false);
     controller.beforeRequest(); // Throws before transport, including the seventh request.
     const update = await prepare?.apply(session.agent, args);
     const model = update?.model ?? args[0].model;
@@ -366,6 +403,7 @@ function bindBounds(session, controller, cell) {
       controller.fail("identity_error");
       throw new Error("request identity drift");
     }
+    onAdmission(true);
     return update;
   };
   return session.agent.subscribe((e) => {
@@ -441,6 +479,7 @@ async function runCell(options = {}) {
   const artifacts = path.join(output, id);
   fs.mkdirSync(artifacts, { mode: 0o700 }); // exclusive, never reclaim a slot
   let session,
+    requestAdmitted = false,
     failure = null;
   const resourceKinds = [
     "wall_timeout",
@@ -695,6 +734,7 @@ async function runCell(options = {}) {
         type: e.type,
         at: Date.now(),
         turn: controller.requests,
+        requestAdmitted,
       };
       if (e.message) {
         record.message = safeMessage(e.message);
@@ -738,7 +778,9 @@ async function runCell(options = {}) {
       },
       onError: () => stop("tool_internal_error"),
     });
-    bindBounds(session, controller, cell);
+    bindBounds(session, controller, cell, (admitted) => {
+      requestAdmitted = admitted;
+    });
     assert.deepEqual(session.getActiveToolNames(), cell.declaredTools);
     assert.equal(session.thinkingLevel, cell.effort);
     checkModel(session.model, cell, validationOnly, expectedBaseUrl);

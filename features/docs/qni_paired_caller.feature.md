@@ -20,6 +20,10 @@
 
 - Then リポジトリファイル "docs/reports/qni-paired-caller-ready-2026-11-06.md" は "300秒" を含む
 
+## Scenario: 要求前の合成失敗を実応答へ上書きしない
+
+- Then リポジトリファイル "docs/reports/qni-paired-caller-ready-2026-11-06.md" は "requestAdmitted" を含む
+
 ## Scenario: 中断した過程の記録を回収する
 
 - Then リポジトリファイル "docs/reports/qni-paired-caller-ready-2026-11-06.md" は "外部寿命" を含む
