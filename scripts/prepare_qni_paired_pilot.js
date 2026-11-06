@@ -334,7 +334,9 @@ function prepare(
       sdkEntrySha256: shaFile(
         "/home/yasuhito/.pi/agent/npm/node_modules/@anthropic-ai/claude-agent-sdk/sdk.mjs"
       ),
-      nativeCliVersion: "2.1.293",
+      expectedSdkVersion: "0.3.293",
+      nativeCliVersion: null,
+      lastReviewedNativeCliVersion: "2.1.293",
       nativeCliSha256: shaFile(
         "/home/yasuhito/.pi/agent/npm/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude"
       ),
@@ -346,7 +348,9 @@ function prepare(
       versionsWereNotCheckedUsingRealAuth: true,
     };
     assert.equal(environmentPins.piVersion, "1.5.0");
-    assert.equal(environmentPins.sdkVersion, "0.3.293");
+    environmentPins.versionDrift =
+      environmentPins.sdkVersion !== environmentPins.expectedSdkVersion;
+    environmentPins.reviewRequiredBeforeLive = true;
     assert.equal(environmentPins.bridgeVersion, "0.9.3");
   }
   const plan = {
@@ -495,6 +499,7 @@ function prepare(
       billingStopGuaranteed: false,
     },
     requiredBeforeLive: [
+      "resolve any observed SDK/native version drift and approve one frozen environment",
       "independent plan/prompt review",
       "minimal comparative SDK cell caller and request-free transport/accounting validation",
       "normal Claude auth owner/read-lock-refresh-writeback exact-scope review",
