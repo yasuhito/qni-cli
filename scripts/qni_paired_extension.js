@@ -201,7 +201,23 @@ function pairedExtension(pi, { config, controller, save, execute = runQni }) {
           terminate: true,
         };
       }
-      const kind = classifyTool(result, error, params.args);
+      let kind = classifyTool(result, error, params.args),
+        verificationSnapshot = null;
+      if (
+        kind === "tool_success" &&
+        config.requiredVerification &&
+        result.stdout?.trim()
+      ) {
+        try {
+          verificationSnapshot =
+            require("./qni_required_verification").captureVerification(
+              config.workspace,
+              params.args
+            );
+        } catch {
+          kind = "tool_internal_error";
+        }
+      }
       const ordinary = kind === "ordinary_tool_error",
         success = kind === "tool_success";
       // Only a trusted ordinary validator diagnostic may be exposed from an exception.
@@ -215,6 +231,7 @@ function pairedExtension(pi, { config, controller, save, execute = runQni }) {
         type: "tool_result",
         id,
         kind,
+        ...(verificationSnapshot ? { verificationSnapshot } : {}),
         code: result?.code ?? error?.result?.code ?? null,
         result: result ?? error?.result ?? null,
         validationMessage:

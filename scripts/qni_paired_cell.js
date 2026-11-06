@@ -29,6 +29,33 @@ const sha = (data) => crypto.createHash("sha256").update(data).digest("hex"),
   shaFile = (file) => sha(fs.readFileSync(file)),
   sourceSha = () => shaFile(__filename),
   read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+// Selection is deliberately a name, never a caller-supplied routing object.
+const optionalProfile = Object.freeze({
+  name: "optional",
+  planDir: PLAN,
+  output: OUTPUT,
+  workspace: WORKSPACE,
+  planSha: PLAN_SHA,
+  toolSha: TOOL_SHA,
+  inputSourceHead: "afd9ed1ac987dfc18911bf5ea0ddb2594894cc76",
+  humanMessages: [34, 35],
+  requiredVerification: false,
+});
+function resolveProfile(profileName) {
+  if (profileName === undefined) return optionalProfile;
+  assert.equal(
+    profileName,
+    "required-verification-v1",
+    "unknown fixed profile"
+  );
+  return Object.freeze(require("./qni_required_profile"));
+}
+function profileContinuation(kind, cleaned, profileName) {
+  const profile = resolveProfile(profileName);
+  if (profile.requiredVerification && kind === "protocol_noncompliance")
+    return cleaned === true ? "continue-unstarted" : "pause";
+  return continuation(kind, cleaned);
+}
 function write(file, value) {
   const fd = fs.openSync(file, "wx", 0o600);
   try {
@@ -54,40 +81,59 @@ function validateExecution({
   output,
   workspace,
   modelRuntime,
+  profileName,
 }) {
+  const profile = resolveProfile(profileName);
   assert.equal(
     checkedSourceSha,
     sourceSha(),
     "checked caller source required before auth"
   );
   assert.equal(pid, 1, "external bounded PID namespace required");
-  assert.equal(output, OUTPUT);
-  assert.equal(workspace, WORKSPACE);
+  assert.equal(output, profile.output);
+  assert.equal(workspace, profile.workspace);
   assert.equal(modelRuntime, undefined, "live runtime substitution forbidden");
   assert(
     !fs.existsSync("/etc/claude-code"),
     "managed Claude configuration requires separate review"
   );
 }
-function loadCandidate(planDir = PLAN) {
+function loadCandidate(planDir, profileName) {
+  const profile = resolveProfile(profileName);
+  planDir ??= profile.planDir;
   assert.equal(
     shaFile(planDir + "/plan.json"),
-    PLAN_SHA,
+    profile.planSha,
     "immutable candidate changed"
   );
-  checkPlan(planDir);
+  if (profile.requiredVerification)
+    require("./prepare_qni_required_pilot").checkRequiredPlan(planDir);
+  else checkPlan(planDir);
   const plan = read(planDir + "/plan.json");
-  assert.equal(plan.sourceHead, "afd9ed1ac987dfc18911bf5ea0ddb2594894cc76");
+  assert.equal(plan.sourceHead, profile.inputSourceHead);
+  if (profile.requiredVerification) {
+    assert.equal(plan.schema, "qni-required-verification-plan-v1");
+    assert.equal(plan.conditionName, profile.name);
+  }
   for (const pin of plan.sourcePins)
     assert.equal(shaFile(pin.file), pin.sha256, "source pin drift");
-  assert.equal(shaFile(planDir + "/qni-tool.json"), TOOL_SHA);
+  assert.equal(shaFile(planDir + "/qni-tool.json"), profile.toolSha);
   return plan;
 }
 // These paths, plus every transitive dependency, must be in the supervisor freeze.
-function requiredFreezeFiles(plan) {
+function requiredFreezeFiles(plan, profileName) {
+  const profile = resolveProfile(profileName);
   return [
     ...new Set([
       __filename,
+      ...(profile.requiredVerification
+        ? [
+            profile.entrypoint,
+            path.join(__dirname, "qni_required_profile.js"),
+            path.join(__dirname, "qni_required_verification.js"),
+            path.join(__dirname, "prepare_qni_required_pilot.js"),
+          ]
+        : []),
       path.join(__dirname, "qni_paired_extension.js"),
       path.join(__dirname, "qni_native_cell.js"),
       path.join(__dirname, "qni_pilot_environment.js"),
@@ -135,8 +181,9 @@ function assertTreeLinkClosure(trees) {
   }
   for (const root of roots) walk(root);
 }
-function validateAuthorization(plan) {
-  const dir = path.dirname(OUTPUT),
+function validateAuthorization(plan, profileName) {
+  const profile = resolveProfile(profileName);
+  const dir = path.dirname(profile.output),
     authFile = dir + "/authorization.json",
     freezeFile = dir + "/freeze.json";
   noSymlinks(authFile);
@@ -150,13 +197,13 @@ function validateAuthorization(plan) {
   const auth = read(authFile),
     freeze = read(freezeFile);
   assert.equal(auth.finalGo, true, "supervisor final GO absent");
-  assert.deepEqual(auth.humanMessages, [34, 35]);
-  assert.equal(auth.planSha256, PLAN_SHA);
+  assert.deepEqual(auth.humanMessages, profile.humanMessages);
+  assert.equal(auth.planSha256, profile.planSha);
   assert.equal(auth.freezeSha256, shaFile(freezeFile));
   assert.equal(auth.normalOwnerEffectsApproved, true);
   assert.equal(auth.externalLifetimeMs, 300000);
-  assert.equal(freeze.planSha256, PLAN_SHA);
-  for (const file of requiredFreezeFiles(plan))
+  assert.equal(freeze.planSha256, profile.planSha);
+  for (const file of requiredFreezeFiles(plan, profileName))
     assert(Object.hasOwn(freeze.files, file), "dependency freeze missing");
   for (const [file, hash] of Object.entries(freeze.files)) {
     noSymlinks(file);
@@ -210,7 +257,8 @@ function validateAuthorization(plan) {
     freezeSha256: auth.freezeSha256,
   };
 }
-function assertEligible(id, output) {
+function assertEligible(id, output, profileName) {
+  resolveProfile(profileName);
   assert(/^\d{2}$/.test(id) && Number(id) < 24, "unknown slot");
   assert(
     !fs.existsSync(path.join(output, "pause.json")),
@@ -221,7 +269,11 @@ function assertEligible(id, output) {
       path.join(output, String(i).padStart(2, "0"), "finish.json")
     );
     assert.equal(
-      continuation(f.kind, f.workspaceConsumersConfirmedEnded),
+      profileContinuation(
+        f.kind,
+        f.workspaceConsumersConfirmedEnded,
+        profileName
+      ),
       "continue-unstarted",
       "prior slot not eligible"
     );
@@ -412,14 +464,16 @@ function bindBounds(session, controller, cell, onAdmission = () => {}) {
   });
 }
 async function runCell(options = {}) {
+  const profile = resolveProfile(options.profileName);
   const {
+    profileName,
     id,
     checkedSourceSha,
     validationOnly = false,
     modelRuntime: injected,
-    output = OUTPUT,
-    workspace = WORKSPACE,
-    planDir = PLAN,
+    output = profile.output,
+    workspace = profile.workspace,
+    planDir = profile.planDir,
     expectedBaseUrl,
     bridgeExtension,
     sdk: injectedSdk,
@@ -435,17 +489,19 @@ async function runCell(options = {}) {
   if (!validationOnly) {
     validateExecution({
       checkedSourceSha,
+      profileName,
       output,
       workspace,
       modelRuntime: injected,
     });
-    assert.equal(planDir, PLAN);
+    assert.equal(planDir, profile.planDir);
     for (const key of [
       "fixturePlan",
       "expectedBaseUrl",
       "bridgeExtension",
       "sdk",
       "toolExecute",
+      "verifyRequired",
       "ledgerBytes",
       "setupMs",
       "wallMs",
@@ -467,13 +523,23 @@ async function runCell(options = {}) {
     );
     assert.notEqual(path.resolve(output), OUTPUT);
     assert.notEqual(path.resolve(workspace), WORKSPACE);
+    assert.notEqual(
+      path.resolve(output),
+      resolveProfile("required-verification-v1").output
+    );
+    assert.notEqual(
+      path.resolve(workspace),
+      resolveProfile("required-verification-v1").workspace
+    );
   }
-  const plan = options.fixturePlan ?? loadCandidate(planDir),
+  const plan = options.fixturePlan ?? loadCandidate(planDir, profileName),
     cell = plan.cells.find((c) => c.id === id);
   assert(cell, "unknown slot");
-  const authorization = validationOnly ? null : validateAuthorization(plan);
+  const authorization = validationOnly
+    ? null
+    : validateAuthorization(plan, profileName);
   if (!validationOnly) assert.equal(cell.workspace, workspace);
-  assertEligible(id, output);
+  assertEligible(id, output, profileName);
   fs.mkdirSync(output, { recursive: true, mode: 0o700 });
   noSymlinks(output);
   const artifacts = path.join(output, id);
@@ -520,7 +586,10 @@ async function runCell(options = {}) {
   const controller = createController({ arm: cell.arm, save, stop });
   const task = plan.tasks.find((t) => t.taskId === cell.taskId),
     system = fs.readFileSync(planDir + "/" + task.systemFile, "utf8"),
-    user = fs.readFileSync(planDir + "/" + task.userFile, "utf8"),
+    user = fs.readFileSync(
+      planDir + "/" + (cell.userFile ?? task.userFile),
+      "utf8"
+    ),
     runtime = {
       compiled: options.fixturePlan?.compiled ?? ROOT + "/dist",
       modules: ROOT + "/node_modules",
@@ -571,7 +640,10 @@ async function runCell(options = {}) {
       workspace,
       ownedIdentity,
       sourceSha256: sourceSha(),
-      planSha256: PLAN_SHA,
+      planSha256: profile.planSha,
+      ...(profile.requiredVerification
+        ? { conditionName: profile.name, basePlanSha256: PLAN_SHA }
+        : {}),
       authorization,
       caps: plan.caps,
     });
@@ -676,6 +748,7 @@ async function runCell(options = {}) {
           pairedExtension(pi, {
             config: {
               arm: cell.arm,
+              requiredVerification: profile.requiredVerification,
               tool: read(planDir + "/qni-tool.json"),
               runtime,
               workspace,
@@ -786,6 +859,13 @@ async function runCell(options = {}) {
     checkModel(session.model, cell, validationOnly, expectedBaseUrl);
     assert.equal(sha(session.systemPrompt), cell.effectivePiSystemSha256);
     write(artifacts + "/startup.json", {
+      ...(profile.requiredVerification
+        ? {
+            conditionName: profile.name,
+            planSha256: profile.planSha,
+            basePlanSha256: PLAN_SHA,
+          }
+        : {}),
       provider: model.provider,
       model: model.id,
       api: model.api,
@@ -819,6 +899,13 @@ async function runCell(options = {}) {
   const accounts = accounting(recoverEvents(artifacts)),
     last = accounts.visibleTurns.at(-1);
   const result = {
+    ...(profile.requiredVerification
+      ? {
+          conditionName: profile.name,
+          planSha256: profile.planSha,
+          basePlanSha256: PLAN_SHA,
+        }
+      : {}),
     id,
     validationOnly,
     failure,
@@ -844,7 +931,10 @@ async function runCell(options = {}) {
       workspace,
       ownedIdentity: null,
       sourceSha256: sourceSha(),
-      planSha256: PLAN_SHA,
+      planSha256: profile.planSha,
+      ...(profile.requiredVerification
+        ? { conditionName: profile.name, basePlanSha256: PLAN_SHA }
+        : {}),
       authorization,
       caps: plan.caps,
     });
@@ -852,16 +942,24 @@ async function runCell(options = {}) {
   return result;
 }
 async function finishCell(id, options = {}) {
+  process.umask(0o077);
+  const profile = resolveProfile(options.profileName);
   const {
+    profileName,
     validationOnly = false,
-    output = OUTPUT,
-    workspace = WORKSPACE,
+    output = profile.output,
+    workspace = profile.workspace,
   } = options;
   if (!validationOnly) {
-    assert.equal(output, OUTPUT);
-    assert.equal(workspace, WORKSPACE);
+    assert.equal(output, profile.output);
+    assert.equal(workspace, profile.workspace);
     assert.equal(options.consumersEnded, undefined);
     assert.equal(options.grade, undefined);
+    assert.equal(
+      options.verifyRequired,
+      undefined,
+      "validation injection forbidden live"
+    );
     assert.equal(options.planDir, undefined, "live candidate path is fixed");
     assert.equal(
       options.fixturePlan,
@@ -871,6 +969,14 @@ async function finishCell(id, options = {}) {
   } else {
     assert.notEqual(path.resolve(output), OUTPUT);
     assert.notEqual(path.resolve(workspace), WORKSPACE);
+    assert.notEqual(
+      path.resolve(output),
+      resolveProfile("required-verification-v1").output
+    );
+    assert.notEqual(
+      path.resolve(workspace),
+      resolveProfile("required-verification-v1").workspace
+    );
   }
   if (options.fixturePlan !== undefined) {
     assert(
@@ -879,12 +985,21 @@ async function finishCell(id, options = {}) {
     );
     assert.equal(options.fixturePlan.fixtureOnly, true);
   }
+  if (options.verifyRequired !== undefined)
+    assert(
+      validationOnly && options.fixturePlan && options.grade,
+      "fixture verifier requires fixture plan and injected grade"
+    );
   assert(/^\d{2}$/.test(id) && Number(id) < 24);
   const artifacts = path.join(output, id),
     claim = read(artifacts + "/claim.json");
   assert.equal(claim.id, id);
   assert.equal(claim.workspace, workspace);
   assert.equal(claim.validationOnly, validationOnly);
+  if (profile.requiredVerification) {
+    assert.equal(claim.conditionName, profile.name);
+    assert.equal(claim.planSha256, profile.planSha);
+  } else assert.equal(claim.conditionName, undefined);
   assert(!fs.existsSync(artifacts + "/finish.json"), "already finished");
   let result = fs.existsSync(artifacts + "/result.json")
     ? read(artifacts + "/result.json")
@@ -917,6 +1032,11 @@ async function finishCell(id, options = {}) {
     )
       result.failure = "wall_timeout";
   }
+  if (profile.requiredVerification) {
+    result.conditionName = profile.name;
+    result.planSha256 = profile.planSha;
+    result.basePlanSha256 = PLAN_SHA;
+  }
   result.initialFailure = result.failure ?? null;
   let consumersEnded = false,
     archived = false;
@@ -941,9 +1061,14 @@ async function finishCell(id, options = {}) {
         sourceSha(),
         "caller changed after claim"
       );
-      if (!validationOnly) validateAuthorization(loadCandidate());
+      if (!validationOnly)
+        validateAuthorization(
+          loadCandidate(undefined, profileName),
+          profileName
+        );
       const plan =
-          options.fixturePlan ?? loadCandidate(options.planDir ?? PLAN),
+          options.fixturePlan ??
+          loadCandidate(options.planDir ?? profile.planDir, profileName),
         task = plan.tasks.find((t) => t.taskId === claim.cell.taskId);
       const { convertNeutralCircuitJsonToQniSubmission } = require(
         (options.fixturePlan?.compiled ?? ROOT + "/dist") +
@@ -998,6 +1123,37 @@ async function finishCell(id, options = {}) {
         }
       }
     }
+    if (profile.requiredVerification && !result.failure) {
+      result.answerKind = result.kind;
+      result.verification = {
+        required: false,
+        status: "not-applicable",
+        compliant: null,
+      };
+      if (claim.cell.arm === "qni-assisted") {
+        try {
+          const plan =
+            options.fixturePlan ?? loadCandidate(undefined, profileName);
+          const task = plan.tasks.find((t) => t.taskId === claim.cell.taskId);
+          const verify =
+            options.verifyRequired ??
+            require("./qni_required_verification").verifyRequired;
+          result.verification = await verify({
+            events: recoverEvents(artifacts),
+            finalText: result.finalText,
+            availableGates: task.availableGates,
+            compiled: options.fixturePlan?.compiled ?? ROOT + "/dist",
+            artifacts,
+          });
+          assert.equal(typeof result.verification.compliant, "boolean");
+          result.verification.required = true;
+          if (!result.verification.compliant)
+            result.kind = "protocol_noncompliance";
+        } catch {
+          result.failure = "tool_internal_error";
+        }
+      }
+    }
     assert.deepEqual(identity(workspace), claim.ownedIdentity);
     fs.renameSync(workspace, artifacts + "/workspace");
     archived = true;
@@ -1011,9 +1167,10 @@ async function finishCell(id, options = {}) {
     ...new Set([result.initialFailure, result.failure].filter(Boolean)),
   ];
   result.workspaceConsumersConfirmedEnded = consumersEnded && archived;
-  result.continuation = continuation(
+  result.continuation = profileContinuation(
     result.kind,
-    result.workspaceConsumersConfirmedEnded
+    result.workspaceConsumersConfirmedEnded,
+    profileName
   );
   if (result.continuation === "pause" && !fs.existsSync(output + "/pause.json"))
     write(output + "/pause.json", { id, kind: result.kind });
@@ -1065,6 +1222,8 @@ if (require.main === module)
     process.exitCode = 1;
   });
 module.exports = {
+  resolveProfile,
+  profileContinuation,
   runCell,
   finishCell,
   sourceSha,
