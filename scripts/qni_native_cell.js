@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, ".."),
     "/home/yasuhito/.local/share/qni-evidence/model-effort-matrix-20261104",
   INPUT = BASE + "/pilot-direct-native-proposal-private",
   OUTPUT = BASE + "/pilot-native-caller-private/cells",
-  SMOKE_OUTPUT = BASE + "/pilot-native-smoke-private/cell",
+  SMOKE_OUTPUT = BASE + "/pilot-native-help-smoke-private/cell",
   WORKSPACE = INPUT + "/active-workspace",
   AUTH = "/home/yasuhito/.pi/agent/auth.json";
 const SMOKE_INSTRUCTION =

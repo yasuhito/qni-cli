@@ -6,6 +6,7 @@ const {
   safeMessage,
   sourceSha,
   verifySmoke,
+  SMOKE_OUTPUT,
 } = require("./qni_native_cell");
 test("native caller cannot open auth before an exact checked-source execution command", () => {
   assert.throws(
@@ -80,6 +81,16 @@ test("dedicated smoke CLI refuses unchecked sources and arbitrary extra arms", (
     assert.equal(r.status, 1);
     assert.equal(r.stdout, "");
   }
+});
+test("help-repaired smoke has an independent fixed single-attempt record root", () => {
+  assert.equal(
+    SMOKE_OUTPUT,
+    "/home/yasuhito/.local/share/qni-evidence/model-effort-matrix-20261104/pilot-native-help-smoke-private/cell"
+  );
+  assert.notEqual(
+    SMOKE_OUTPUT,
+    "/home/yasuhito/.local/share/qni-evidence/model-effort-matrix-20261104/pilot-native-smoke-private/cell"
+  );
 });
 test("normalized absent usage is unknown rather than zero", () => {
   assert.equal(
