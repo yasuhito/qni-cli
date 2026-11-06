@@ -1,0 +1,1043 @@
+// One fixed schedule slot per foreground invocation. Import and finish never open auth.
+const fs = require("node:fs"),
+  path = require("node:path"),
+  crypto = require("node:crypto"),
+  assert = require("node:assert/strict"),
+  { spawnSync } = require("node:child_process");
+const pairedExtension = require("./qni_paired_extension"),
+  { createController } = pairedExtension,
+  { knownUsage, safeMessage } = require("./qni_native_cell"),
+  {
+    continuation,
+    gradeKind,
+    checkPlan,
+  } = require("./prepare_qni_paired_pilot"),
+  { cellEnvironment, validateBindings } = require("./qni_pilot_environment"),
+  { boundedProcess } = require("./qni_pilot_tool");
+const ROOT = path.resolve(__dirname, ".."),
+  HOME = "/home/yasuhito",
+  BASE = HOME + "/.local/share/qni-evidence/model-effort-matrix-20261104",
+  PLAN = BASE + "/paired-policy-review-private/candidate-plan-01",
+  OUTPUT = BASE + "/pilot-paired-24-private/cells",
+  WORKSPACE = PLAN + "/active-workspace",
+  PLAN_SHA = "398960948728fae750cf3ca75c66ee16db1c505971d1e1eb7441b399d41d4b3b",
+  TOOL_SHA = "5239463c45952812cec3a50dbae46227a85444ffbeeed4d12e4a07f1d295d199",
+  SDK =
+    HOME +
+    "/.pi/agent/install/releases/1.5.0/node_modules/@earendil-works/pi-coding-agent/dist/index.js";
+const sha = (data) => crypto.createHash("sha256").update(data).digest("hex"),
+  shaFile = (file) => sha(fs.readFileSync(file)),
+  sourceSha = () => shaFile(__filename),
+  read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+function write(file, value) {
+  const fd = fs.openSync(file, "wx", 0o600);
+  try {
+    fs.writeFileSync(fd, JSON.stringify(value, null, 2) + "\n");
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+function noSymlinks(file) {
+  for (let p = path.resolve(file); p !== path.dirname(p); p = path.dirname(p))
+    assert(!fs.lstatSync(p).isSymbolicLink(), "symlink denied");
+}
+function identity(file) {
+  noSymlinks(file);
+  const s = fs.lstatSync(file);
+  assert(s.isDirectory() && s.uid === process.getuid(), "workspace identity");
+  return { dev: s.dev, ino: s.ino };
+}
+function validateExecution({
+  checkedSourceSha,
+  pid = process.pid,
+  output,
+  workspace,
+  modelRuntime,
+}) {
+  assert.equal(
+    checkedSourceSha,
+    sourceSha(),
+    "checked caller source required before auth"
+  );
+  assert.equal(pid, 1, "external bounded PID namespace required");
+  assert.equal(output, OUTPUT);
+  assert.equal(workspace, WORKSPACE);
+  assert.equal(modelRuntime, undefined, "live runtime substitution forbidden");
+}
+function loadCandidate(planDir = PLAN) {
+  assert.equal(
+    shaFile(planDir + "/plan.json"),
+    PLAN_SHA,
+    "immutable candidate changed"
+  );
+  checkPlan(planDir);
+  const plan = read(planDir + "/plan.json");
+  assert.equal(plan.sourceHead, "afd9ed1ac987dfc18911bf5ea0ddb2594894cc76");
+  for (const pin of plan.sourcePins)
+    assert.equal(shaFile(pin.file), pin.sha256, "source pin drift");
+  assert.equal(shaFile(planDir + "/qni-tool.json"), TOOL_SHA);
+  return plan;
+}
+// These paths, plus every transitive dependency, must be in the supervisor freeze.
+function requiredFreezeFiles(plan) {
+  return [
+    ...new Set([
+      __filename,
+      path.join(__dirname, "qni_paired_extension.js"),
+      path.join(__dirname, "qni_native_cell.js"),
+      path.join(__dirname, "qni_pilot_environment.js"),
+      path.join(__dirname, "qni_assistance_pilot.js"),
+      path.join(__dirname, "qni_pilot_tool.js"),
+      path.join(ROOT, "dist/research_solver.js"),
+      SDK,
+      plan.environmentPins.bridgeSource,
+      ...plan.sourcePins.map((p) => p.file),
+    ]),
+  ];
+}
+function requiredFreezeTrees(plan) {
+  return [
+    ROOT + "/dist",
+    ROOT + "/node_modules",
+    path.resolve(path.dirname(SDK), "../../.."),
+    HOME + "/.pi/agent/npm/node_modules",
+    path.resolve(path.dirname(plan.environmentPins.bridgeSource), ".."),
+  ];
+}
+function assertTreeLinkClosure(trees) {
+  const roots = Object.keys(trees).map((p) => path.resolve(p));
+  function walk(dir) {
+    for (const name of fs.readdirSync(dir)) {
+      const file = path.join(dir, name),
+        s = fs.lstatSync(file);
+      if (s.isSymbolicLink()) {
+        const direct = path.resolve(path.dirname(file), fs.readlinkSync(file));
+        assert(
+          roots.some(
+            (root) => direct === root || direct.startsWith(root + path.sep)
+          ),
+          "unfrozen intermediate symlink target"
+        );
+        const real = fs.realpathSync(file);
+        assert(
+          roots.some(
+            (root) => real === root || real.startsWith(root + path.sep)
+          ),
+          "unfrozen transitive symlink target"
+        );
+      } else if (s.isDirectory()) walk(file);
+    }
+  }
+  for (const root of roots) walk(root);
+}
+function validateAuthorization(plan) {
+  const dir = path.dirname(OUTPUT),
+    authFile = dir + "/authorization.json",
+    freezeFile = dir + "/freeze.json";
+  noSymlinks(authFile);
+  noSymlinks(freezeFile);
+  for (const f of [authFile, freezeFile]) {
+    const s = fs.statSync(f);
+    assert(
+      s.isFile() && s.uid === process.getuid() && (s.mode & 0o777) === 0o600
+    );
+  }
+  const auth = read(authFile),
+    freeze = read(freezeFile);
+  assert.equal(auth.finalGo, true, "supervisor final GO absent");
+  assert.deepEqual(auth.humanMessages, [34, 35]);
+  assert.equal(auth.planSha256, PLAN_SHA);
+  assert.equal(auth.freezeSha256, shaFile(freezeFile));
+  assert.equal(auth.normalOwnerEffectsApproved, true);
+  assert.equal(auth.externalLifetimeMs, 300000);
+  assert.equal(freeze.planSha256, PLAN_SHA);
+  for (const file of requiredFreezeFiles(plan))
+    assert(Object.hasOwn(freeze.files, file), "dependency freeze missing");
+  for (const [file, hash] of Object.entries(freeze.files)) {
+    noSymlinks(file);
+    assert.equal(shaFile(file), hash, "frozen dependency drift");
+  }
+  const { treeHash } = require("./qni_assistance_pilot");
+  assertTreeLinkClosure(freeze.trees);
+  for (const dir of requiredFreezeTrees(plan)) {
+    assert(Object.hasOwn(freeze.trees, dir), "dependency tree freeze missing");
+    assert.equal(
+      treeHash(dir),
+      freeze.trees[dir],
+      "frozen dependency tree drift"
+    );
+  }
+  const e = plan.environmentPins;
+  assert.equal(e.approvedForLive, false); // historical candidate, never rewrite it
+  assert.equal(e.versionDrift, false);
+  assert.equal(e.sdkVersion, "0.3.308");
+  assert.equal(e.nativeCliVersion, "2.1.308");
+  assert.equal(e.piVersion, "1.5.0");
+  assert.equal(e.bridgeVersion, "0.9.3");
+  assert.equal(process.version, e.nodeVersion);
+  assert.equal(shaFile(process.execPath), e.nodeSha256);
+  assert.equal(shaFile(e.bridgeSource), e.bridgeSourceSha256);
+  const piRoot = path.resolve(path.dirname(SDK), "..");
+  const claudeRoot = HOME + "/.pi/agent/npm/node_modules/@anthropic-ai/";
+  assert.equal(
+    shaFile(piRoot + "/dist/core/system-prompt.js"),
+    e.piSystemPromptSourceSha256
+  );
+  assert.equal(
+    shaFile(piRoot + "/dist/core/model-runtime.js"),
+    e.piModelRuntimeSourceSha256
+  );
+  assert.equal(
+    shaFile(claudeRoot + "claude-agent-sdk/sdk.mjs"),
+    e.sdkEntrySha256
+  );
+  assert.equal(
+    shaFile(claudeRoot + "claude-agent-sdk-linux-x64/claude"),
+    e.nativeCliSha256
+  );
+  assert.equal(
+    require("./qni_assistance_pilot").treeHash(ROOT + "/dist"),
+    e.compiledTreeSha256
+  );
+  return {
+    humanMessages: auth.humanMessages,
+    finalGo: true,
+    freezeSha256: auth.freezeSha256,
+  };
+}
+function assertEligible(id, output) {
+  assert(/^\d{2}$/.test(id) && Number(id) < 24, "unknown slot");
+  assert(
+    !fs.existsSync(path.join(output, "pause.json")),
+    "pilot paused; no reset supported"
+  );
+  for (let i = 0; i < Number(id); i++) {
+    const f = read(
+      path.join(output, String(i).padStart(2, "0"), "finish.json")
+    );
+    assert.equal(
+      continuation(f.kind, f.workspaceConsumersConfirmedEnded),
+      "continue-unstarted",
+      "prior slot not eligible"
+    );
+  }
+  assert(!fs.existsSync(path.join(output, id)), "slot already claimed");
+}
+function createLedger(artifacts, stop, maxBytes = 20 * 1024 * 1024) {
+  let bytes = 0,
+    stopped = false;
+  return (event) => {
+    if (stopped) return;
+    const line = JSON.stringify(event) + "\n",
+      size = Buffer.byteLength(line);
+    if (bytes + size > maxBytes) {
+      stopped = true;
+      write(artifacts + "/ledger-stop.json", { kind: "ledger_error", bytes });
+      stop("ledger_error");
+      return;
+    }
+    try {
+      const fd = fs.openSync(artifacts + "/events.jsonl", "a", 0o600);
+      try {
+        fs.writeFileSync(fd, line);
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+      bytes += size;
+    } catch {
+      stopped = true;
+      stop("ledger_error");
+    }
+  };
+}
+function recoverEvents(artifacts) {
+  if (!fs.existsSync(artifacts + "/events.jsonl")) return [];
+  const lines = fs
+      .readFileSync(artifacts + "/events.jsonl", "utf8")
+      .split("\n"),
+    events = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i]) continue;
+    try {
+      events.push(JSON.parse(lines[i]));
+    } catch {
+      assert(i === lines.length - 1, "corrupt durable ledger");
+    }
+  }
+  return events;
+}
+function accounting(events) {
+  // Finalized turns are authoritative; only one unfinished snapshot is added.
+  const finalized = new Map(),
+    partial = new Map();
+  for (const e of events) {
+    if (e.message?.role !== "assistant") continue;
+    if (e.type === "message_end") {
+      finalized.set(e.turn, e.message);
+      partial.delete(e.turn);
+    } else if (e.type === "message_update") partial.set(e.turn, e.message);
+  }
+  const turns = [...finalized.values()];
+  const messages = [...turns, ...partial.values()];
+  const totals = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+  for (const m of messages)
+    if (knownUsage(m))
+      for (const key of Object.keys(totals)) totals[key] += m.usage[key];
+  return {
+    visibleTurns: turns,
+    partialTurns: [...partial.values()],
+    observedReportedTotals: messages.some((m) => knownUsage(m)) ? totals : null,
+    usageIncomplete:
+      !messages.length ||
+      partial.size > 0 ||
+      messages.some((m) => !knownUsage(m)),
+    allUpstreamUsage: null,
+  };
+}
+function checkModel(model, cell, validationOnly, expectedBaseUrl) {
+  assert(
+    model && model.provider === cell.provider && model.id === cell.model,
+    "model identity drift"
+  );
+  assert(!model.headers, "model header override");
+  assert.equal(
+    model.api,
+    cell.provider === "claude-bridge"
+      ? "claude-bridge"
+      : "openai-codex-responses"
+  );
+  if (validationOnly) {
+    const u = new URL(expectedBaseUrl);
+    assert(
+      u.protocol === "http:" &&
+        u.hostname === "127.0.0.1" &&
+        u.port &&
+        !u.username &&
+        !u.password
+    );
+    // The actual Bridge retains its sentinel baseUrl; its test query must be loopback-only.
+    assert.equal(
+      model.baseUrl,
+      cell.provider === "claude-bridge" ? "claude-bridge" : expectedBaseUrl
+    );
+  } else
+    assert.equal(
+      model.baseUrl,
+      cell.provider === "claude-bridge"
+        ? "claude-bridge"
+        : "https://chatgpt.com/backend-api"
+    );
+}
+function runtimeFailureKind(message) {
+  const status = message?.statusCode ?? message?.error?.status;
+  const text = String(message?.errorMessage ?? "");
+  if (
+    status === 401 ||
+    status === 403 ||
+    /\b(?:401|403|authentication_error|invalid_api_key)\b|not logged in|token expired/i.test(
+      text
+    )
+  )
+    return "auth_error";
+  if (status === 429 || /\b429\b|rate_limit|quota exceeded/i.test(text))
+    return "quota_error";
+  return "transport_error";
+}
+function bindBounds(session, controller, cell) {
+  const prepare = session.agent.prepareRequest;
+  session.agent.prepareRequest = async (...args) => {
+    controller.beforeRequest(); // Throws before transport, including the seventh request.
+    const update = await prepare?.apply(session.agent, args);
+    const model = update?.model ?? args[0].model;
+    if (
+      model.provider !== cell.provider ||
+      model.id !== cell.model ||
+      session.thinkingLevel !== cell.effort ||
+      sha(session.systemPrompt) !== cell.effectivePiSystemSha256 ||
+      JSON.stringify(session.getActiveToolNames()) !==
+        JSON.stringify(cell.declaredTools)
+    ) {
+      controller.fail("identity_error");
+      throw new Error("request identity drift");
+    }
+    return update;
+  };
+  return session.agent.subscribe((e) => {
+    if (e.type === "message_end" && e.message?.role === "assistant")
+      controller.observeAssistant(e.message);
+  });
+}
+async function runCell(options = {}) {
+  const {
+    id,
+    checkedSourceSha,
+    validationOnly = false,
+    modelRuntime: injected,
+    output = OUTPUT,
+    workspace = WORKSPACE,
+    planDir = PLAN,
+    expectedBaseUrl,
+    bridgeExtension,
+    sdk: injectedSdk,
+    toolExecute,
+  } = options;
+  process.umask(0o077);
+  const started = Date.now();
+  if (options.fixturePlan !== undefined) {
+    assert(validationOnly && injectedSdk, "fixture plan requires injected SDK");
+    assert.equal(options.fixturePlan.fixtureOnly, true);
+  }
+
+  if (!validationOnly) {
+    validateExecution({
+      checkedSourceSha,
+      output,
+      workspace,
+      modelRuntime: injected,
+    });
+    assert.equal(planDir, PLAN);
+    for (const key of [
+      "fixturePlan",
+      "expectedBaseUrl",
+      "bridgeExtension",
+      "sdk",
+      "toolExecute",
+      "ledgerBytes",
+      "setupMs",
+      "wallMs",
+    ])
+      assert.equal(
+        options[key],
+        undefined,
+        "validation injection forbidden live"
+      );
+  } else {
+    assert(injected, "fake auth runtime required");
+    const url = new URL(expectedBaseUrl);
+    assert(
+      url.protocol === "http:" &&
+        url.hostname === "127.0.0.1" &&
+        url.port &&
+        !url.username &&
+        !url.password
+    );
+    assert.notEqual(path.resolve(output), OUTPUT);
+    assert.notEqual(path.resolve(workspace), WORKSPACE);
+  }
+  const plan = options.fixturePlan ?? loadCandidate(planDir),
+    cell = plan.cells.find((c) => c.id === id);
+  assert(cell, "unknown slot");
+  const authorization = validationOnly ? null : validateAuthorization(plan);
+  if (!validationOnly) assert.equal(cell.workspace, workspace);
+  assertEligible(id, output);
+  fs.mkdirSync(output, { recursive: true, mode: 0o700 });
+  noSymlinks(output);
+  const artifacts = path.join(output, id);
+  fs.mkdirSync(artifacts, { mode: 0o700 }); // exclusive, never reclaim a slot
+  let session,
+    failure = null;
+  const resourceKinds = [
+    "wall_timeout",
+    "output_limit",
+    "turn_limit",
+    "tool_budget",
+  ];
+  const stop = (kind) => {
+    if (
+      !failure ||
+      (resourceKinds.includes(failure) && !resourceKinds.includes(kind))
+    )
+      failure = kind;
+    if (
+      !resourceKinds.includes(kind) &&
+      !fs.existsSync(artifacts + "/terminal-stop.json")
+    )
+      write(artifacts + "/terminal-stop.json", { kind });
+    if (!fs.existsSync(artifacts + "/stop.json"))
+      write(artifacts + "/stop.json", { kind: failure });
+    if (!fs.existsSync(output + "/pause.json"))
+      write(output + "/pause.json", {
+        id,
+        kind: failure,
+        pendingCleanup: true,
+      });
+    void session?.abort();
+  };
+  const ledgerBytes = validationOnly
+    ? (options.ledgerBytes ?? plan.caps.ledgerBytes)
+    : plan.caps.ledgerBytes;
+  assert(
+    Number.isInteger(ledgerBytes) &&
+      ledgerBytes > 0 &&
+      ledgerBytes <= plan.caps.ledgerBytes
+  );
+  const save = createLedger(artifacts, stop, ledgerBytes);
+  const controller = createController({ arm: cell.arm, save, stop });
+  const task = plan.tasks.find((t) => t.taskId === cell.taskId),
+    system = fs.readFileSync(planDir + "/" + task.systemFile, "utf8"),
+    user = fs.readFileSync(planDir + "/" + task.userFile, "utf8"),
+    runtime = {
+      compiled: options.fixturePlan?.compiled ?? ROOT + "/dist",
+      modules: ROOT + "/node_modules",
+      package: ROOT + "/package.json",
+    };
+  // Test workspaces must never touch the real pending workspace. Render the same
+  // approved common prompt for that test cwd, rather than comparing its path hash.
+  if (validationOnly && !options.fixturePlan) {
+    const { buildSystemPrompt } = await import(
+      path.join(path.dirname(SDK), "core/system-prompt.js")
+    );
+    cell.effectivePiSystemSha256 = sha(
+      buildSystemPrompt({
+        customPrompt: system,
+        cwd: workspace,
+        selectedTools: cell.declaredTools,
+      })
+    );
+  }
+  let setup = true,
+    ownedIdentity;
+  const setupMs = validationOnly ? (options.setupMs ?? 30000) : 30000,
+    wallMs = validationOnly ? (options.wallMs ?? 300000) : 300000;
+  assert(setupMs > 0 && setupMs <= 30000 && wallMs > 0 && wallMs <= 300000);
+  const setupTimer = setTimeout(
+      () => stop("wall_timeout"),
+      Math.max(1, setupMs - (Date.now() - started))
+    ),
+    wallTimer = setTimeout(
+      () => stop("wall_timeout"),
+      Math.max(1, wallMs - (Date.now() - started))
+    );
+  const previousCwd = process.cwd(),
+    previousEnv = { ...process.env };
+  try {
+    if (!fs.existsSync(workspace)) fs.mkdirSync(workspace, { mode: 0o700 });
+    ownedIdentity = identity(workspace);
+    assert.equal(
+      fs.readdirSync(workspace).length,
+      0,
+      "fresh workspace required"
+    );
+    write(artifacts + "/claim.json", {
+      id,
+      cell,
+      validationOnly,
+      started,
+      workspace,
+      ownedIdentity,
+      sourceSha256: sourceSha(),
+      planSha256: PLAN_SHA,
+      authorization,
+      caps: plan.caps,
+    });
+    assert.equal(sha(system), cell.systemSha256);
+    assert.equal(sha(user), cell.userSha256);
+    assert.equal(
+      shaFile(ROOT + "/benchmarks/quantum-katas/" + task.taskId + ".md"),
+      task.taskFileSha256
+    );
+    const { PI_TASK_SETTINGS, CLAUDE_BRIDGE_PROCESS_ENV } = require(
+      runtime.compiled + "/research_solver.js"
+    );
+    if (Date.now() - started >= setupMs) {
+      stop("wall_timeout");
+      throw new Error("setup expired before auth");
+    }
+    if (!validationOnly) {
+      // Metadata only. No manual token read, hash, or copy.
+      try {
+        validateBindings(
+          cell.provider === "claude-bridge"
+            ? {
+                pi: HOME + "/.pi/agent/auth.json",
+                claude: HOME + "/.claude/.credentials.json",
+              }
+            : { pi: HOME + "/.pi/agent/auth.json" }
+        );
+        if (cell.provider === "claude-bridge")
+          validateBindings({ claude: HOME + "/.claude.json" });
+      } catch {
+        stop("auth_error");
+        throw new Error("auth metadata refused");
+      }
+      write(artifacts + "/auth-metadata.json", {
+        ownerModeAndNoSymlinksConfirmed: true,
+        valuesRead: false,
+      });
+      const closed = cellEnvironment(
+        HOME,
+        CLAUDE_BRIDGE_PROCESS_ENV,
+        process.env
+      );
+      for (const key of Object.keys(process.env)) delete process.env[key];
+      Object.assign(process.env, closed);
+    }
+    // Native 2.1.308 otherwise adds DeferredToolPlaceholder beside MCP tools.
+    // Disable discovery in both arms; only the declared qni may reach the model.
+    Object.assign(process.env, CLAUDE_BRIDGE_PROCESS_ENV);
+    process.env.ENABLE_TOOL_SEARCH = "false";
+    fs.mkdirSync(workspace + "/.pi", { mode: 0o700 });
+    write(workspace + "/.pi/claude-bridge.json", {
+      askClaude: { enabled: false },
+      provider: {
+        settingSources: [],
+        strictMcpConfig: true,
+        autoMemoryEnabled: false,
+        pathToClaudeCodeExecutable:
+          HOME +
+          "/.pi/agent/npm/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+        plan: "pro",
+        longContextExtraUsage: false,
+        forceTwoHundredK: ["claude-sonnet-5-5", "claude-opus-5-5"],
+      },
+    });
+    process.chdir(workspace);
+    const sdk = injectedSdk ?? (await import(SDK));
+    if (failure || Date.now() - started >= setupMs) {
+      stop("wall_timeout");
+      throw new Error("setup expired before runtime");
+    }
+    let modelRuntime = injected;
+    if (!modelRuntime) {
+      try {
+        modelRuntime = await sdk.ModelRuntime.create({
+          authPath: HOME + "/.pi/agent/auth.json",
+          modelsPath: null,
+          allowModelNetwork: false,
+          refreshOnCreate: false,
+        });
+      } catch {
+        stop("auth_error");
+        throw new Error("native runtime refused");
+      }
+    }
+    const settingsManager = sdk.SettingsManager.inMemory(PI_TASK_SETTINGS),
+      agentDir = artifacts + "/sdk-state";
+    const resourceLoader = new sdk.DefaultResourceLoader({
+      cwd: workspace,
+      agentDir,
+      settingsManager,
+      noExtensions: true,
+      additionalExtensionPaths:
+        cell.provider === "claude-bridge"
+          ? [
+              validationOnly
+                ? (bridgeExtension ?? plan.environmentPins.bridgeSource)
+                : plan.environmentPins.bridgeSource,
+            ]
+          : [],
+      extensionFactories: [
+        (pi) =>
+          pairedExtension(pi, {
+            config: {
+              arm: cell.arm,
+              tool: read(planDir + "/qni-tool.json"),
+              runtime,
+              workspace,
+            },
+            controller,
+            save,
+            ...(validationOnly && toolExecute ? { execute: toolExecute } : {}),
+          }),
+      ],
+      noSkills: true,
+      noPromptTemplates: true,
+      noThemes: true,
+      noContextFiles: true,
+      systemPrompt: system,
+      appendSystemPromptOverride: () => [],
+    });
+    await resourceLoader.reload();
+    const ext = resourceLoader.getExtensions();
+    assert.equal(ext.errors.length, 0);
+    assert.equal(
+      ext.extensions.length,
+      cell.provider === "claude-bridge" ? 2 : 1
+    );
+    assert.equal(
+      resourceLoader.getSkills().skills.length +
+        resourceLoader.getPrompts().prompts.length +
+        resourceLoader.getAgentsFiles().agentsFiles.length,
+      0
+    );
+    const pending = ext.runtime.pendingProviderRegistrations;
+    if (cell.provider === "claude-bridge") {
+      assert.equal(pending.length, 1);
+      const registration = pending[0];
+      assert.equal(registration.name, "claude-bridge");
+      assert.equal(registration.config.api, "claude-bridge");
+      assert.equal(registration.config.baseUrl, "claude-bridge");
+      assert.equal(typeof registration.config.streamSimple, "function");
+      // Legitimate existing registration seam; no stream/fetch substitution.
+      modelRuntime.registerProvider(registration.name, registration.config);
+    } else assert.equal(pending.length, 0);
+    const model = modelRuntime.getModel(cell.provider, cell.model);
+    checkModel(model, cell, validationOnly, expectedBaseUrl);
+    ({ session } = await sdk.createAgentSession({
+      cwd: workspace,
+      agentDir,
+      modelRuntime,
+      model,
+      thinkingLevel: cell.effort,
+      settingsManager,
+      sessionManager: sdk.SessionManager.inMemory(workspace),
+      resourceLoader,
+      tools: cell.declaredTools,
+    }));
+    session.subscribe((e) => {
+      const record = {
+        type: e.type,
+        at: Date.now(),
+        turn: controller.requests,
+      };
+      if (e.message) {
+        record.message = safeMessage(e.message);
+        if (e.message.role === "toolResult") {
+          for (const key of ["toolCallId", "toolName", "isError"])
+            if (e.message[key] !== undefined)
+              record.message[key] = e.message[key];
+        }
+      }
+      if (e.assistantMessageEvent)
+        record.deltaType = e.assistantMessageEvent.type;
+      // Native error objects/strings and arbitrary transport payloads never enter the ledger.
+      for (const key of [
+        "toolName",
+        "toolCallId",
+        "isError",
+        "turnIndex",
+        "aborted",
+        "willRetry",
+      ])
+        if (e[key] !== undefined) record[key] = e[key];
+      save(record);
+      if (/retry|compact|summary/.test(e.type)) stop("unexpected_recovery");
+      if (
+        e.type === "message_end" &&
+        e.message?.role === "assistant" &&
+        e.message.stopReason === "error"
+      )
+        stop(runtimeFailureKind(e.message));
+      if (
+        e.type === "message_end" &&
+        e.message?.role === "assistant" &&
+        (e.message.provider !== cell.provider || e.message.model !== cell.model)
+      )
+        stop("identity_error");
+    });
+    await session.bindExtensions({
+      mode: "rpc",
+      abortHandler: () => {
+        void session.abort();
+      },
+      onError: () => stop("tool_internal_error"),
+    });
+    bindBounds(session, controller, cell);
+    assert.deepEqual(session.getActiveToolNames(), cell.declaredTools);
+    assert.equal(session.thinkingLevel, cell.effort);
+    checkModel(session.model, cell, validationOnly, expectedBaseUrl);
+    assert.equal(sha(session.systemPrompt), cell.effectivePiSystemSha256);
+    write(artifacts + "/startup.json", {
+      provider: model.provider,
+      model: model.id,
+      api: model.api,
+      baseUrl: model.baseUrl,
+      effort: cell.effort,
+      tools: session.getActiveToolNames(),
+      settings: PI_TASK_SETTINGS,
+      systemSha256: sha(system),
+      userSha256: sha(user),
+      effectiveSystemSha256: sha(session.systemPrompt),
+    });
+    if (failure || Date.now() - started >= setupMs)
+      throw new Error("setup expired");
+    setup = false;
+    clearTimeout(setupTimer);
+    await session.prompt(user, { expandPromptTemplates: false });
+    failure ??= controller.terminal;
+    const last = accounting(recoverEvents(artifacts)).visibleTurns.at(-1);
+    if (last?.stopReason === "length") failure ??= "output_limit";
+    else if (!last || last.stopReason !== "stop") failure ??= "transport_error";
+  } catch {
+    failure ??= setup ? "identity_error" : "transport_error";
+  } finally {
+    clearTimeout(setupTimer);
+    clearTimeout(wallTimer);
+    session?.dispose();
+    process.chdir(previousCwd);
+    for (const key of Object.keys(process.env)) delete process.env[key];
+    Object.assign(process.env, previousEnv);
+  }
+  const accounts = accounting(recoverEvents(artifacts)),
+    last = accounts.visibleTurns.at(-1);
+  const result = {
+    id,
+    validationOnly,
+    failure,
+    ...accounts,
+    usageIncomplete: Boolean(failure || accounts.usageIncomplete),
+    finalText: (last?.content ?? [])
+      .filter((c) => c.type === "text")
+      .map((c) => c.text)
+      .join(""),
+    elapsedMs: Date.now() - started,
+    toolAttempts: controller.calls,
+    modelRequests: controller.requests,
+    upstreamBillingStopGuaranteed: false,
+  };
+  if (failure && !fs.existsSync(output + "/pause.json"))
+    write(output + "/pause.json", { id, kind: failure, pendingCleanup: true });
+  if (!fs.existsSync(artifacts + "/claim.json"))
+    write(artifacts + "/claim.json", {
+      id,
+      cell,
+      validationOnly,
+      started,
+      workspace,
+      ownedIdentity: null,
+      sourceSha256: sourceSha(),
+      planSha256: PLAN_SHA,
+      authorization,
+      caps: plan.caps,
+    });
+  write(artifacts + "/result.json", result);
+  return result;
+}
+async function finishCell(id, options = {}) {
+  const {
+    validationOnly = false,
+    output = OUTPUT,
+    workspace = WORKSPACE,
+  } = options;
+  if (!validationOnly) {
+    assert.equal(output, OUTPUT);
+    assert.equal(workspace, WORKSPACE);
+    assert.equal(options.consumersEnded, undefined);
+    assert.equal(options.grade, undefined);
+    assert.equal(options.planDir, undefined, "live candidate path is fixed");
+    assert.equal(
+      options.fixturePlan,
+      undefined,
+      "validation injection forbidden live"
+    );
+  } else {
+    assert.notEqual(path.resolve(output), OUTPUT);
+    assert.notEqual(path.resolve(workspace), WORKSPACE);
+  }
+  if (options.fixturePlan !== undefined) {
+    assert(
+      validationOnly && options.grade,
+      "fixture plan requires injected grade"
+    );
+    assert.equal(options.fixturePlan.fixtureOnly, true);
+  }
+  assert(/^\d{2}$/.test(id) && Number(id) < 24);
+  const artifacts = path.join(output, id),
+    claim = read(artifacts + "/claim.json");
+  assert.equal(claim.id, id);
+  assert.equal(claim.workspace, workspace);
+  assert.equal(claim.validationOnly, validationOnly);
+  assert(!fs.existsSync(artifacts + "/finish.json"), "already finished");
+  let result = fs.existsSync(artifacts + "/result.json")
+    ? read(artifacts + "/result.json")
+    : {
+        id,
+        validationOnly,
+        ...accounting(recoverEvents(artifacts)),
+        usageIncomplete: true,
+        failure: fs.existsSync(artifacts + "/terminal-stop.json")
+          ? read(artifacts + "/terminal-stop.json").kind
+          : fs.existsSync(artifacts + "/stop.json")
+            ? read(artifacts + "/stop.json").kind
+            : "transport_error",
+        finalText: "",
+        upstreamBillingStopGuaranteed: false,
+      };
+  // External lifetime evidence is produced by the external owner, never inferred from elapsed time.
+  if (
+    !fs.existsSync(artifacts + "/result.json") &&
+    result.failure === "transport_error" &&
+    fs.existsSync(artifacts + "/external-lifetime.json")
+  ) {
+    const lifetime = read(artifacts + "/external-lifetime.json");
+    if (
+      lifetime.id === id &&
+      lifetime.claimSha256 === shaFile(artifacts + "/claim.json") &&
+      lifetime.confirmedWallTimeout === true &&
+      lifetime.ownedPidNamespaceEnded === true &&
+      lifetime.limitMs === 300000
+    )
+      result.failure = "wall_timeout";
+  }
+  result.initialFailure = result.failure ?? null;
+  let consumersEnded = false,
+    archived = false;
+  try {
+    assert.deepEqual(identity(workspace), claim.ownedIdentity);
+    const check =
+      validationOnly && options.consumersEnded
+        ? options.consumersEnded(workspace)
+        : spawnSync("/usr/bin/lsof", ["-t", "+D", workspace], {
+            env: { PATH: "/usr/bin:/bin", LANG: "C" },
+            encoding: "utf8",
+            timeout: 5000,
+          });
+    assert(
+      !check.error && check.status === 1 && !check.stdout && !check.stderr,
+      "consumers not ended"
+    );
+    consumersEnded = true;
+    if (!result.failure) {
+      assert.equal(
+        claim.sourceSha256,
+        sourceSha(),
+        "caller changed after claim"
+      );
+      if (!validationOnly) validateAuthorization(loadCandidate());
+      const plan =
+          options.fixturePlan ?? loadCandidate(options.planDir ?? PLAN),
+        task = plan.tasks.find((t) => t.taskId === claim.cell.taskId);
+      const { convertNeutralCircuitJsonToQniSubmission } = require(
+        (options.fixturePlan?.compiled ?? ROOT + "/dist") +
+          "/evaluation_runner/neutral_circuit_json_submission.js"
+      );
+      let submission;
+      try {
+        submission = convertNeutralCircuitJsonToQniSubmission({
+          availableGates: task.availableGates,
+          submissionText: result.finalText,
+        });
+      } catch {
+        submission = "qni __invalid-neutral-circuit-json-submission__\n";
+      }
+      fs.writeFileSync(artifacts + "/submission.qni", submission, {
+        flag: "wx",
+        mode: 0o600,
+      });
+      const grade =
+        validationOnly && options.grade
+          ? await options.grade(task, submission)
+          : await boundedProcess(
+              process.execPath,
+              [
+                ROOT + "/dist/bin/qni.js",
+                "benchmark",
+                "run",
+                ROOT + "/benchmarks/quantum-katas/" + task.taskId + ".md",
+                artifacts + "/submission.qni",
+                "--json",
+              ],
+              { cwd: ROOT, timeoutMs: 10000, maxBytes: 1048576 }
+            );
+      write(artifacts + "/grade-output.json", grade);
+      if (grade.reason || grade.signal) result.failure = "grader_error";
+      else {
+        try {
+          const parsed = JSON.parse(grade.stdout);
+          assert.equal(parsed.taskId, task.taskId);
+          // Native benchmark uses exit 2 for disallowed submissions. It is a
+          // valid observation, not a grader crash or a counterpart gate.
+          result.kind =
+            parsed.status === "disallowed" &&
+            parsed.exitCode === 2 &&
+            grade.code === 2
+              ? "invalid_submission"
+              : gradeKind(parsed, grade.code);
+          result.grading = parsed;
+          if (result.kind === "grader_error") result.failure = "grader_error";
+        } catch {
+          result.failure = "grader_error";
+        }
+      }
+    }
+    assert.deepEqual(identity(workspace), claim.ownedIdentity);
+    fs.renameSync(workspace, artifacts + "/workspace");
+    archived = true;
+  } catch {
+    result.failure = consumersEnded ? "grader_error" : "cleanup_error";
+  }
+  result.kind =
+    result.initialFailure ?? result.failure ?? result.kind ?? "grader_error";
+  if (!archived) result.kind = result.initialFailure ?? "cleanup_error";
+  result.failureKinds = [
+    ...new Set([result.initialFailure, result.failure].filter(Boolean)),
+  ];
+  result.workspaceConsumersConfirmedEnded = consumersEnded && archived;
+  result.continuation = continuation(
+    result.kind,
+    result.workspaceConsumersConfirmedEnded
+  );
+  if (result.continuation === "pause" && !fs.existsSync(output + "/pause.json"))
+    write(output + "/pause.json", { id, kind: result.kind });
+  // Resource stops may be cleared only by this verified finish, never an operator reset.
+  if (
+    result.continuation === "continue-unstarted" &&
+    fs.existsSync(output + "/pause.json")
+  ) {
+    const pause = read(output + "/pause.json");
+    if (
+      pause.id === id &&
+      pause.pendingCleanup &&
+      ["wall_timeout", "output_limit", "turn_limit", "tool_budget"].includes(
+        pause.kind
+      )
+    )
+      fs.renameSync(
+        output + "/pause.json",
+        artifacts + "/resource-stop-cleaned.json"
+      );
+  }
+  write(artifacts + "/finish.json", result);
+  return result;
+}
+if (require.main === module)
+  (async () => {
+    const [mode, id, hash, ...extra] = process.argv.slice(2);
+    assert.equal(extra.length, 0);
+    let result;
+    if (mode === "--run")
+      result = await runCell({ id, checkedSourceSha: hash });
+    else {
+      assert.equal(mode, "--finish");
+      assert.equal(hash, undefined);
+      result = await finishCell(id);
+    }
+    console.log(
+      JSON.stringify({
+        id,
+        kind: result.kind ?? null,
+        failure: result.failure ?? null,
+      })
+    );
+    if (result.failure) process.exitCode = 1;
+  })().catch(() => {
+    console.error(
+      "Paired cell refused or stopped; sensitive error text omitted."
+    );
+    process.exitCode = 1;
+  });
+module.exports = {
+  runCell,
+  finishCell,
+  sourceSha,
+  validateExecution,
+  loadCandidate,
+  validateAuthorization,
+  requiredFreezeFiles,
+  requiredFreezeTrees,
+  assertTreeLinkClosure,
+  assertEligible,
+  createLedger,
+  recoverEvents,
+  accounting,
+  checkModel,
+  bindBounds,
+  runtimeFailureKind,
+  PLAN,
+  PLAN_SHA,
+  OUTPUT,
+  WORKSPACE,
+  SDK,
+};
