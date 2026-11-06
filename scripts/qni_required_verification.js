@@ -4,10 +4,73 @@ const fs = require("node:fs"),
   crypto = require("node:crypto"),
   assert = require("node:assert/strict");
 const hash = (x) => crypto.createHash("sha256").update(x).digest("hex");
+function numericCommand(args) {
+  try {
+    require("./qni_pilot_tool").validateArguments(args);
+  } catch {
+    return null;
+  }
+  if (args[0] === "run" && args.length === 1)
+    return { command: "run", observables: [], outputFormat: "statevector" };
+  if (args[0] !== "expect") return null;
+  const observables = args.slice(1).filter((x) => x !== "--json");
+  if (!observables.length || observables.some((x) => !/^[IXYZ]{1,8}$/.test(x)))
+    return null;
+  return {
+    command: "expect",
+    observables,
+    outputFormat: args.includes("--json") ? "json" : "plain",
+  };
+}
+function numericOutput(snapshot, stdout) {
+  const command = numericCommand(snapshot.args);
+  if (!command || command.command !== snapshot.command || !stdout?.trim())
+    return false;
+  if (command.command === "run") return true;
+  if (command.outputFormat === "json") {
+    let data;
+    try {
+      data = JSON.parse(stdout);
+    } catch {
+      return false;
+    }
+    return (
+      Array.isArray(data?.expectations) &&
+      data.expectations.length === command.observables.length &&
+      data.expectations.every(
+        (e, i) =>
+          e?.pauli === command.observables[i] &&
+          typeof e.value === "number" &&
+          Number.isFinite(e.value)
+      )
+    );
+  }
+  const lines = stdout.trim().split(/\r?\n/);
+  return (
+    lines.length === command.observables.length &&
+    lines.every((line, i) => {
+      const prefix = command.observables[i] + "=";
+      const value = line.slice(prefix.length);
+      return (
+        line.startsWith(prefix) &&
+        /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value) &&
+        Number.isFinite(Number(value))
+      );
+    })
+  );
+}
+function toolText(content) {
+  return Array.isArray(content)
+    ? content
+        .filter((c) => c?.type === "text" && typeof c.text === "string")
+        .map((c) => c.text)
+        .join("")
+    : typeof content === "string"
+      ? content
+      : "";
+}
 function captureVerification(workspace, args) {
-  const numeric =
-    (args[0] === "run" && args.length === 1) ||
-    (args[0] === "expect" && args.length === 2 && /^[IXYZ]+$/.test(args[1]));
+  const numeric = numericCommand(args);
   if (!numeric) return null;
   const file = path.join(workspace, "circuit.json"),
     s = fs.lstatSync(file);
@@ -26,7 +89,7 @@ function captureVerification(workspace, args) {
       circuit.qubits <= 8
   );
   return {
-    command: args[0],
+    ...numeric,
     args,
     circuit,
     circuitSha256: hash(bytes),
@@ -195,7 +258,7 @@ function verifyRequired({
       e.result.code !== 0 ||
       e.result.reason ||
       e.result.signal ||
-      !e.result.stdout?.trim()
+      !numericOutput(s, e.result.stdout)
     )
       continue;
     const feedback = events.findIndex(
@@ -204,7 +267,7 @@ function verifyRequired({
         v.type === "message_end" &&
         v.message?.role === "toolResult" &&
         v.message.toolCallId === e.id &&
-        JSON.stringify(v.message.content ?? []).includes(e.result.stdout.trim())
+        toolText(v.message.content).includes(e.result.stdout.trim())
     );
     checks.push({
       event: i,
@@ -213,7 +276,8 @@ function verifyRequired({
       snapshot: s,
       numericOutput: e.result.stdout,
       input: inputLabel(s.circuit),
-      observable: s.command === "expect" ? s.args[1] : null,
+      observables: numericCommand(s.args).observables,
+      outputFormat: numericCommand(s.args).outputFormat,
     });
   }
   const delivered = checks.filter(
@@ -258,7 +322,8 @@ function verifyRequired({
     command: x.snapshot.command,
     circuitSha256: x.snapshot.circuitSha256,
     input: x.input,
-    observable: x.observable,
+    observables: x.observables,
+    outputFormat: x.outputFormat,
     candidateMatches: matched.includes(x),
     outputObservedBeforeFinal: true,
   }));
@@ -281,7 +346,11 @@ function verifyRequired({
         : "unassessed",
       identityObservableOnly:
         matched.length > 0 &&
-        matched.every((x) => x.observable && /^I+$/.test(x.observable)),
+        matched.every(
+          (x) =>
+            x.observables.length > 0 &&
+            x.observables.every((p) => /^I+$/.test(p))
+        ),
       generalInputProof: false,
       note: "Numeric evidence is not a general-input proof; meaningfulness is not an answer-correctness or compliance gate.",
     },
