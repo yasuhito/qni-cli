@@ -279,6 +279,24 @@ test("live refuses source/namespace/injected runtime before auth", async () => {
   );
   await assert.rejects(caller.runCell({ id: "00", checkedSourceSha: "wrong" }));
 });
+test("live refuses managed settings rather than hiding host policy", () => {
+  const original = fs.existsSync;
+  fs.existsSync = (p) => p === "/etc/claude-code" || original(p);
+  try {
+    assert.throws(
+      () =>
+        caller.validateExecution({
+          checkedSourceSha: caller.sourceSha(),
+          pid: 1,
+          output: caller.OUTPUT,
+          workspace: caller.WORKSPACE,
+        }),
+      /managed Claude/
+    );
+  } finally {
+    fs.existsSync = original;
+  }
+});
 test("validation rejects real endpoints", async () => {
   await assert.rejects(
     caller.runCell({

@@ -64,6 +64,10 @@ function validateExecution({
   assert.equal(output, OUTPUT);
   assert.equal(workspace, WORKSPACE);
   assert.equal(modelRuntime, undefined, "live runtime substitution forbidden");
+  assert(
+    !fs.existsSync("/etc/claude-code"),
+    "managed Claude configuration requires separate review"
+  );
 }
 function loadCandidate(planDir = PLAN) {
   assert.equal(
