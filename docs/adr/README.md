@@ -31,3 +31,5 @@
 - [0029: 固定幅の連続引数課題は記号証明を主採点にする](0029-use-symbolic-proof-for-fixed-width-parameter-tasks.md)
 - [0030: 可変長・離散引数課題は上限付きJSON生成器を複数入力で採点する](0030-use-bounded-parameterized-json-for-variable-input-tasks.md)
 - [0031: モデル筆記試験の拡張機能は隔離した Claude Bridge 1つだけを例外にする](0031-allow-only-an-explicit-isolated-claude-bridge-extension-in-solve.md)
+- [0032: 上限付きの実数角度式を許可する](0032-use-bounded-real-angle-expressions.md)
+- [0033: 中断試行を再利用せず、時間を主予算に qni の自己検算を測る](0033-separate-native-qni-assistance-from-interrupted-pilots.md)

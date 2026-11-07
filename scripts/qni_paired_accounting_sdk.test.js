@@ -17,7 +17,7 @@ const usage = {
   cacheWrite: 0,
   totalTokens: 15,
 };
-async function exercise(mode) {
+async function exercise(mode, { nativeAssistance = false, finalAt } = {}) {
   const { Agent } = await import(
       base + "/@earendil-works/pi-agent-core/dist/index.js"
     ),
@@ -41,6 +41,7 @@ async function exercise(mode) {
   const records = [],
     controller = createController({
       arm: "qni-assisted",
+      nativeAssistance,
       save: () => {},
       stop: () => {},
     });
@@ -78,18 +79,27 @@ async function exercise(mode) {
         timestamp: n,
         content: failed
           ? []
-          : [{ type: "toolCall", id: "call_" + n, name: "qni", arguments: {} }],
+          : n === finalAt
+            ? [{ type: "text", text: '{"operations":[]}' }]
+            : [
+                {
+                  type: "toolCall",
+                  id: "call_" + n,
+                  name: "qni",
+                  arguments: {},
+                },
+              ],
         usage: failed
           ? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 }
           : usage,
-        stopReason: failed ? mode : "toolUse",
+        stopReason: failed ? mode : n === finalAt ? "stop" : "toolUse",
         ...(failed ? { errorMessage: "synthetic fixture failure" } : {}),
       };
       queueMicrotask(() => {
         stream.push({ type: "start", partial: message });
         if (failed)
           stream.push({ type: "error", reason: mode, error: message });
-        else stream.push({ type: "done", reason: "toolUse", message });
+        else stream.push({ type: "done", reason: message.stopReason, message });
         stream.end();
       });
       return stream;
@@ -152,6 +162,32 @@ test(
       caller.accounting(duplicate).observedReportedTotals,
       r.summary.observedReportedTotals
     );
+  }
+);
+test(
+  "native real SDK permits a seventh final after six tool responses",
+  { skip: !available },
+  async () => {
+    const r = await exercise("limit", { nativeAssistance: true, finalAt: 7 });
+    assert.equal(r.transports, 7);
+    assert.equal(r.summary.visibleTurns.length, 7);
+    assert.equal(r.summary.failureEvents.length, 0);
+    assert.equal(r.summary.observedReportedTotals.input, 70);
+    assert.equal(r.summary.visibleTurns.at(-1).stopReason, "stop");
+  }
+);
+test(
+  "native real SDK preserves sixty-fourth usage before synthetic sixty-fifth rejection",
+  { skip: !available },
+  async () => {
+    const r = await exercise("limit", { nativeAssistance: true });
+    assert.equal(r.transports, 64);
+    assert.equal(r.controller.requests, 64);
+    assert.equal(r.summary.visibleTurns.length, 64);
+    assert.equal(r.summary.observedReportedTotals.input, 640);
+    assert.equal(r.summary.observedReportedTotals.output, 320);
+    assert.equal(r.summary.failureEvents.length, 1);
+    assert.equal(r.summary.failureEvents[0].message.usage, null);
   }
 );
 for (const mode of ["error", "aborted"])

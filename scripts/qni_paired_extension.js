@@ -1,4 +1,4 @@
-// Benchmark-only policy. The existing sandbox and its argument validator are unchanged.
+// Fixed benchmark policies. Legacy numeric behavior stays selected by default.
 const { runQni, PilotSafetyError } = require("./qni_pilot_tool");
 
 const ORDINARY_VALIDATION = new Set([
@@ -86,7 +86,7 @@ function classifyTool(result, error, args) {
     return "ordinary_tool_error";
   return "tool_internal_error";
 }
-function createController({ arm, save, stop }) {
+function createController({ arm, save, stop, nativeAssistance = false }) {
   let calls = 0,
     requests = 0,
     terminal = null;
@@ -108,7 +108,7 @@ function createController({ arm, save, stop }) {
     fail,
     beforeRequest() {
       if (terminal) throw new Error("paired cell stopped");
-      if (requests === 6) {
+      if (requests === (nativeAssistance ? 64 : 6)) {
         fail("turn_limit");
         throw new Error("paired turn limit");
       }
@@ -130,7 +130,7 @@ function createController({ arm, save, stop }) {
         });
         if (arm !== "qni-assisted" || call.name !== "qni")
           fail("tool_security_violation");
-        else if (calls > 12) fail("tool_budget");
+        else if (calls > (nativeAssistance ? 128 : 12)) fail("tool_budget");
         else permitted.add(call.id);
       }
     },
@@ -139,7 +139,9 @@ function createController({ arm, save, stop }) {
     },
   };
 }
-function pairedExtension(pi, { config, controller, save, execute = runQni }) {
+function pairedExtension(pi, { config, controller, save, execute }) {
+  const native = config.nativeAssistance ? require("./qni_native_tool") : null;
+  execute ??= native?.runQni ?? runQni;
   // The tool definition is read and SHA-checked by the host, not rewritten here.
   pi.registerTool({
     ...config.tool,
@@ -159,6 +161,7 @@ function pairedExtension(pi, { config, controller, save, execute = runQni }) {
       let result, error;
       try {
         if (
+          !native &&
           Array.isArray(params.args) &&
           params.args.some((arg) => {
             const value =
@@ -180,7 +183,8 @@ function pairedExtension(pi, { config, controller, save, execute = runQni }) {
           config.runtime,
           config.workspace,
           params.args,
-          signal
+          signal,
+          ...(native ? [{ deadlineMs: config.deadlineMs }] : [])
         );
       } catch (e) {
         error = e;
@@ -201,7 +205,11 @@ function pairedExtension(pi, { config, controller, save, execute = runQni }) {
           terminate: true,
         };
       }
-      let kind = classifyTool(result, error, params.args),
+      let kind = (native?.classifyTool ?? classifyTool)(
+          result,
+          error,
+          params.args
+        ),
         verificationSnapshot = null;
       if (
         kind === "tool_success" &&
@@ -209,24 +217,38 @@ function pairedExtension(pi, { config, controller, save, execute = runQni }) {
         result.stdout?.trim()
       ) {
         try {
-          verificationSnapshot =
-            require("./qni_required_verification").captureVerification(
-              config.workspace,
-              params.args
-            );
+          verificationSnapshot = require(
+            native ? "./qni_native_verification" : "./qni_required_verification"
+          ).captureVerification(
+            config.workspace,
+            params.args,
+            ...(native ? [result] : [])
+          );
         } catch {
           kind = "tool_internal_error";
         }
       }
-      const ordinary = kind === "ordinary_tool_error",
+      const ordinary =
+          kind === "ordinary_tool_error" ||
+          (native && kind === "tool_resource_limit"),
         success = kind === "tool_success";
       // Only a trusted ordinary validator diagnostic may be exposed from an exception.
-      const text =
+      const rawText =
         result && (ordinary || success)
-          ? result.displayText || result.stdout + result.stderr || "(no output)"
+          ? (native && kind === "tool_resource_limit"
+              ? "Operation resource limit reached; choose a smaller check within the remaining cell budget.\n"
+              : "") +
+            (result.displayText ||
+              result.stdout + result.stderr ||
+              "(no output)")
           : ordinary
             ? error.message
             : "Cell stopped for a tool failure.";
+      const chars = native ? Array.from(rawText) : null;
+      const text =
+        chars && chars.length > 8000
+          ? chars.slice(0, 7970).join("") + "\n[tool output truncated]"
+          : rawText;
       save({
         type: "tool_result",
         id,

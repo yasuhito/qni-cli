@@ -4,7 +4,6 @@ qni-cli の利用者として
 ket 形式や名前付き基底で状態を読めるように
 qni run --symbolic と --basis の表示を確認したい。
 
-
 ## Scenario: qni run --symbolic は初期状態ベクトル alpha|0> + beta|1> に X を適用する
 
 - Given "qni state set \"alpha|0> + beta|1>\"" を実行
@@ -58,6 +57,16 @@ qni run --symbolic と --basis の表示を確認したい。
 
   ```text
   alpha|+> + beta|->
+  ```
+
+## Scenario: qni run --symbolic --basis y は H の結果を独立した複素係数で表示
+
+- Given "qni add H --qubit 0 --step 0" を実行
+- When "qni run --symbolic --basis y" を実行
+- Then 標準出力:
+
+  ```text
+  1/2 - I/2|+i> + 1/2 + I/2|-i>
   ```
 
 ## Scenario: qni run --symbolic --basis y は S を適用した |+> を |+i> で表示
@@ -163,6 +172,7 @@ qni run --symbolic と --basis の表示を確認したい。
   q1: ┤ H ├
       └───┘
   ```
+
 - When "qni run --symbolic" を実行
 - Then 標準出力:
 

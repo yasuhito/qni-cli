@@ -43,6 +43,8 @@ const optionalProfile = Object.freeze({
 });
 function resolveProfile(profileName) {
   if (profileName === undefined) return optionalProfile;
+  if (profileName === "native-verification-v2")
+    return Object.freeze(require("./qni_native_verification_profile"));
   assert.equal(
     profileName,
     "required-verification-v1",
@@ -52,6 +54,7 @@ function resolveProfile(profileName) {
 }
 function profileContinuation(kind, cleaned, profileName) {
   const profile = resolveProfile(profileName);
+  if (profile.nativeAssistance && kind === "tool_unavailable") return "pause";
   if (profile.requiredVerification && kind === "protocol_noncompliance")
     return cleaned === true ? "continue-unstarted" : "pause";
   return continuation(kind, cleaned);
@@ -106,19 +109,40 @@ function loadCandidate(planDir, profileName) {
     profile.planSha,
     "immutable candidate changed"
   );
-  if (profile.requiredVerification)
+  if (profile.nativeAssistance)
+    require("./prepare_qni_native_verification_pilot").checkNativePlan(planDir);
+  else if (profile.requiredVerification)
     require("./prepare_qni_required_pilot").checkRequiredPlan(planDir);
   else checkPlan(planDir);
   const plan = read(planDir + "/plan.json");
   assert.equal(plan.sourceHead, profile.inputSourceHead);
   if (profile.requiredVerification) {
-    assert.equal(plan.schema, "qni-required-verification-plan-v1");
+    assert.equal(
+      plan.schema,
+      profile.nativeAssistance
+        ? "qni-native-verification-plan-v2"
+        : "qni-required-verification-plan-v1"
+    );
     assert.equal(plan.conditionName, profile.name);
   }
   for (const pin of plan.sourcePins)
     assert.equal(shaFile(pin.file), pin.sha256, "source pin drift");
   assert.equal(shaFile(planDir + "/qni-tool.json"), profile.toolSha);
   return plan;
+}
+// Public readonly bind identities, not arbitrary caller-selected dependency paths.
+function nativeFreezeBindings() {
+  return require("./qni_native_tool")
+    .symbolicDependencies()
+    .map(({ source, destination }) => {
+      const realSource = fs.realpathSync(source);
+      return {
+        source,
+        destination,
+        realSource,
+        directory: fs.statSync(realSource).isDirectory(),
+      };
+    });
 }
 // These paths, plus every transitive dependency, must be in the supervisor freeze.
 function requiredFreezeFiles(plan, profileName) {
@@ -134,6 +158,21 @@ function requiredFreezeFiles(plan, profileName) {
             path.join(__dirname, "prepare_qni_required_pilot.js"),
           ]
         : []),
+      ...(profile.nativeAssistance
+        ? [
+            path.join(__dirname, "qni_native_verification_profile.js"),
+            path.join(__dirname, "qni_native_verification.js"),
+            path.join(__dirname, "prepare_qni_native_verification_pilot.js"),
+            path.join(__dirname, "qni_native_tool.js"),
+            path.join(ROOT, "package.json"),
+            "/usr/bin/bwrap",
+            "/usr/bin/unshare",
+            "/usr/bin/lsof",
+            ...nativeFreezeBindings()
+              .filter((x) => !x.directory)
+              .map((x) => x.realSource),
+          ]
+        : []),
       path.join(__dirname, "qni_paired_extension.js"),
       path.join(__dirname, "qni_native_cell.js"),
       path.join(__dirname, "qni_pilot_environment.js"),
@@ -146,17 +185,27 @@ function requiredFreezeFiles(plan, profileName) {
     ]),
   ];
 }
-function requiredFreezeTrees(plan) {
+function requiredFreezeTrees(plan, profileName) {
+  const profile = resolveProfile(profileName);
   return [
-    ROOT + "/dist",
-    ROOT + "/node_modules",
-    path.resolve(path.dirname(SDK), "../../.."),
-    HOME + "/.pi/agent/npm/node_modules",
-    path.resolve(path.dirname(plan.environmentPins.bridgeSource), ".."),
+    ...new Set([
+      ROOT + "/dist",
+      ROOT + "/node_modules",
+      path.resolve(path.dirname(SDK), "../../.."),
+      HOME + "/.pi/agent/npm/node_modules",
+      path.resolve(path.dirname(plan.environmentPins.bridgeSource), ".."),
+      ...(profile.nativeAssistance
+        ? nativeFreezeBindings()
+            .filter((x) => x.directory)
+            .map((x) => x.realSource)
+        : []),
+    ]),
   ];
 }
-function assertTreeLinkClosure(trees) {
-  const roots = Object.keys(trees).map((p) => path.resolve(p));
+function assertTreeLinkClosure(trees, files = {}) {
+  const roots = [...Object.keys(trees), ...Object.keys(files)].map((p) =>
+    path.resolve(p)
+  );
   function walk(dir) {
     for (const name of fs.readdirSync(dir)) {
       const file = path.join(dir, name),
@@ -179,7 +228,7 @@ function assertTreeLinkClosure(trees) {
       } else if (s.isDirectory()) walk(file);
     }
   }
-  for (const root of roots) walk(root);
+  for (const root of Object.keys(trees)) walk(root);
 }
 function validateAuthorization(plan, profileName) {
   const profile = resolveProfile(profileName);
@@ -210,8 +259,17 @@ function validateAuthorization(plan, profileName) {
     assert.equal(shaFile(file), hash, "frozen dependency drift");
   }
   const { treeHash } = require("./qni_assistance_pilot");
-  assertTreeLinkClosure(freeze.trees);
-  for (const dir of requiredFreezeTrees(plan)) {
+  if (profile.nativeAssistance)
+    assert.deepEqual(
+      freeze.nativeBindings,
+      nativeFreezeBindings(),
+      "native dependency bind drift"
+    );
+  assertTreeLinkClosure(
+    freeze.trees,
+    profile.nativeAssistance ? freeze.files : {}
+  );
+  for (const dir of requiredFreezeTrees(plan, profileName)) {
     assert(Object.hasOwn(freeze.trees, dir), "dependency tree freeze missing");
     assert.equal(
       treeHash(dir),
@@ -531,6 +589,14 @@ async function runCell(options = {}) {
       path.resolve(workspace),
       resolveProfile("required-verification-v1").workspace
     );
+    assert.notEqual(
+      path.resolve(output),
+      resolveProfile("native-verification-v2").output
+    );
+    assert.notEqual(
+      path.resolve(workspace),
+      resolveProfile("native-verification-v2").workspace
+    );
   }
   const plan = options.fixturePlan ?? loadCandidate(planDir, profileName),
     cell = plan.cells.find((c) => c.id === id);
@@ -583,7 +649,12 @@ async function runCell(options = {}) {
       ledgerBytes <= plan.caps.ledgerBytes
   );
   const save = createLedger(artifacts, stop, ledgerBytes);
-  const controller = createController({ arm: cell.arm, save, stop });
+  const controller = createController({
+    arm: cell.arm,
+    save,
+    stop,
+    nativeAssistance: profile.nativeAssistance,
+  });
   const task = plan.tasks.find((t) => t.taskId === cell.taskId),
     system = fs.readFileSync(planDir + "/" + task.systemFile, "utf8"),
     user = fs.readFileSync(
@@ -749,6 +820,8 @@ async function runCell(options = {}) {
             config: {
               arm: cell.arm,
               requiredVerification: profile.requiredVerification,
+              nativeAssistance: profile.nativeAssistance,
+              deadlineMs: started + wallMs,
               tool: read(planDir + "/qni-tool.json"),
               runtime,
               workspace,
@@ -917,6 +990,12 @@ async function runCell(options = {}) {
       .join(""),
     elapsedMs: Date.now() - started,
     toolAttempts: controller.calls,
+    ...(profile.nativeAssistance
+      ? {
+          toolAdmittedAttempts: Math.min(controller.calls, 128),
+          toolBudgetRejections: Math.max(0, controller.calls - 128),
+        }
+      : {}),
     modelRequests: controller.requests,
     upstreamBillingStopGuaranteed: false,
   };
@@ -976,6 +1055,14 @@ async function finishCell(id, options = {}) {
     assert.notEqual(
       path.resolve(workspace),
       resolveProfile("required-verification-v1").workspace
+    );
+    assert.notEqual(
+      path.resolve(output),
+      resolveProfile("native-verification-v2").output
+    );
+    assert.notEqual(
+      path.resolve(workspace),
+      resolveProfile("native-verification-v2").workspace
     );
   }
   if (options.fixturePlan !== undefined) {
@@ -1137,7 +1224,11 @@ async function finishCell(id, options = {}) {
           const task = plan.tasks.find((t) => t.taskId === claim.cell.taskId);
           const verify =
             options.verifyRequired ??
-            require("./qni_required_verification").verifyRequired;
+            require(
+              profile.nativeAssistance
+                ? "./qni_native_verification"
+                : "./qni_required_verification"
+            ).verifyRequired;
           result.verification = await verify({
             events: recoverEvents(artifacts),
             finalText: result.finalText,
@@ -1232,6 +1323,7 @@ module.exports = {
   validateAuthorization,
   requiredFreezeFiles,
   requiredFreezeTrees,
+  nativeFreezeBindings,
   assertTreeLinkClosure,
   assertEligible,
   createLedger,

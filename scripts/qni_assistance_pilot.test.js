@@ -1,4 +1,4 @@
-const { test } = require("node:test"),
+const { test: nodeTest } = require("node:test"),
   assert = require("node:assert/strict"),
   fs = require("node:fs"),
   path = require("node:path"),
@@ -11,8 +11,54 @@ const {
 } = require("./qni_assistance_pilot");
 const ROOT = path.resolve(__dirname, ".."),
   compiled = path.join(ROOT, "tmp/typescript-tests/src");
+// Real scoped lsof checks must not scan an unrelated host's process table.
+const test = (name, fn) =>
+  nodeTest(name, async (context) => {
+    if (process.env.QNI_RPC_CONSUMER_NAMESPACE === "1") return fn(context);
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const result = require("node:child_process").spawnSync(
+      "/usr/bin/unshare",
+      [
+        "--user",
+        "--map-current-user",
+        "--mount",
+        "--pid",
+        "--fork",
+        "--mount-proc",
+        "--kill-child=SIGKILL",
+        process.execPath,
+        "--test",
+        "--test-reporter=tap",
+        "--test-name-pattern",
+        "^" + escaped + "$",
+        __filename,
+      ],
+      {
+        env: {
+          PATH: process.env.PATH,
+          LANG: "C.UTF-8",
+          QNI_RPC_CONSUMER_NAMESPACE: "1",
+        },
+        encoding: "utf8",
+        timeout: 120000,
+      }
+    );
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(
+      result.stdout,
+      /^# pass 1$/m,
+      "namespace child must actually execute its selected test"
+    );
+    assert.match(result.stdout, /^# fail 0$/m);
+  });
 function temp() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "qni-pilot-rpc-test-"));
+}
+function cleanupTestRoot(root) {
+  // Never bypass a failed owned-HOME consumer check in a test finally block.
+  if (fs.existsSync(path.join(root, "pilot/active-home"))) return;
+  fs.rmSync(root, { recursive: true, force: true });
 }
 function fakeRpc() {
   return path.join(ROOT, "test/fixtures/qni_pilot_rpc.cjs");
@@ -51,7 +97,7 @@ test("prepares exactly eight fresh fixed-task cells with identical prompts and n
     );
     assert.throws(() => setup(root));
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanupTestRoot(root);
   }
 });
 test("mock RPC executes all eight cells, grades privately and does not reuse either arm workspace", async () => {
@@ -90,7 +136,7 @@ test("mock RPC executes all eight cells, grades privately and does not reuse eit
       })
     );
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanupTestRoot(root);
   }
 });
 for (const mode of [
@@ -141,7 +187,7 @@ for (const mode of [
       );
       assert.equal(r.upstreamBillingStopGuaranteed, false);
     } finally {
-      fs.rmSync(root, { recursive: true, force: true });
+      cleanupTestRoot(root);
     }
   });
 test("missing terminal usage remains unknown, not fabricated as zero", async () => {
@@ -160,7 +206,7 @@ test("missing terminal usage remains unknown, not fabricated as zero", async () 
     assert.equal(r.visibleTurns[0].usage, null);
     assert.equal(r.observedReportedTotals, null);
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanupTestRoot(root);
   }
 });
 test("approval, validation-only and input-freeze gates stop before workspace creation", async () => {
@@ -183,7 +229,7 @@ test("approval, validation-only and input-freeze gates stop before workspace cre
     );
     assert(!fs.existsSync(path.join(p.output, "00")));
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanupTestRoot(root);
   }
 });
 
@@ -231,7 +277,7 @@ test("rejects inherited alternate-provider routing before sending a task", async
   } finally {
     if (old === undefined) delete process.env.CLAUDE_CODE_USE_BEDROCK;
     else process.env.CLAUDE_CODE_USE_BEDROCK = old;
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanupTestRoot(root);
   }
 });
 test("temporary HOME and credential canary are not retained in cell artifacts", async () => {
@@ -270,7 +316,7 @@ test("temporary HOME and credential canary are not retained in cell artifacts", 
     }
     scan(path.join(p.output, "00"));
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanupTestRoot(root);
   }
 });
 test("preparation refuses nonempty credential bindings before inspecting any credential path", () => {
@@ -288,7 +334,7 @@ test("preparation refuses nonempty credential bindings before inspecting any cre
     );
     assert(!fs.existsSync(path.join(root, "pilot")));
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanupTestRoot(root);
   }
 });
 test("startup failure explicitly reports retained private HOME without forcing deletion", async () => {
@@ -317,7 +363,7 @@ test("startup failure explicitly reports retained private HOME without forcing d
       require("./qni_pilot_environment").cleanupOwnedHome(home, {
         consumersEnded: true,
       });
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanupTestRoot(root);
   }
 });
 test("lsof warning retains private HOME and reports an unverified consumer check", async () => {
@@ -351,7 +397,7 @@ test("lsof warning retains private HOME and reports an unverified consumer check
       require("./qni_pilot_environment").cleanupOwnedHome(home, {
         consumersEnded: true,
       });
-    fs.rmSync(root, { recursive: true, force: true });
+    cleanupTestRoot(root);
   }
 });
 module.exports = { fakeRpc };

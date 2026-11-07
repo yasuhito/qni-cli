@@ -36,6 +36,8 @@ test("owned HOME cleanup requires closed consumers and an unchanged directory id
 });
 test("scoped consumer check refuses deletion while an owned test process uses HOME", async () => {
   if (process.env.QNI_HOME_CONSUMER_NAMESPACE !== "1") {
+    const env = { ...process.env, QNI_HOME_CONSUMER_NAMESPACE: "1" };
+    delete env.NODE_TEST_CONTEXT;
     const result = require("node:child_process").spawnSync(
       "/usr/bin/unshare",
       [
@@ -48,18 +50,25 @@ test("scoped consumer check refuses deletion while an owned test process uses HO
         "--kill-child=SIGKILL",
         process.execPath,
         "--test",
+        "--test-reporter=tap",
         "--test-name-pattern",
         "^scoped consumer check refuses",
         __filename,
       ],
       {
-        env: { ...process.env, QNI_HOME_CONSUMER_NAMESPACE: "1" },
+        env,
         encoding: "utf8",
         timeout: 30000,
       }
     );
     assert.equal(result.error, undefined);
     assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(
+      result.stdout,
+      /^# pass 1$/m,
+      "namespace child must actually execute its selected test"
+    );
+    assert.match(result.stdout, /^# fail 0$/m);
     return;
   }
   const dir = root(),
