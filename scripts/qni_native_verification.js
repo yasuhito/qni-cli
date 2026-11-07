@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const assert = require("node:assert/strict");
-const { verificationCommand } = require("./qni_native_tool");
+const { verificationCommand, capToolText } = require("./qni_native_tool");
 const {
   sameCandidate,
   reconstructFinal,
@@ -179,6 +179,17 @@ function verifyRequired({
       !equal(e.result.operation, verificationCommand(args))
     )
       continue;
+    // Successful output may be visibly truncated by the approved 8000-character cap.
+    // Count only the exact native prefix actually returned, never a fabricated claim.
+    const capped = e.result.truncated
+      ? capToolText(e.result.stdout + (e.result.stderr ?? ""))
+      : null;
+    if (
+      capped &&
+      (!capped.truncated || capped.displayText !== e.result.displayText)
+    )
+      continue;
+    const receivedText = capped ? capped.displayText : e.result.stdout.trim();
     const feedback = events.findIndex(
       (v, j) =>
         j > i &&
@@ -186,7 +197,7 @@ function verifyRequired({
         v.message?.role === "toolResult" &&
         v.message.isError !== true &&
         v.message.toolCallId === e.id &&
-        toolText(v.message.content).includes(e.result.stdout.trim())
+        toolText(v.message.content).includes(receivedText)
     );
     const response = events.findIndex(
       (v, j) =>
@@ -205,6 +216,7 @@ function verifyRequired({
       toolCallId: e.id,
       input: inputLabel(snapshot.circuit),
       symbolicInput: symbolicInput(snapshot.circuit),
+      outputTruncated: Boolean(capped),
     });
   }
   const delivered = checks.filter(
@@ -260,6 +272,7 @@ function verifyRequired({
       symbolicInput: x.symbolicInput,
       candidateMatches: matched.includes(x),
       outputObservedBeforeFinal: true,
+      outputTruncated: x.outputTruncated,
     })),
     meaningfulness: {
       assessed: false,
@@ -281,6 +294,7 @@ function verifyRequired({
             x.command.observables.every((p) => /^I+$/.test(p))
         ),
       generalInputProof: false,
+      partialOutput: matched.some((x) => x.outputTruncated),
       note: "Native numeric or symbolic output is not a general-input proof; meaningfulness is not an answer-correctness or compliance gate.",
     },
   };

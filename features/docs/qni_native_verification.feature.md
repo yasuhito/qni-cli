@@ -1,5 +1,9 @@
 # Feature: ネイティブ出力による自己検算の記録
 
+## Scenario: 上限で省略した実出力を部分的な検算記録として区別する
+
+- Then リポジトリファイル "scripts/qni_native_verification.js" は "outputTruncated" を含む
+
 ## Scenario: 実出力の後に受付済みモデル応答を必要とする
 
 - Then リポジトリファイル "docs/plans/qni-assistance-paired-comparison-2026-11-04.md" は "後続の実モデル応答" を含む

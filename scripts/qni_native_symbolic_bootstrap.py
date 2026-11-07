@@ -12,7 +12,8 @@ if not sys.flags.isolated or not sys.dont_write_bytecode:
 
 import resource
 
-resource.setrlimit(resource.RLIMIT_CPU, (25, 25))
+CPU_SECONDS = 25
+resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS))
 resource.setrlimit(resource.RLIMIT_AS, (1073741824, 1073741824))
 resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
 resource.setrlimit(resource.RLIMIT_FSIZE, (65536, 65536))
@@ -25,7 +26,7 @@ if child:
     if os.WIFSIGNALED(status):
         import signal
 
-        if os.WTERMSIG(status) == signal.SIGKILL and usage.ru_utime + usage.ru_stime >= 24.9:
+        if os.WTERMSIG(status) == signal.SIGKILL and usage.ru_utime + usage.ru_stime >= CPU_SECONDS - 0.1:
             os.write(2, b"QNI_NATIVE_RESOURCE_CPU: fixed Python CPU limit reached\n")
             os._exit(75)
         os.write(2, b"QNI_NATIVE_INTERNAL: helper terminated unexpectedly\n")

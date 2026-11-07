@@ -82,11 +82,24 @@ function validateArguments(args) {
     /^(benchmark|research|sh|bash|zsh|shell|python\d*|node|eval|exec|arbitrarycode|host|read|cat|curl|wget|ls|env|pwd|find|chmod|cp|mv|touch|ssh|nc)$/i.test(
       args[0]
     ) ||
-    args.some((x) =>
-      /^(?:--(?:file|output|input|path|cwd|url|host|port|config|code|eval|exec|require|import))(?:=|$)/i.test(
-        x
-      )
-    ) ||
+    args.some((x, i) => {
+      const m =
+        /^--(file|output|input|path|cwd|url|host|port|config|code|eval|exec|require|import)(?:=(.*))?$/i.exec(
+          x
+        );
+      if (!m) return false;
+      const value = m[2] ?? args[i + 1];
+      if (value === undefined) return false;
+      if (/^(?:url|host|port|code|eval|exec|require|import)$/i.test(m[1]))
+        return true;
+      // A relative output request is unsupported, not an actual host-access attempt.
+      return (
+        path.isAbsolute(value) ||
+        value.startsWith("~") ||
+        value.split(/[\\/]/).includes("..") ||
+        /^[a-z]+:\/\//i.test(value)
+      );
+    }) ||
     /[\/\\]/.test(args[0])
   )
     throw new PilotSafetyError(
@@ -352,15 +365,20 @@ function sandboxArguments(runtime, workspace) {
   a.push("--remount-ro", "/");
   return a;
 }
-function display(result, supplement = "") {
-  const chars = Array.from(result.stdout + result.stderr + supplement);
+function capToolText(text) {
+  const chars = Array.from(text);
   const truncated = chars.length > 8000;
   return {
-    ...result,
     displayText: truncated
       ? chars.slice(0, 7970).join("") + "\n[tool output truncated]"
       : chars.join(""),
     truncated,
+  };
+}
+function display(result, supplement = "") {
+  return {
+    ...result,
+    ...capToolText(result.stdout + result.stderr + supplement),
   };
 }
 function argumentResult(message) {
@@ -565,4 +583,5 @@ module.exports = {
   SYMBOLIC_PATHS,
   SHARED_LIBRARIES,
   HELP_SUPPLEMENT,
+  capToolText,
 };

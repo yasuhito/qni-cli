@@ -6,7 +6,7 @@
 
 ## Scenario: 300秒を主予算にする
 
-- Then リポジトリファイル "scripts/prepare_qni_native_verification_pilot.js" は "visibleTurns: 64" を含む
+- Then リポジトリファイル "scripts/prepare_qni_native_verification_pilot.js" は "initialization-inclusive 300 seconds" を含む
 
 ## Scenario: 旧系列の最終実行許可を流用しない
 

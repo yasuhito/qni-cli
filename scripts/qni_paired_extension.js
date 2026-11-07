@@ -244,11 +244,7 @@ function pairedExtension(pi, { config, controller, save, execute }) {
           : ordinary
             ? error.message
             : "Cell stopped for a tool failure.";
-      const chars = native ? Array.from(rawText) : null;
-      const text =
-        chars && chars.length > 8000
-          ? chars.slice(0, 7970).join("") + "\n[tool output truncated]"
-          : rawText;
+      const text = native ? native.capToolText(rawText).displayText : rawText;
       save({
         type: "tool_result",
         id,
