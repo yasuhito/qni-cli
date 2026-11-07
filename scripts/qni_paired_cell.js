@@ -252,6 +252,26 @@ function validateAuthorization(plan, profileName) {
   assert.equal(auth.normalOwnerEffectsApproved, true);
   assert.equal(auth.externalLifetimeMs, 300000);
   assert.equal(freeze.planSha256, profile.planSha);
+  if (profile.nativeAssistance) {
+    assert.equal(auth.head, freeze.head, "native authority head mismatch");
+    noSymlinks(dir + "/protocol.json");
+    noSymlinks(dir + "/checked-commands.json");
+    assert.equal(
+      auth.protocolSha256,
+      shaFile(dir + "/protocol.json"),
+      "native authority protocol mismatch"
+    );
+    assert.equal(
+      auth.checkedCommandsSha256,
+      shaFile(dir + "/checked-commands.json"),
+      "native authority commands mismatch"
+    );
+    assert.equal(
+      auth.approvedProposalSha256,
+      plan.approvedProposalSha256,
+      "native authority proposal mismatch"
+    );
+  }
   for (const file of requiredFreezeFiles(plan, profileName))
     assert(Object.hasOwn(freeze.files, file), "dependency freeze missing");
   for (const [file, hash] of Object.entries(freeze.files)) {

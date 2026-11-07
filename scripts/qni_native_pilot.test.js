@@ -5,6 +5,86 @@ const test = require("node:test"),
   path = require("node:path");
 const caller = require("./qni_paired_cell"),
   extension = require("./qni_paired_extension");
+test("native authority rejects mismatched head, protocol, commands and approved proposal before dependencies", () => {
+  const profile = caller.resolveProfile("native-verification-v2"),
+    root = path.dirname(profile.output),
+    hash = (x) =>
+      require("node:crypto").createHash("sha256").update(x).digest("hex");
+  const frozen = JSON.stringify({
+      head: "fixture-head",
+      planSha256: profile.planSha,
+      files: {},
+      trees: {},
+    }),
+    protocol = "fixture protocol",
+    commands = "fixture commands";
+  const saved = {
+    readFileSync: fs.readFileSync,
+    lstatSync: fs.lstatSync,
+    statSync: fs.statSync,
+  };
+  const stat = {
+    isSymbolicLink: () => false,
+    isFile: () => true,
+    isDirectory: () => true,
+    uid: process.getuid(),
+    mode: 0o100600,
+  };
+  try {
+    for (const [field, label] of [
+      ["head", "head"],
+      ["protocolSha256", "protocol"],
+      ["checkedCommandsSha256", "commands"],
+      ["approvedProposalSha256", "proposal"],
+    ]) {
+      const auth = {
+        finalGo: true,
+        humanMessages: [34, 43],
+        planSha256: profile.planSha,
+        freezeSha256: hash(frozen),
+        normalOwnerEffectsApproved: true,
+        externalLifetimeMs: 300000,
+        head: "fixture-head",
+        protocolSha256: hash(protocol),
+        checkedCommandsSha256: hash(commands),
+        approvedProposalSha256: "fixture proposal",
+        [field]: "mismatched",
+      };
+      const files = {
+        [root + "/authorization.json"]: JSON.stringify(auth),
+        [root + "/freeze.json"]: frozen,
+        [root + "/protocol.json"]: protocol,
+        [root + "/checked-commands.json"]: commands,
+      };
+      fs.readFileSync = (file, ...args) =>
+        Object.hasOwn(files, String(file))
+          ? files[String(file)]
+          : saved.readFileSync(file, ...args);
+      fs.lstatSync = (file, ...args) =>
+        String(file).startsWith("/home/yasuhito")
+          ? stat
+          : saved.lstatSync(file, ...args);
+      fs.statSync = (file, ...args) =>
+        String(file).startsWith("/home/yasuhito")
+          ? stat
+          : saved.statSync(file, ...args);
+      assert.throws(
+        () =>
+          caller.validateAuthorization(
+            {
+              approvedProposalSha256: "fixture proposal",
+              environmentPins: { bridgeSource: "/fixture/bridge" },
+              sourcePins: [],
+            },
+            "native-verification-v2"
+          ),
+        new RegExp("native authority " + label + " mismatch")
+      );
+    }
+  } finally {
+    Object.assign(fs, saved);
+  }
+});
 test("native approved hard bounds do not mutate legacy defaults", () => {
   const n = require("./prepare_qni_native_verification_pilot").CAPS;
   assert.deepEqual(

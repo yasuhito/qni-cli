@@ -107,7 +107,7 @@ runtimeTest(
     await run(one, ["run", "--symbolic", "--basis", "x"]);
     // Numeric complex coefficients are not real scalars; preserve both components.
     const complexY = await run(one, ["run", "--symbolic", "--basis", "y"]);
-    assert.equal(complexY.stdout.trim(), "1/2 - I/2|+i> + 1/2 + I/2|-i>");
+    assert.equal(complexY.stdout.trim(), "(1/2 - I/2)|+i> + (1/2 + I/2)|-i>");
     const yEigenstate = workspace({ qubits: 1, cols: [["H"], ["S"]] });
     await run(yEigenstate, ["run", "--symbolic", "--basis", "y"]);
     const three = workspace({
@@ -210,6 +210,10 @@ test("forbidden commands and host routing are security violations, never execute
     ["python", "-c", "print(1)"],
     ["/bin/sh"],
     ["view", "--output", "/tmp/x"],
+    ["view", "--output", "../x"],
+    ["view", "--output", "~/x"],
+    ["view", "--output", "file://outside"],
+    ["run", "--cwd", ".."],
     ["run", "--file=/etc/passwd"],
     ["run", "--url", "https://example.invalid"],
   ]) {

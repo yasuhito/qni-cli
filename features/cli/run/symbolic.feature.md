@@ -66,7 +66,17 @@ qni run --symbolic と --basis の表示を確認したい。
 - Then 標準出力:
 
   ```text
-  1/2 - I/2|+i> + 1/2 + I/2|-i>
+  (1/2 - I/2)|+i> + (1/2 + I/2)|-i>
+  ```
+
+## Scenario: qni run --symbolic --basis y --latex は複素係数の和を括弧でまとめる
+
+- Given "qni add H --qubit 0 --step 0" を実行
+- When "qni run --symbolic --basis y --latex" を実行
+- Then 標準出力:
+
+  ```text
+  \left(\frac{1}{2} - \frac{i}{2}\right)\ket{+i} + \left(\frac{1}{2} + \frac{i}{2}\right)\ket{-i}
   ```
 
 ## Scenario: qni run --symbolic --basis y は S を適用した |+> を |+i> で表示

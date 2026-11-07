@@ -348,7 +348,7 @@ def render_named_basis_term(amplitude, label):
     if simplified == -1:
         return f"-{label}"
 
-    return f"{simplified}{label}"
+    return f"{text_basis_amplitude(simplified)}{label}"
 
 
 def named_basis_components(state, basis):
@@ -378,7 +378,12 @@ def render_named_basis_latex_term(amplitude, label):
     magnitude = -simplified if sign == "-" else simplified
     latex_label = label.replace("Φ", r"\Phi").replace("Ψ", r"\Psi")
     ket = rf"\ket{{{latex_label}}}"
-    return sign, ket if magnitude == 1 else rf"{latex(magnitude)} {ket}"
+    if magnitude == 1:
+        return sign, ket
+    coefficient = latex(magnitude)
+    if magnitude.is_Add:
+        coefficient = rf"\left({coefficient}\right)"
+    return sign, rf"{coefficient} {ket}"
 
 
 def render_symbolic_named_basis(state, basis, output_format):
