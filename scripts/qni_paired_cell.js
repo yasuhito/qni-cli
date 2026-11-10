@@ -43,6 +43,8 @@ const optionalProfile = Object.freeze({
 });
 function resolveProfile(profileName) {
   if (profileName === undefined) return optionalProfile;
+  if (profileName === "native-verification-full-v1")
+    return Object.freeze(require("./qni_native_full_profile"));
   if (profileName === "native-verification-v2")
     return Object.freeze(require("./qni_native_verification_profile"));
   assert.equal(
@@ -109,7 +111,9 @@ function loadCandidate(planDir, profileName) {
     profile.planSha,
     "immutable candidate changed"
   );
-  if (profile.nativeAssistance)
+  if (profile.fullStudy)
+    require("./prepare_qni_native_full_study").checkFullPlan(planDir);
+  else if (profile.nativeAssistance)
     require("./prepare_qni_native_verification_pilot").checkNativePlan(planDir);
   else if (profile.requiredVerification)
     require("./prepare_qni_required_pilot").checkRequiredPlan(planDir);
@@ -119,9 +123,11 @@ function loadCandidate(planDir, profileName) {
   if (profile.requiredVerification) {
     assert.equal(
       plan.schema,
-      profile.nativeAssistance
-        ? "qni-native-verification-plan-v2"
-        : "qni-required-verification-plan-v1"
+      profile.fullStudy
+        ? "qni-native-full-study-plan-v1"
+        : profile.nativeAssistance
+          ? "qni-native-verification-plan-v2"
+          : "qni-required-verification-plan-v1"
     );
     assert.equal(plan.conditionName, profile.name);
   }
@@ -173,6 +179,16 @@ function requiredFreezeFiles(plan, profileName) {
               .map((x) => x.realSource),
           ]
         : []),
+      ...(profile.fullStudy
+        ? [
+            path.join(__dirname, "qni_native_full_profile.js"),
+            path.join(__dirname, "prepare_qni_native_full_study.js"),
+            path.join(__dirname, "qni_full_dependency_manifest.js"),
+            process.execPath,
+            "/usr/bin/timeout",
+            "/usr/bin/git",
+          ]
+        : []),
       path.join(__dirname, "qni_paired_extension.js"),
       path.join(__dirname, "qni_native_cell.js"),
       path.join(__dirname, "qni_pilot_environment.js"),
@@ -194,6 +210,15 @@ function requiredFreezeTrees(plan, profileName) {
       path.resolve(path.dirname(SDK), "../../.."),
       HOME + "/.pi/agent/npm/node_modules",
       path.resolve(path.dirname(plan.environmentPins.bridgeSource), ".."),
+      ...(profile.fullStudy
+        ? [
+            path.resolve(
+              path.dirname(plan.environmentPins.bridgeSource),
+              "../.."
+            ),
+            profile.bridgeDependencyRoot,
+          ]
+        : []),
       ...(profile.nativeAssistance
         ? nativeFreezeBindings()
             .filter((x) => x.directory)
@@ -229,6 +254,60 @@ function assertTreeLinkClosure(trees, files = {}) {
     }
   }
   for (const root of Object.keys(trees)) walk(root);
+}
+// Full-study authority is separate from every historical pilot GO.
+function checkFullAuthority(
+  auth,
+  freeze,
+  protocol,
+  commands,
+  plan,
+  currentHead
+) {
+  const profile = resolveProfile("native-verification-full-v1");
+  assert.equal(
+    auth.conditionName,
+    profile.name,
+    "full authority scope mismatch"
+  );
+  assert.equal(
+    auth.plannedAnswers,
+    profile.slotCount,
+    "full authority slot count mismatch"
+  );
+  assert.equal(auth.seed, plan.seed, "full authority seed mismatch");
+  assert.equal(
+    auth.taskTree,
+    "c8ed36f52b2ad3d27cc9477696d64d1d333f0594",
+    "full authority task tree mismatch"
+  );
+  assert.equal(currentHead, freeze.head, "full runtime HEAD mismatch");
+  for (const item of [protocol, commands]) {
+    assert.equal(item.head, freeze.head, "full bundle HEAD mismatch");
+    assert.equal(item.planSha256, profile.planSha, "full bundle plan mismatch");
+    assert.equal(
+      item.freezeSha256,
+      auth.freezeSha256,
+      "full bundle freeze mismatch"
+    );
+  }
+  assert.equal(
+    protocol.conditionName,
+    profile.name,
+    "full protocol scope mismatch"
+  );
+  assert.equal(protocol.seed, plan.seed, "full protocol seed mismatch");
+  assert.deepEqual(protocol.caps, plan.caps, "full protocol caps mismatch");
+  assert.equal(
+    commands.protocolSha256,
+    auth.protocolSha256,
+    "full commands protocol mismatch"
+  );
+  assert.equal(
+    commands.commands.length,
+    profile.slotCount,
+    "full commands slot count mismatch"
+  );
 }
 function validateAuthorization(plan, profileName) {
   const profile = resolveProfile(profileName);
@@ -272,6 +351,72 @@ function validateAuthorization(plan, profileName) {
       "native authority proposal mismatch"
     );
   }
+  if (profile.fullStudy) {
+    for (const file of [
+      dir + "/protocol.json",
+      dir + "/checked-commands.json",
+    ]) {
+      const s = fs.lstatSync(file);
+      assert(
+        s.isFile() && s.uid === process.getuid() && (s.mode & 0o777) === 0o600
+      );
+    }
+    const git = spawnSync("/usr/bin/git", ["-C", ROOT, "rev-parse", "HEAD"], {
+      encoding: "utf8",
+      timeout: 5000,
+      env: {
+        PATH: "/usr/bin:/bin",
+        HOME,
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+      },
+    });
+    assert.equal(git.status, 0, "full runtime HEAD unavailable");
+    checkFullAuthority(
+      auth,
+      freeze,
+      read(dir + "/protocol.json"),
+      read(dir + "/checked-commands.json"),
+      plan,
+      git.stdout.trim()
+    );
+    const file = dir + "/dependency-manifest.json";
+    assert.equal(
+      freeze.dependencyManifest.path,
+      file,
+      "full dependency manifest path mismatch"
+    );
+    noSymlinks(file);
+    const s = fs.lstatSync(file);
+    assert(
+      s.isFile() && s.uid === process.getuid() && (s.mode & 0o777) === 0o600
+    );
+    assert.equal(
+      shaFile(file),
+      freeze.dependencyManifest.sha256,
+      "full dependency manifest hash mismatch"
+    );
+    require("./qni_full_dependency_manifest").check(
+      read(file),
+      freeze.trees,
+      freeze.files
+    );
+    assert.equal(
+      freeze.trees[profile.globalNpmRoot],
+      profile.globalNpmTreeSha256,
+      "full approved npm tree mismatch"
+    );
+    assert.equal(
+      freeze.trees[profile.bridgePackage],
+      profile.bridgeTreeSha256,
+      "full approved Bridge tree mismatch"
+    );
+    assert.equal(
+      freeze.trees[profile.bridgeDependencyRoot],
+      profile.bridgeDependencyTreeSha256,
+      "full restored Bridge dependency tree mismatch"
+    );
+  }
   for (const file of requiredFreezeFiles(plan, profileName))
     assert(Object.hasOwn(freeze.files, file), "dependency freeze missing");
   for (const [file, hash] of Object.entries(freeze.files)) {
@@ -289,8 +434,12 @@ function validateAuthorization(plan, profileName) {
     freeze.trees,
     profile.nativeAssistance ? freeze.files : {}
   );
-  for (const dir of requiredFreezeTrees(plan, profileName)) {
+  const neededTrees = requiredFreezeTrees(plan, profileName);
+  for (const dir of neededTrees)
     assert(Object.hasOwn(freeze.trees, dir), "dependency tree freeze missing");
+  for (const dir of profile.fullStudy
+    ? Object.keys(freeze.trees)
+    : neededTrees) {
     assert.equal(
       treeHash(dir),
       freeze.trees[dir],
@@ -335,17 +484,56 @@ function validateAuthorization(plan, profileName) {
     freezeSha256: auth.freezeSha256,
   };
 }
+function assertSlot(id, profile) {
+  const width = profile.idWidth ?? 2,
+    count = profile.slotCount ?? 24;
+  assert(
+    typeof id === "string" &&
+      new RegExp(`^\\d{${width}}$`).test(id) &&
+      Number(id) < count,
+    "unknown slot"
+  );
+}
 function assertEligible(id, output, profileName) {
-  resolveProfile(profileName);
-  assert(/^\d{2}$/.test(id) && Number(id) < 24, "unknown slot");
+  const profile = resolveProfile(profileName);
+  assertSlot(id, profile);
   assert(
     !fs.existsSync(path.join(output, "pause.json")),
     "pilot paused; no reset supported"
   );
   for (let i = 0; i < Number(id); i++) {
     const f = read(
-      path.join(output, String(i).padStart(2, "0"), "finish.json")
+      path.join(
+        output,
+        String(i).padStart(profile.idWidth ?? 2, "0"),
+        "finish.json"
+      )
     );
+    if (profile.fullStudy) {
+      assert.equal(
+        f.id,
+        String(i).padStart(profile.idWidth, "0"),
+        "prior full slot identity mismatch"
+      );
+      assert.equal(
+        f.conditionName,
+        profile.name,
+        "prior full profile mismatch"
+      );
+      assert.equal(f.planSha256, profile.planSha, "prior full plan mismatch");
+      if (output === profile.output) {
+        assert.equal(
+          f.validationOnly,
+          false,
+          "synthetic predecessor forbidden live"
+        );
+        assert.notEqual(
+          f.syntheticPredecessorOnly,
+          true,
+          "synthetic predecessor forbidden live"
+        );
+      }
+    }
     assert.equal(
       profileContinuation(
         f.kind,
@@ -616,6 +804,16 @@ async function runCell(options = {}) {
     assert.notEqual(
       path.resolve(workspace),
       resolveProfile("native-verification-v2").workspace
+    );
+    assert.notEqual(
+      path.resolve(output),
+      resolveProfile("native-verification-full-v1").output,
+      "full study output forbidden in validation"
+    );
+    assert.notEqual(
+      path.resolve(workspace),
+      resolveProfile("native-verification-full-v1").workspace,
+      "full study workspace forbidden in validation"
     );
   }
   const plan = options.fixturePlan ?? loadCandidate(planDir, profileName),
@@ -1041,6 +1239,7 @@ async function runCell(options = {}) {
   return result;
 }
 async function finishCell(id, options = {}) {
+  const finishDeadline = Date.now() + 30000;
   process.umask(0o077);
   const profile = resolveProfile(options.profileName);
   const {
@@ -1084,6 +1283,16 @@ async function finishCell(id, options = {}) {
       path.resolve(workspace),
       resolveProfile("native-verification-v2").workspace
     );
+    assert.notEqual(
+      path.resolve(output),
+      resolveProfile("native-verification-full-v1").output,
+      "full study output forbidden in validation"
+    );
+    assert.notEqual(
+      path.resolve(workspace),
+      resolveProfile("native-verification-full-v1").workspace,
+      "full study workspace forbidden in validation"
+    );
   }
   if (options.fixturePlan !== undefined) {
     assert(
@@ -1097,7 +1306,7 @@ async function finishCell(id, options = {}) {
       validationOnly && options.fixturePlan && options.grade,
       "fixture verifier requires fixture plan and injected grade"
     );
-  assert(/^\d{2}$/.test(id) && Number(id) < 24);
+  assertSlot(id, profile);
   const artifacts = path.join(output, id),
     claim = read(artifacts + "/claim.json");
   assert.equal(claim.id, id);
@@ -1123,6 +1332,8 @@ async function finishCell(id, options = {}) {
         finalText: "",
         upstreamBillingStopGuaranteed: false,
       };
+  if (profile.fullStudy)
+    assert.equal(result.id, id, "full result slot mismatch");
   // External lifetime evidence is produced by the external owner, never inferred from elapsed time.
   if (
     !fs.existsSync(artifacts + "/result.json") &&
@@ -1194,6 +1405,10 @@ async function finishCell(id, options = {}) {
         flag: "wx",
         mode: 0o600,
       });
+      const gradeMs = profile.fullStudy
+        ? Math.min(10000, finishDeadline - Date.now())
+        : 10000;
+      assert(gradeMs > 0, "finish expired before grading");
       const grade =
         validationOnly && options.grade
           ? await options.grade(task, submission)
@@ -1207,7 +1422,7 @@ async function finishCell(id, options = {}) {
                 artifacts + "/submission.qni",
                 "--json",
               ],
-              { cwd: ROOT, timeoutMs: 10000, maxBytes: 1048576 }
+              { cwd: ROOT, timeoutMs: gradeMs, maxBytes: 1048576 }
             );
       write(artifacts + "/grade-output.json", grade);
       if (grade.reason || grade.signal) result.failure = "grader_error";
@@ -1333,6 +1548,7 @@ if (require.main === module)
     process.exitCode = 1;
   });
 module.exports = {
+  checkFullAuthority,
   resolveProfile,
   profileContinuation,
   runCell,
