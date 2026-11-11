@@ -734,6 +734,20 @@ test("setup timeout stops before request", async (t) => {
   assert.equal(h.requests, 0);
   assert.equal(r.failure, "wall_timeout");
 });
+test("synchronous startup publication exceeding setup deadline remains a resource stop", async (t) => {
+  const h = harness(t),
+    link = fs.linkSync,
+    now = Date.now;
+  t.mock.method(fs, "linkSync", function (source, destination) {
+    const result = link.call(fs, source, destination);
+    if (destination.endsWith("/startup.json"))
+      t.mock.method(Date, "now", () => now() + 31000);
+    return result;
+  });
+  const result = await caller.runCell(h.args);
+  assert.equal(h.requests, 0);
+  assert.equal(result.failure, "wall_timeout");
+});
 test("wall timer interrupts partial attempt", async (t) => {
   const h = harness(t, { wallMs: 10, responses: [{ wait: 25 }] });
   const r = await caller.runCell(h.args);

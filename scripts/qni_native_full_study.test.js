@@ -288,49 +288,123 @@ test("restored candidate and pure deterministic runtime approval reject drift", 
   );
 });
 
-test(
-  "fixed accepted runtime integration is read-only and rejects entry drift",
-  {
-    skip:
-      ![
-        profile.nodeBinary,
-        profile.bridgeSource,
-        profile.bridgeDependencyRoot,
-        profile.globalNpmRoot,
-        sdk,
-        profile.globalNpmRoot + "/@anthropic-ai/claude-agent-sdk/sdk.mjs",
-        profile.globalNpmRoot +
-          "/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
-        full.SNAPSHOT,
-      ].every((p) => fs.existsSync(p)) &&
-      "fixed runtime/private snapshot unavailable",
-  },
-  () => {
-    const inputs = full.loadInputs();
-    const p = full.buildPlan(inputs, "pure effective-system fixture");
-    assert.equal(full.verifyAcceptedRuntime(p.environmentPins), true);
-    for (const key of [
-      "bridgeSource",
-      "bridgeWholeTreeSha256",
-      "globalNpmTreeSha256",
-      "bridgeDependencyRoot",
-      "bridgeDependencyTreeSha256",
-      "nodeBinary",
-    ]) {
-      const drift = { ...p.environmentPins, [key]: "changed" };
-      assert.throws(
-        () => full.verifyAcceptedRuntime(drift),
-        /fixed runtime metadata drift/
-      );
-    }
-    const changed = structuredClone(p.environmentPins);
-    changed.sdkEntrySha256 = "0".repeat(64);
+test("fixed runtime metadata drift refuses before optional runtime IO", (t) => {
+  const environment = full.buildPlan(
+    {
+      base: { sourcePins: [], environmentPins: {}, policy: {} },
+      schedule: { recipe: "fixture", cells: [] },
+      manifest: { entries: [], systemSha256: "fixture" },
+    },
+    "effective fixture"
+  ).environmentPins;
+  let reads = 0;
+  t.mock.method(fs, "readFileSync", () => {
+    reads++;
+    throw new Error("optional runtime must not be read");
+  });
+  for (const key of [
+    "bridgeSource",
+    "bridgeWholeTreeSha256",
+    "globalNpmTreeSha256",
+    "bridgeDependencyRoot",
+    "bridgeDependencyTreeSha256",
+    "nodeBinary",
+  ]) {
+    const drift = { ...environment, [key]: "changed" };
     assert.throws(
-      () => full.verifyAcceptedRuntime(changed),
-      /runtime entry drift/
+      () => full.verifyAcceptedRuntime(drift),
+      /fixed runtime metadata drift/
     );
   }
-);
+  assert.equal(reads, 0);
+});
+
+test("legacy SDK entry SHA drift is rejected with wholly synthetic filesystem metadata", (t) => {
+  const crypto = require("node:crypto"),
+    bytes = Buffer.from("synthetic runtime bytes"),
+    digest = crypto.createHash("sha256").update(bytes).digest("hex");
+  const environment = full.buildPlan(
+    {
+      base: { sourcePins: [], environmentPins: {}, policy: {} },
+      schedule: { recipe: "fixture", cells: [] },
+      manifest: { entries: [], systemSha256: "fixture" },
+    },
+    "effective fixture"
+  ).environmentPins;
+  Object.assign(environment, {
+    nodeVersion: "v26.12.1",
+    nodeSha256: digest,
+    piSystemPromptSourceSha256: digest,
+    piModelRuntimeSourceSha256: digest,
+    sdkEntrySha256: "0".repeat(64),
+  });
+  for (const [key, value] of [
+    ["execPath", profile.nodeBinary],
+    ["version", "v26.12.1"],
+  ]) {
+    const descriptor = Object.getOwnPropertyDescriptor(process, key);
+    Object.defineProperty(process, key, { ...descriptor, value });
+    t.after(() => Object.defineProperty(process, key, descriptor));
+  }
+  // Keep the unrelated upstream Bridge digest synthetic; the SDK digest under test uses real SHA-256.
+  const bridgeBytes = Buffer.from("synthetic accepted Bridge"),
+    createHash = crypto.createHash;
+  t.mock.method(crypto, "createHash", function (...args) {
+    const h = createHash.apply(crypto, args),
+      update = h.update.bind(h),
+      digestHash = h.digest.bind(h);
+    let bridge = false;
+    h.update = function (value, ...rest) {
+      bridge ||= value === bridgeBytes;
+      update(value, ...rest);
+      return h;
+    };
+    h.digest = function (encoding) {
+      return bridge ? profile.bridgeSourceSha256 : digestHash(encoding);
+    };
+    return h;
+  });
+  const links = full.providedDependencyLinks(),
+    versions = {
+      "@anthropic-ai/claude-agent-sdk": "0.3.308",
+      "@modelcontextprotocol/sdk": "1.32.1",
+      "cc-session-io": "0.4.1",
+      "change-case": "5.4.4",
+      typebox: "1.3.30",
+      "@earendil-works/pi-ai": "1.5.0",
+      "@earendil-works/pi-coding-agent": "1.5.0",
+      "@earendil-works/pi-tui": "1.5.0",
+    };
+  t.mock.method(fs, "realpathSync", (file) => links[file] ?? file);
+  t.mock.method(fs, "lstatSync", () => ({
+    isSymbolicLink: () => false,
+    isFile: () => true,
+  }));
+  t.mock.method(fs, "readFileSync", (file) => {
+    if (file === profile.bridgeSource) return bridgeBytes;
+    if (file.endsWith("/package.json")) {
+      const entry = Object.entries(versions).find(([name]) =>
+        file.endsWith("/" + name + "/package.json")
+      );
+      assert(entry, "unexpected synthetic package read");
+      return Buffer.from(JSON.stringify({ version: entry[1] }));
+    }
+    assert(
+      [
+        profile.nodeBinary,
+        sdk.replace("system-prompt.js", "model-runtime.js"),
+        sdk,
+        profile.globalNpmRoot + "/@anthropic-ai/claude-agent-sdk/sdk.mjs",
+      ].includes(file),
+      "unexpected synthetic runtime read"
+    );
+    return bytes;
+  });
+  assert.throws(
+    () => full.verifyAcceptedRuntime(environment),
+    /accepted runtime entry drift: .*claude-agent-sdk\/sdk\.mjs/
+  );
+});
 
 test("human53 dependency restoration pins and provided-link drift are portable", () => {
   assert.match(profile.planSha, /^[a-f0-9]{64}$/);

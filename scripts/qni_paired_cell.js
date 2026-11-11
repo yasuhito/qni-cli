@@ -43,6 +43,8 @@ const optionalProfile = Object.freeze({
 });
 function resolveProfile(profileName) {
   if (profileName === undefined) return optionalProfile;
+  if (profileName === "native-verification-full-continuation-v1")
+    return Object.freeze(require("./qni_native_continuation_profile"));
   if (profileName === "native-verification-full-v1")
     return Object.freeze(require("./qni_native_full_profile"));
   if (profileName === "native-verification-v2")
@@ -54,6 +56,9 @@ function resolveProfile(profileName) {
   );
   return Object.freeze(require("./qni_required_profile"));
 }
+function providerModuleRoot(profile) {
+  return profile.moduleRoot ?? HOME + "/.pi/agent/npm/node_modules";
+}
 function profileContinuation(kind, cleaned, profileName) {
   const profile = resolveProfile(profileName);
   if (profile.nativeAssistance && kind === "tool_unavailable") return "pause";
@@ -61,14 +66,27 @@ function profileContinuation(kind, cleaned, profileName) {
     return cleaned === true ? "continue-unstarted" : "pause";
   return continuation(kind, cleaned);
 }
-function write(file, value) {
-  const fd = fs.openSync(file, "wx", 0o600);
-  try {
-    fs.writeFileSync(fd, JSON.stringify(value, null, 2) + "\n");
-    fs.fsyncSync(fd);
-  } finally {
-    fs.closeSync(fd);
-  }
+const write = require("./qni_durable_json").writeNewJson;
+function sampleHostLoad() {
+  const raw = fs.readFileSync("/proc/loadavg", "utf8").trim();
+  return {
+    at: new Date().toISOString(),
+    raw,
+    averages: raw.split(/\s+/).slice(0, 3).map(Number),
+  };
+}
+function assertContinuationFixturePaths(output, workspace) {
+  const p = resolveProfile("native-verification-full-continuation-v1");
+  assert.notEqual(
+    path.resolve(output),
+    p.output,
+    "continuation output forbidden in validation"
+  );
+  assert.notEqual(
+    path.resolve(workspace),
+    p.workspace,
+    "continuation workspace forbidden in validation"
+  );
 }
 function noSymlinks(file) {
   for (let p = path.resolve(file); p !== path.dirname(p); p = path.dirname(p))
@@ -111,7 +129,9 @@ function loadCandidate(planDir, profileName) {
     profile.planSha,
     "immutable candidate changed"
   );
-  if (profile.fullStudy)
+  if (profile.continuationOfFullStudy)
+    require("./prepare_qni_native_continuation").checkContinuationPlan(planDir);
+  else if (profile.fullStudy)
     require("./prepare_qni_native_full_study").checkFullPlan(planDir);
   else if (profile.nativeAssistance)
     require("./prepare_qni_native_verification_pilot").checkNativePlan(planDir);
@@ -123,11 +143,13 @@ function loadCandidate(planDir, profileName) {
   if (profile.requiredVerification) {
     assert.equal(
       plan.schema,
-      profile.fullStudy
-        ? "qni-native-full-study-plan-v1"
-        : profile.nativeAssistance
-          ? "qni-native-verification-plan-v2"
-          : "qni-required-verification-plan-v1"
+      profile.continuationOfFullStudy
+        ? "qni-native-full-continuation-plan-v1"
+        : profile.fullStudy
+          ? "qni-native-full-study-plan-v1"
+          : profile.nativeAssistance
+            ? "qni-native-verification-plan-v2"
+            : "qni-required-verification-plan-v1"
     );
     assert.equal(plan.conditionName, profile.name);
   }
@@ -156,6 +178,15 @@ function requiredFreezeFiles(plan, profileName) {
   return [
     ...new Set([
       __filename,
+      path.join(__dirname, "qni_durable_json.js"),
+      path.join(__dirname, "qni_finish_journal.js"),
+      ...(profile.continuationOfFullStudy
+        ? [
+            path.join(__dirname, "qni_native_continuation_profile.js"),
+            path.join(__dirname, "prepare_qni_native_continuation.js"),
+            ...require("./prepare_qni_native_continuation").originalPrefixFiles(),
+          ]
+        : []),
       ...(profile.requiredVerification
         ? [
             profile.entrypoint,
@@ -208,7 +239,7 @@ function requiredFreezeTrees(plan, profileName) {
       ROOT + "/dist",
       ROOT + "/node_modules",
       path.resolve(path.dirname(SDK), "../../.."),
-      HOME + "/.pi/agent/npm/node_modules",
+      providerModuleRoot(profile),
       path.resolve(path.dirname(plan.environmentPins.bridgeSource), ".."),
       ...(profile.fullStudy
         ? [
@@ -262,9 +293,10 @@ function checkFullAuthority(
   protocol,
   commands,
   plan,
-  currentHead
+  currentHead,
+  profileName = "native-verification-full-v1"
 ) {
-  const profile = resolveProfile("native-verification-full-v1");
+  const profile = resolveProfile(profileName);
   assert.equal(
     auth.conditionName,
     profile.name,
@@ -272,7 +304,7 @@ function checkFullAuthority(
   );
   assert.equal(
     auth.plannedAnswers,
-    profile.slotCount,
+    profile.plannedAnswers ?? profile.slotCount,
     "full authority slot count mismatch"
   );
   assert.equal(auth.seed, plan.seed, "full authority seed mismatch");
@@ -305,9 +337,31 @@ function checkFullAuthority(
   );
   assert.equal(
     commands.commands.length,
-    profile.slotCount,
+    profile.plannedAnswers ?? profile.slotCount,
     "full commands slot count mismatch"
   );
+  if (profile.continuationOfFullStudy) {
+    const scope = {
+      firstSlot: profile.firstSlot,
+      lastSlot: profile.slotCount - 1,
+      originalExecutionSealSha256: profile.originalExecutionSealSha256,
+      prefix0033: "unadjudicated",
+    };
+    for (const item of [auth, protocol, commands])
+      assert.deepEqual(
+        item.continuation,
+        scope,
+        "continuation authority mismatch"
+      );
+    assert.deepEqual(
+      commands.commands.map((c) => c.id),
+      Array.from({ length: profile.plannedAnswers }, (_, i) =>
+        String(i + profile.firstSlot).padStart(profile.idWidth, "0")
+      ),
+
+      "continuation command order mismatch"
+    );
+  }
 }
 function validateAuthorization(plan, profileName) {
   const profile = resolveProfile(profileName);
@@ -378,7 +432,8 @@ function validateAuthorization(plan, profileName) {
       read(dir + "/protocol.json"),
       read(dir + "/checked-commands.json"),
       plan,
-      git.stdout.trim()
+      git.stdout.trim(),
+      profileName
     );
     const file = dir + "/dependency-manifest.json";
     assert.equal(
@@ -457,7 +512,7 @@ function validateAuthorization(plan, profileName) {
   assert.equal(shaFile(process.execPath), e.nodeSha256);
   assert.equal(shaFile(e.bridgeSource), e.bridgeSourceSha256);
   const piRoot = path.resolve(path.dirname(SDK), "..");
-  const claudeRoot = HOME + "/.pi/agent/npm/node_modules/@anthropic-ai/";
+  const claudeRoot = providerModuleRoot(profile) + "/@anthropic-ai/";
   assert.equal(
     shaFile(piRoot + "/dist/core/system-prompt.js"),
     e.piSystemPromptSourceSha256
@@ -490,6 +545,7 @@ function assertSlot(id, profile) {
   assert(
     typeof id === "string" &&
       new RegExp(`^\\d{${width}}$`).test(id) &&
+      Number(id) >= (profile.firstSlot ?? 0) &&
       Number(id) < count,
     "unknown slot"
   );
@@ -501,7 +557,9 @@ function assertEligible(id, output, profileName) {
     !fs.existsSync(path.join(output, "pause.json")),
     "pilot paused; no reset supported"
   );
-  for (let i = 0; i < Number(id); i++) {
+  if (profile.continuationOfFullStudy && output === profile.output)
+    require("./prepare_qni_native_continuation").checkOriginalPrefix();
+  for (let i = profile.firstSlot ?? 0; i < Number(id); i++) {
     const f = read(
       path.join(
         output,
@@ -747,6 +805,9 @@ async function runCell(options = {}) {
   } = options;
   process.umask(0o077);
   const started = Date.now();
+  const hostLoadStart = profile.continuationOfFullStudy
+    ? sampleHostLoad()
+    : undefined;
   if (options.fixturePlan !== undefined) {
     assert(validationOnly && injectedSdk, "fixture plan requires injected SDK");
     assert.equal(options.fixturePlan.fixtureOnly, true);
@@ -778,6 +839,7 @@ async function runCell(options = {}) {
         "validation injection forbidden live"
       );
   } else {
+    assertContinuationFixturePaths(output, workspace);
     assert(injected, "fake auth runtime required");
     const url = new URL(expectedBaseUrl);
     assert(
@@ -935,6 +997,7 @@ async function runCell(options = {}) {
         : {}),
       authorization,
       caps: plan.caps,
+      ...(hostLoadStart ? { hostLoadStart } : {}),
     });
     assert.equal(sha(system), cell.systemSha256);
     assert.equal(sha(user), cell.userSha256);
@@ -990,8 +1053,8 @@ async function runCell(options = {}) {
         strictMcpConfig: true,
         autoMemoryEnabled: false,
         pathToClaudeCodeExecutable:
-          HOME +
-          "/.pi/agent/npm/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+          providerModuleRoot(profile) +
+          "/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
         plan: "pro",
         longContextExtraUsage: false,
         forceTwoHundredK: ["claude-sonnet-5-5", "claude-opus-5-5"],
@@ -1168,8 +1231,10 @@ async function runCell(options = {}) {
       userSha256: sha(user),
       effectiveSystemSha256: sha(session.systemPrompt),
     });
-    if (failure || Date.now() - started >= setupMs)
-      throw new Error("setup expired");
+    if (failure || Date.now() - started >= setupMs) {
+      stop("wall_timeout");
+      throw new Error("setup expired before prompt");
+    }
     setup = false;
     clearTimeout(setupTimer);
     await session.prompt(user, { expandPromptTemplates: false });
@@ -1234,6 +1299,7 @@ async function runCell(options = {}) {
         : {}),
       authorization,
       caps: plan.caps,
+      ...(hostLoadStart ? { hostLoadStart } : {}),
     });
   write(artifacts + "/result.json", result);
   return result;
@@ -1265,6 +1331,7 @@ async function finishCell(id, options = {}) {
       "validation injection forbidden live"
     );
   } else {
+    assertContinuationFixturePaths(output, workspace);
     assert.notEqual(path.resolve(output), OUTPUT);
     assert.notEqual(path.resolve(workspace), WORKSPACE);
     assert.notEqual(
@@ -1317,6 +1384,11 @@ async function finishCell(id, options = {}) {
     assert.equal(claim.planSha256, profile.planSha);
   } else assert.equal(claim.conditionName, undefined);
   assert(!fs.existsSync(artifacts + "/finish.json"), "already finished");
+  const journal = require("./qni_finish_journal").createFinishJournal(
+    artifacts,
+    finishDeadline
+  );
+  journal.mark("finish.begin");
   let result = fs.existsSync(artifacts + "/result.json")
     ? read(artifacts + "/result.json")
     : {
@@ -1359,15 +1431,18 @@ async function finishCell(id, options = {}) {
   let consumersEnded = false,
     archived = false;
   try {
-    assert.deepEqual(identity(workspace), claim.ownedIdentity);
-    const check =
+    journal.sync("ownership.before", () =>
+      assert.deepEqual(identity(workspace), claim.ownedIdentity)
+    );
+    const check = journal.sync("consumers", () =>
       validationOnly && options.consumersEnded
         ? options.consumersEnded(workspace)
         : spawnSync("/usr/bin/lsof", ["-t", "+D", workspace], {
             env: { PATH: "/usr/bin:/bin", LANG: "C" },
             encoding: "utf8",
             timeout: 5000,
-          });
+          })
+    );
     assert(
       !check.error && check.status === 1 && !check.stdout && !check.stderr,
       "consumers not ended"
@@ -1379,14 +1454,20 @@ async function finishCell(id, options = {}) {
         sourceSha(),
         "caller changed after claim"
       );
-      if (!validationOnly)
-        validateAuthorization(
-          loadCandidate(undefined, profileName),
-          profileName
+      if (!validationOnly) {
+        const candidate = journal.sync("candidate.authority", () =>
+          loadCandidate(undefined, profileName)
         );
-      const plan =
-          options.fixturePlan ??
-          loadCandidate(options.planDir ?? profile.planDir, profileName),
+        journal.sync("authorization", () =>
+          validateAuthorization(candidate, profileName)
+        );
+      }
+      const plan = journal.sync(
+          "candidate.grade",
+          () =>
+            options.fixturePlan ??
+            loadCandidate(options.planDir ?? profile.planDir, profileName)
+        ),
         task = plan.tasks.find((t) => t.taskId === claim.cell.taskId);
       const { convertNeutralCircuitJsonToQniSubmission } = require(
         (options.fixturePlan?.compiled ?? ROOT + "/dist") +
@@ -1409,7 +1490,7 @@ async function finishCell(id, options = {}) {
         ? Math.min(10000, finishDeadline - Date.now())
         : 10000;
       assert(gradeMs > 0, "finish expired before grading");
-      const grade =
+      const grade = await journal.async("grading", async () =>
         validationOnly && options.grade
           ? await options.grade(task, submission)
           : await boundedProcess(
@@ -1423,8 +1504,11 @@ async function finishCell(id, options = {}) {
                 "--json",
               ],
               { cwd: ROOT, timeoutMs: gradeMs, maxBytes: 1048576 }
-            );
-      write(artifacts + "/grade-output.json", grade);
+            )
+      );
+      journal.sync("grade-output.write", () =>
+        write(artifacts + "/grade-output.json", grade)
+      );
       if (grade.reason || grade.signal) result.failure = "grader_error";
       else {
         try {
@@ -1454,8 +1538,10 @@ async function finishCell(id, options = {}) {
       };
       if (claim.cell.arm === "qni-assisted") {
         try {
-          const plan =
-            options.fixturePlan ?? loadCandidate(undefined, profileName);
+          const plan = journal.sync(
+            "candidate.verification",
+            () => options.fixturePlan ?? loadCandidate(undefined, profileName)
+          );
           const task = plan.tasks.find((t) => t.taskId === claim.cell.taskId);
           const verify =
             options.verifyRequired ??
@@ -1464,13 +1550,15 @@ async function finishCell(id, options = {}) {
                 ? "./qni_native_verification"
                 : "./qni_required_verification"
             ).verifyRequired;
-          result.verification = await verify({
-            events: recoverEvents(artifacts),
-            finalText: result.finalText,
-            availableGates: task.availableGates,
-            compiled: options.fixturePlan?.compiled ?? ROOT + "/dist",
-            artifacts,
-          });
+          result.verification = await journal.async("verification", () =>
+            verify({
+              events: recoverEvents(artifacts),
+              finalText: result.finalText,
+              availableGates: task.availableGates,
+              compiled: options.fixturePlan?.compiled ?? ROOT + "/dist",
+              artifacts,
+            })
+          );
           assert.equal(typeof result.verification.compliant, "boolean");
           result.verification.required = true;
           if (!result.verification.compliant)
@@ -1480,9 +1568,11 @@ async function finishCell(id, options = {}) {
         }
       }
     }
-    assert.deepEqual(identity(workspace), claim.ownedIdentity);
-    fs.renameSync(workspace, artifacts + "/workspace");
-    archived = true;
+    journal.sync("archive", () => {
+      assert.deepEqual(identity(workspace), claim.ownedIdentity);
+      fs.renameSync(workspace, artifacts + "/workspace");
+      archived = true;
+    });
   } catch {
     result.failure = consumersEnded ? "grader_error" : "cleanup_error";
   }
@@ -1518,7 +1608,11 @@ async function finishCell(id, options = {}) {
         artifacts + "/resource-stop-cleaned.json"
       );
   }
-  write(artifacts + "/finish.json", result);
+  if (profile.continuationOfFullStudy)
+    result.hostLoadEnd = journal.sync("host-load.end", sampleHostLoad);
+  journal.sync("finish-record.write", () =>
+    write(artifacts + "/finish.json", result)
+  );
   return result;
 }
 if (require.main === module)
