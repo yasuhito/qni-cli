@@ -184,6 +184,7 @@ function requiredFreezeFiles(plan, profileName) {
         ? [
             path.join(__dirname, "qni_native_continuation_profile.js"),
             path.join(__dirname, "prepare_qni_native_continuation.js"),
+            path.join(__dirname, "qni_verify_snapshot.js"),
             ...require("./prepare_qni_native_continuation").originalPrefixFiles(),
           ]
         : []),
@@ -363,6 +364,35 @@ function checkFullAuthority(
     );
   }
 }
+// Readonly verification seam; live callers always supply their closed profile's
+// module root. Nothing here grants authority or retains data between calls.
+function verifyContinuationFrozenDependencies(freeze, e, moduleRoot) {
+  const files = { ...freeze.files },
+    trees = { ...freeze.trees },
+    piRoot = path.resolve(path.dirname(SDK), ".."),
+    claudeRoot = moduleRoot + "/@anthropic-ai/";
+  const entries = {
+    [process.execPath]: e.nodeSha256,
+    [e.bridgeSource]: e.bridgeSourceSha256,
+    [piRoot + "/dist/core/system-prompt.js"]: e.piSystemPromptSourceSha256,
+    [piRoot + "/dist/core/model-runtime.js"]: e.piModelRuntimeSourceSha256,
+    [claudeRoot + "claude-agent-sdk/sdk.mjs"]: e.sdkEntrySha256,
+    [claudeRoot + "claude-agent-sdk-linux-x64/claude"]: e.nativeCliSha256,
+  };
+  for (const [file, digest] of Object.entries(entries)) {
+    if (Object.hasOwn(files, file))
+      assert.equal(files[file], digest, "runtime/freeze entry mismatch");
+    files[file] = digest;
+  }
+  if (Object.hasOwn(trees, ROOT + "/dist"))
+    assert.equal(
+      trees[ROOT + "/dist"],
+      e.compiledTreeSha256,
+      "runtime/freeze tree mismatch"
+    );
+  trees[ROOT + "/dist"] = e.compiledTreeSha256;
+  return require("./qni_verify_snapshot").verifyFrozenSnapshot(trees, files);
+}
 function validateAuthorization(plan, profileName) {
   const profile = resolveProfile(profileName);
   const dir = path.dirname(profile.output),
@@ -476,7 +506,8 @@ function validateAuthorization(plan, profileName) {
     assert(Object.hasOwn(freeze.files, file), "dependency freeze missing");
   for (const [file, hash] of Object.entries(freeze.files)) {
     noSymlinks(file);
-    assert.equal(shaFile(file), hash, "frozen dependency drift");
+    if (!profile.continuationOfFullStudy)
+      assert.equal(shaFile(file), hash, "frozen dependency drift");
   }
   const { treeHash } = require("./qni_assistance_pilot");
   if (profile.nativeAssistance)
@@ -492,16 +523,27 @@ function validateAuthorization(plan, profileName) {
   const neededTrees = requiredFreezeTrees(plan, profileName);
   for (const dir of neededTrees)
     assert(Object.hasOwn(freeze.trees, dir), "dependency tree freeze missing");
-  for (const dir of profile.fullStudy
-    ? Object.keys(freeze.trees)
-    : neededTrees) {
-    assert.equal(
-      treeHash(dir),
-      freeze.trees[dir],
-      "frozen dependency tree drift"
+  const e = plan.environmentPins,
+    piRoot = path.resolve(path.dirname(SDK), ".."),
+    claudeRoot = providerModuleRoot(profile) + "/@anthropic-ai/";
+  let snapshot;
+  if (profile.continuationOfFullStudy) {
+    snapshot = verifyContinuationFrozenDependencies(
+      freeze,
+      e,
+      providerModuleRoot(profile)
     );
+  } else {
+    for (const dir of profile.fullStudy
+      ? Object.keys(freeze.trees)
+      : neededTrees)
+      assert.equal(
+        treeHash(dir),
+        freeze.trees[dir],
+        "frozen dependency tree drift"
+      );
   }
-  const e = plan.environmentPins;
+  const observedSha = snapshot ? (file) => snapshot.files[file] : shaFile;
   assert.equal(e.approvedForLive, false); // historical candidate, never rewrite it
   assert.equal(e.versionDrift, false);
   assert.equal(e.sdkVersion, "0.3.308");
@@ -509,28 +551,26 @@ function validateAuthorization(plan, profileName) {
   assert.equal(e.piVersion, "1.5.0");
   assert.equal(e.bridgeVersion, "0.9.3");
   assert.equal(process.version, e.nodeVersion);
-  assert.equal(shaFile(process.execPath), e.nodeSha256);
-  assert.equal(shaFile(e.bridgeSource), e.bridgeSourceSha256);
-  const piRoot = path.resolve(path.dirname(SDK), "..");
-  const claudeRoot = providerModuleRoot(profile) + "/@anthropic-ai/";
+  assert.equal(observedSha(process.execPath), e.nodeSha256);
+  assert.equal(observedSha(e.bridgeSource), e.bridgeSourceSha256);
   assert.equal(
-    shaFile(piRoot + "/dist/core/system-prompt.js"),
+    observedSha(piRoot + "/dist/core/system-prompt.js"),
     e.piSystemPromptSourceSha256
   );
   assert.equal(
-    shaFile(piRoot + "/dist/core/model-runtime.js"),
+    observedSha(piRoot + "/dist/core/model-runtime.js"),
     e.piModelRuntimeSourceSha256
   );
   assert.equal(
-    shaFile(claudeRoot + "claude-agent-sdk/sdk.mjs"),
+    observedSha(claudeRoot + "claude-agent-sdk/sdk.mjs"),
     e.sdkEntrySha256
   );
   assert.equal(
-    shaFile(claudeRoot + "claude-agent-sdk-linux-x64/claude"),
+    observedSha(claudeRoot + "claude-agent-sdk-linux-x64/claude"),
     e.nativeCliSha256
   );
   assert.equal(
-    require("./qni_assistance_pilot").treeHash(ROOT + "/dist"),
+    snapshot ? snapshot.trees[ROOT + "/dist"] : treeHash(ROOT + "/dist"),
     e.compiledTreeSha256
   );
   return {
@@ -1642,6 +1682,7 @@ if (require.main === module)
     process.exitCode = 1;
   });
 module.exports = {
+  verifyContinuationFrozenDependencies,
   checkFullAuthority,
   resolveProfile,
   profileContinuation,

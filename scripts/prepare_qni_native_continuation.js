@@ -258,18 +258,30 @@ function verifyAcceptedRuntime(e) {
   assert.equal(e.piVersion, "1.5.0");
   assert.equal(e.sdkVersion, "0.3.308");
   assert.equal(e.nativeCliVersion, "2.1.308");
-  const check = (root, file, sha) =>
-    assert.equal(hash(safeRead(root, file)), sha);
-  check(
-    path.dirname(profile.nodeBinary),
-    path.basename(profile.nodeBinary),
-    e.nodeSha256
-  );
+  // One content capture per path, but every original tree and entry digest
+  // remains independently checked. No capture survives this invocation.
   const pi =
     "/home/yasuhito/.pi/agent/install/releases/1.5.0/node_modules/@earendil-works/pi-coding-agent";
+  const sdkEntry =
+      profile.moduleRoot + "/@anthropic-ai/claude-agent-sdk/sdk.mjs",
+    nativeCli =
+      profile.moduleRoot + "/@anthropic-ai/claude-agent-sdk-linux-x64/claude";
+  const snapshot = require("./qni_verify_snapshot").verifyFrozenSnapshot(
+    {
+      [profile.moduleRoot]: profile.moduleTreeSha256,
+      [profile.bridgeDependencyRoot]: profile.bridgeDependencyTreeSha256,
+      [profile.bridgePackage]: profile.bridgeTreeSha256,
+    },
+    {
+      [profile.nodeBinary]: e.nodeSha256,
+      [profile.bridgeSource]: profile.bridgeSourceSha256,
+      [sdkEntry]: e.sdkEntrySha256,
+      [nativeCli]: e.nativeCliSha256,
+      [pi + "/dist/core/system-prompt.js"]: e.piSystemPromptSourceSha256,
+      [pi + "/dist/core/model-runtime.js"]: e.piModelRuntimeSourceSha256,
+    }
+  );
   assert.equal(JSON.parse(safeRead(pi, "package.json")).version, "1.5.0");
-  check(pi, "dist/core/system-prompt.js", e.piSystemPromptSourceSha256);
-  check(pi, "dist/core/model-runtime.js", e.piModelRuntimeSourceSha256);
   checkPrivateSdkEntries({
     sdkVersion: JSON.parse(
       safeRead(
@@ -283,28 +295,13 @@ function verifyAcceptedRuntime(e) {
         "@anthropic-ai/claude-agent-sdk-linux-x64/package.json"
       )
     ).version,
-    sdkEntrySha256: hash(
-      safeRead(profile.moduleRoot, "@anthropic-ai/claude-agent-sdk/sdk.mjs")
-    ),
-    nativeCliSha256: hash(
-      safeRead(
-        profile.moduleRoot,
-        "@anthropic-ai/claude-agent-sdk-linux-x64/claude"
-      )
-    ),
+    sdkEntrySha256: snapshot.files[sdkEntry],
+    nativeCliSha256: snapshot.files[nativeCli],
   });
-  check(profile.bridgePackage, "src/index.ts", profile.bridgeSourceSha256);
   assert.equal(
     JSON.parse(safeRead(profile.bridgePackage, "package.json")).version,
     "0.9.3"
   );
-  const { treeHash } = require("./qni_assistance_pilot");
-  for (const [root, sha] of [
-    [profile.moduleRoot, profile.moduleTreeSha256],
-    [profile.bridgeDependencyRoot, profile.bridgeDependencyTreeSha256],
-    [profile.bridgePackage, profile.bridgeTreeSha256],
-  ])
-    assert.equal(treeHash(root), sha);
   return true;
 }
 function checkContinuationPlan(output = profile.planDir) {
