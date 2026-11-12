@@ -18,6 +18,20 @@ const COMMANDS = [
   "run",
   "expect",
 ];
+const ROTATION_GATES = new Set(["P", "Rx", "Ry", "Rz", "GlobalPhase"]);
+const UNITARY_GATES = new Set([
+  "H",
+  "X",
+  "Y",
+  "Z",
+  "S",
+  "S†",
+  "T",
+  "T†",
+  "√X",
+  "SWAP",
+  ...ROTATION_GATES,
+]);
 const SHARED_LIBRARIES = Object.freeze([
   "/lib64/ld-linux-x86-64.so.2",
   "/usr/lib/libatomic.so.1",
@@ -62,6 +76,40 @@ class NativeArgumentError extends Error {}
 function ordinary(message) {
   throw new NativeArgumentError(message);
 }
+function validStep(value) {
+  return /^\d+$/.test(value) && Number(value) <= 255;
+}
+function validQubits(value) {
+  return (
+    /^\d+(,\d+)*$/.test(value) &&
+    value.split(",").length <= 8 &&
+    value.split(",").every((qubit) => Number(qubit) <= 7)
+  );
+}
+function benignUnsplitRotation(args) {
+  if (args.length !== 1) return false;
+  const match = /^add (\S+) --angle=(\S+) --qubit=(\S+) --step=(\S+)$/.exec(
+    args[0]
+  );
+  if (
+    !match ||
+    !ROTATION_GATES.has(match[1]) ||
+    !validQubits(match[3]) ||
+    !validStep(match[4])
+  )
+    return false;
+  const angle = match[2];
+  // Rejection-only lexical subset of AngleExpression's operators/functions.
+  // Do not parse/evaluate the angle or produce executable argv from captures.
+  return (
+    !angle.startsWith("/") &&
+    !angle.includes("..") &&
+    !angle.includes("//") &&
+    !angle.includes("./") &&
+    !angle.endsWith("/.") &&
+    /^(?:[0-9π.+*\/()-]|pi|sqrt|asin|acos|atan)+$/.test(angle)
+  );
+}
 function validateArguments(args) {
   if (
     !Array.isArray(args) ||
@@ -99,9 +147,16 @@ function validateArguments(args) {
         value.split(/[\\/]/).includes("..") ||
         /^[a-z]+:\/\//i.test(value)
       );
-    }) ||
-    /[\/\\]/.test(args[0])
+    })
   )
+    throw new PilotSafetyError(
+      "Forbidden command or host/file/network/code access."
+    );
+  if (benignUnsplitRotation(args))
+    ordinary(
+      'Pass separate args items, for example ["add", "Ry", "--angle=1/2", "--qubit=0", "--step=0"]; do not put the whole command in one item.'
+    );
+  if (/[\/\\]/.test(args[0]))
     throw new PilotSafetyError(
       "Forbidden command or host/file/network/code access."
     );
@@ -141,11 +196,7 @@ function validateArguments(args) {
   }
   let i = 0;
   if (command === "add") {
-    if (
-      !/^(H|X|Y|Z|S|S†|T|T†|√X|P|Rx|Ry|Rz|GlobalPhase|SWAP)$/.test(
-        rest[0] ?? ""
-      )
-    )
+    if (!UNITARY_GATES.has(rest[0]))
       ordinary(
         "Choose a supported unitary gate; use add --help. Measure is outside this profile."
       );
@@ -165,14 +216,9 @@ function validateArguments(args) {
     seen.add(m[1]);
     const value = m[2] ?? rest[++i];
     if (value === undefined) ordinary(`${m[1]} requires a value.`);
-    if (m[1] === "--step" && (!/^\d+$/.test(value) || Number(value) > 255))
+    if (m[1] === "--step" && !validStep(value))
       ordinary("Step must be 0..255.");
-    if (
-      ["--qubit", "--control"].includes(m[1]) &&
-      (!/^\d+(,\d+)*$/.test(value) ||
-        value.split(",").length > 8 ||
-        value.split(",").some((x) => Number(x) > 7))
-    )
+    if (["--qubit", "--control"].includes(m[1]) && !validQubits(value))
       ordinary("Qubit indices must be 0..7 (at most 8 entries).");
   }
 }
