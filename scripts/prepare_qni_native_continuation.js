@@ -210,7 +210,7 @@ function checkPlanData(plan, expected) {
   assert.deepEqual(plan, expected);
   return true;
 }
-function renderSystem(system) {
+function renderSystem(system, workspace = profile.workspace) {
   const file =
     "/home/yasuhito/.pi/agent/install/releases/1.5.0/node_modules/@earendil-works/pi-coding-agent/dist/core/system-prompt.js";
   assert.equal(
@@ -221,7 +221,7 @@ function renderSystem(system) {
   const render = (selectedTools) =>
     buildSystemPrompt({
       customPrompt: system.toString("utf8"),
-      cwd: profile.workspace,
+      cwd: workspace,
       selectedTools,
     });
   const effective = render([]);
@@ -364,6 +364,8 @@ if (require.main === module)
     process.exitCode = 1;
   });
 module.exports = {
+  loadInputs,
+  renderSystem,
   prepare,
   checkContinuationPlan,
   checkOriginalPrefix,

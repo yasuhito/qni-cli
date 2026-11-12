@@ -606,16 +606,19 @@ runtimeTest(
     );
     const r = await old.boundedProcess("/usr/bin/bwrap", a, {
       env: {},
-      timeoutMs: 4000,
+      // RLIMIT_CPU measures scheduled CPU, not host contention or setup time.
+      // Fixture only: use the existing native wall ceiling, not a new production limit.
+      timeoutMs: 30000,
     });
+    fs.writeFileSync(
+      path.join(EVIDENCE, "synthetic-cpu-result.json"),
+      JSON.stringify(r),
+      { mode: 0o600 }
+    );
     assert.equal(r.code, 0);
     const usage = JSON.parse(r.stdout);
     assert.equal(usage.exit, -24);
     assert.ok(usage.cpu >= 0.9);
-    fs.writeFileSync(
-      path.join(EVIDENCE, "synthetic-cpu-result.json"),
-      JSON.stringify(r)
-    );
   }
 );
 runtimeTest(

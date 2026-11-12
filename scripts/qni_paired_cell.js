@@ -43,6 +43,8 @@ const optionalProfile = Object.freeze({
 });
 function resolveProfile(profileName) {
   if (profileName === undefined) return optionalProfile;
+  if (profileName === "native-verification-full-remaining-v1")
+    return Object.freeze(require("./qni_native_remaining_profile"));
   if (profileName === "native-verification-full-continuation-v1")
     return Object.freeze(require("./qni_native_continuation_profile"));
   if (profileName === "native-verification-full-v1")
@@ -55,6 +57,11 @@ function resolveProfile(profileName) {
     "unknown fixed profile"
   );
   return Object.freeze(require("./qni_required_profile"));
+}
+function continuationPreparation(profile) {
+  return profile.remainingAfter0086
+    ? require("./prepare_qni_native_remaining")
+    : require("./prepare_qni_native_continuation");
 }
 function providerModuleRoot(profile) {
   return profile.moduleRoot ?? HOME + "/.pi/agent/npm/node_modules";
@@ -76,17 +83,22 @@ function sampleHostLoad() {
   };
 }
 function assertContinuationFixturePaths(output, workspace) {
-  const p = resolveProfile("native-verification-full-continuation-v1");
-  assert.notEqual(
-    path.resolve(output),
-    p.output,
-    "continuation output forbidden in validation"
-  );
-  assert.notEqual(
-    path.resolve(workspace),
-    p.workspace,
-    "continuation workspace forbidden in validation"
-  );
+  for (const name of [
+    "native-verification-full-continuation-v1",
+    "native-verification-full-remaining-v1",
+  ]) {
+    const p = resolveProfile(name);
+    assert.notEqual(
+      path.resolve(output),
+      p.output,
+      "continuation output forbidden in validation"
+    );
+    assert.notEqual(
+      path.resolve(workspace),
+      p.workspace,
+      "continuation workspace forbidden in validation"
+    );
+  }
 }
 function noSymlinks(file) {
   for (let p = path.resolve(file); p !== path.dirname(p); p = path.dirname(p))
@@ -130,7 +142,7 @@ function loadCandidate(planDir, profileName) {
     "immutable candidate changed"
   );
   if (profile.continuationOfFullStudy)
-    require("./prepare_qni_native_continuation").checkContinuationPlan(planDir);
+    continuationPreparation(profile).checkContinuationPlan(planDir);
   else if (profile.fullStudy)
     require("./prepare_qni_native_full_study").checkFullPlan(planDir);
   else if (profile.nativeAssistance)
@@ -144,7 +156,7 @@ function loadCandidate(planDir, profileName) {
     assert.equal(
       plan.schema,
       profile.continuationOfFullStudy
-        ? "qni-native-full-continuation-plan-v1"
+        ? (profile.planSchema ?? "qni-native-full-continuation-plan-v1")
         : profile.fullStudy
           ? "qni-native-full-study-plan-v1"
           : profile.nativeAssistance
@@ -185,7 +197,14 @@ function requiredFreezeFiles(plan, profileName) {
             path.join(__dirname, "qni_native_continuation_profile.js"),
             path.join(__dirname, "prepare_qni_native_continuation.js"),
             path.join(__dirname, "qni_verify_snapshot.js"),
-            ...require("./prepare_qni_native_continuation").originalPrefixFiles(),
+            ...(profile.remainingAfter0086
+              ? [
+                  path.join(__dirname, "qni_native_remaining_profile.js"),
+                  path.join(__dirname, "prepare_qni_native_remaining.js"),
+                  path.join(__dirname, "qni_remaining_prefix.js"),
+                ]
+              : []),
+            ...continuationPreparation(profile).originalPrefixFiles(),
           ]
         : []),
       ...(profile.requiredVerification
@@ -342,7 +361,7 @@ function checkFullAuthority(
     "full commands slot count mismatch"
   );
   if (profile.continuationOfFullStudy) {
-    const scope = {
+    const scope = profile.continuationScope ?? {
       firstSlot: profile.firstSlot,
       lastSlot: profile.slotCount - 1,
       originalExecutionSealSha256: profile.originalExecutionSealSha256,
@@ -598,7 +617,7 @@ function assertEligible(id, output, profileName) {
     "pilot paused; no reset supported"
   );
   if (profile.continuationOfFullStudy && output === profile.output)
-    require("./prepare_qni_native_continuation").checkOriginalPrefix();
+    continuationPreparation(profile).checkOriginalPrefix();
   for (let i = profile.firstSlot ?? 0; i < Number(id); i++) {
     const f = read(
       path.join(
