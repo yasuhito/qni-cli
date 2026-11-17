@@ -43,6 +43,8 @@ const optionalProfile = Object.freeze({
 });
 function resolveProfile(profileName) {
   if (profileName === undefined) return optionalProfile;
+  if (profileName === "native-verification-luna-remaining-v1")
+    return Object.freeze(require("./qni_native_luna_remaining_profile"));
   if (profileName === "native-verification-full-remaining-v1")
     return Object.freeze(require("./qni_native_remaining_profile"));
   if (profileName === "native-verification-full-continuation-v1")
@@ -59,6 +61,8 @@ function resolveProfile(profileName) {
   return Object.freeze(require("./qni_required_profile"));
 }
 function continuationPreparation(profile) {
+  if (profile.lunaRemaining)
+    return require("./prepare_qni_native_luna_remaining");
   return profile.remainingAfter0086
     ? require("./prepare_qni_native_remaining")
     : require("./prepare_qni_native_continuation");
@@ -84,20 +88,59 @@ function sampleHostLoad() {
 }
 function assertContinuationFixturePaths(output, workspace) {
   for (const name of [
+    "native-verification-full-v1",
     "native-verification-full-continuation-v1",
     "native-verification-full-remaining-v1",
+    "native-verification-luna-remaining-v1",
   ]) {
-    const p = resolveProfile(name);
-    assert.notEqual(
-      path.resolve(output),
-      p.output,
-      "continuation output forbidden in validation"
+    const p = resolveProfile(name),
+      root = path.dirname(p.output);
+    for (const [kind, value] of [
+      ["output", output],
+      ["workspace", workspace],
+    ]) {
+      const target = path.resolve(value);
+      assert(
+        target !== root &&
+          !target.startsWith(root + path.sep) &&
+          !root.startsWith(target + path.sep),
+        (name === "native-verification-full-v1"
+          ? "full study "
+          : "continuation ") +
+          kind +
+          " forbidden in validation"
+      );
+    }
+  }
+  // Protect the entire evidence store, including future series and aliases.
+  const evidence = HOME + "/.local/share/qni-evidence";
+  for (const [kind, value] of [
+    ["output", output],
+    ["workspace", workspace],
+  ]) {
+    const target = path.resolve(value);
+    assert(
+      target !== evidence &&
+        !target.startsWith(evidence + path.sep) &&
+        !evidence.startsWith(target + path.sep),
+      kind + " forbidden in validation: private evidence base"
     );
-    assert.notEqual(
-      path.resolve(workspace),
-      p.workspace,
-      "continuation workspace forbidden in validation"
-    );
+  }
+  assertWritablePaths(output, workspace);
+}
+// Missing suffixes are allowed, but every existing ancestor must be link-free.
+// Check both paths before reading fixtures or creating even the first directory.
+function assertWritablePaths(output, workspace) {
+  for (const file of [output, workspace]) {
+    assert.equal(file, path.resolve(file), "noncanonical destination denied");
+    for (let p = path.resolve(file); ; p = path.dirname(p)) {
+      try {
+        assert(!fs.lstatSync(p).isSymbolicLink(), "symlink denied");
+      } catch (e) {
+        if (e.code !== "ENOENT") throw e;
+      }
+      if (p === path.dirname(p)) break;
+    }
   }
 }
 function noSymlinks(file) {
@@ -124,6 +167,8 @@ function validateExecution({
     sourceSha(),
     "checked caller source required before auth"
   );
+  if (profile.lunaRemaining)
+    continuationPreparation(profile).assertProductionWorktree();
   assert.equal(pid, 1, "external bounded PID namespace required");
   assert.equal(output, profile.output);
   assert.equal(workspace, profile.workspace);
@@ -202,6 +247,8 @@ function requiredFreezeFiles(plan, profileName) {
                   path.join(__dirname, "qni_native_remaining_profile.js"),
                   path.join(__dirname, "prepare_qni_native_remaining.js"),
                   path.join(__dirname, "qni_remaining_prefix.js"),
+                  path.join(__dirname, "qni_native_luna_remaining_profile.js"),
+                  path.join(__dirname, "prepare_qni_native_luna_remaining.js"),
                 ]
               : []),
             ...continuationPreparation(profile).originalPrefixFiles(),
@@ -412,8 +459,42 @@ function verifyContinuationFrozenDependencies(freeze, e, moduleRoot) {
   trees[ROOT + "/dist"] = e.compiledTreeSha256;
   return require("./qni_verify_snapshot").verifyFrozenSnapshot(trees, files);
 }
+// This is a local operator attestation, not verification of a chat service.
+// The real approval reference is recorded only after the frozen bundle is approved.
+function checkLunaApproval(auth, freeze) {
+  assert.equal(typeof auth.approvalProvenance, "string");
+  assert(
+    auth.approvalProvenance.trim().length > 0,
+    "fresh Luna approval reference required"
+  );
+  assert(/^[a-f0-9]{40}$/.test(auth.head), "Luna approval HEAD required");
+  assert.equal(auth.head, freeze.head, "Luna approval HEAD mismatch");
+  assert.equal(
+    auth.planSha256,
+    freeze.planSha256,
+    "Luna approval plan mismatch"
+  );
+  for (const key of [
+    "planSha256",
+    "freezeSha256",
+    "protocolSha256",
+    "checkedCommandsSha256",
+    "dependencyManifestSha256",
+  ])
+    assert(
+      /^[a-f0-9]{64}$/.test(auth[key]),
+      "Luna approval bundle binding required: " + key
+    );
+  assert.equal(
+    auth.dependencyManifestSha256,
+    freeze.dependencyManifest.sha256,
+    "Luna approval manifest mismatch"
+  );
+}
 function validateAuthorization(plan, profileName) {
   const profile = resolveProfile(profileName);
+  if (profile.lunaRemaining)
+    continuationPreparation(profile).assertProductionWorktree();
   const dir = path.dirname(profile.output),
     authFile = dir + "/authorization.json",
     freezeFile = dir + "/freeze.json";
@@ -428,7 +509,8 @@ function validateAuthorization(plan, profileName) {
   const auth = read(authFile),
     freeze = read(freezeFile);
   assert.equal(auth.finalGo, true, "supervisor final GO absent");
-  assert.deepEqual(auth.humanMessages, profile.humanMessages);
+  if (profile.lunaRemaining) checkLunaApproval(auth, freeze);
+  else assert.deepEqual(auth.humanMessages, profile.humanMessages);
   assert.equal(auth.planSha256, profile.planSha);
   assert.equal(auth.freezeSha256, shaFile(freezeFile));
   assert.equal(auth.normalOwnerEffectsApproved, true);
@@ -937,6 +1019,7 @@ async function runCell(options = {}) {
       "full study workspace forbidden in validation"
     );
   }
+  assertWritablePaths(output, workspace);
   const plan = options.fixturePlan ?? loadCandidate(planDir, profileName),
     cell = plan.cells.find((c) => c.id === id);
   assert(cell, "unknown slot");
@@ -1420,6 +1503,9 @@ async function finishCell(id, options = {}) {
       "full study workspace forbidden in validation"
     );
   }
+  if (!validationOnly && profile.lunaRemaining)
+    continuationPreparation(profile).assertProductionWorktree();
+  assertWritablePaths(output, workspace);
   if (options.fixturePlan !== undefined) {
     assert(
       validationOnly && options.grade,
@@ -1701,6 +1787,7 @@ if (require.main === module)
     process.exitCode = 1;
   });
 module.exports = {
+  checkLunaApproval,
   verifyContinuationFrozenDependencies,
   checkFullAuthority,
   resolveProfile,

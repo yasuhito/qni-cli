@@ -8,6 +8,14 @@ const previous = require("./prepare_qni_native_continuation"),
   { safeRead } = require("./prepare_qni_native_full_study");
 const hash = previous.hash;
 function checkOriginalPrefix() {
+  const luna = require("./qni_native_luna_remaining_profile");
+  require("./prepare_qni_native_luna_remaining").assertUnexecuted(
+    path.dirname(luna.output),
+    luna.workspace
+  );
+  return checkHistoricalPrefix();
+}
+function checkHistoricalPrefix() {
   previous.checkOriginalPrefix();
   prefix.checkContinuationPrefix();
   return true;
@@ -21,6 +29,7 @@ function originalPrefixFiles() {
   ];
 }
 function loadInputs() {
+  checkOriginalPrefix();
   const inputs = previous.loadInputs();
   prefix.checkContinuationPrefix();
   return inputs;
@@ -150,6 +159,7 @@ module.exports = {
   prepare,
   checkContinuationPlan,
   checkOriginalPrefix,
+  checkHistoricalPrefix,
   originalPrefixFiles,
   loadInputs,
   buildPlan,
