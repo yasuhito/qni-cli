@@ -43,6 +43,8 @@ const optionalProfile = Object.freeze({
 });
 function resolveProfile(profileName) {
   if (profileName === undefined) return optionalProfile;
+  if (profileName === "native-verification-luna-remaining-v2")
+    return Object.freeze(require("./qni_native_luna_remaining_v2_profile"));
   if (profileName === "native-verification-luna-remaining-v1")
     return Object.freeze(require("./qni_native_luna_remaining_profile"));
   if (profileName === "native-verification-full-remaining-v1")
@@ -61,6 +63,8 @@ function resolveProfile(profileName) {
   return Object.freeze(require("./qni_required_profile"));
 }
 function continuationPreparation(profile) {
+  if (profile.lunaAfter024)
+    return require("./prepare_qni_native_luna_remaining_v2");
   if (profile.lunaRemaining)
     return require("./prepare_qni_native_luna_remaining");
   return profile.remainingAfter0086
@@ -92,6 +96,7 @@ function assertContinuationFixturePaths(output, workspace) {
     "native-verification-full-continuation-v1",
     "native-verification-full-remaining-v1",
     "native-verification-luna-remaining-v1",
+    "native-verification-luna-remaining-v2",
   ]) {
     const p = resolveProfile(name),
       root = path.dirname(p.output);
@@ -249,6 +254,19 @@ function requiredFreezeFiles(plan, profileName) {
                   path.join(__dirname, "qni_remaining_prefix.js"),
                   path.join(__dirname, "qni_native_luna_remaining_profile.js"),
                   path.join(__dirname, "prepare_qni_native_luna_remaining.js"),
+                  ...(profile.lunaAfter024
+                    ? [
+                        path.join(
+                          __dirname,
+                          "qni_native_luna_remaining_v2_profile.js"
+                        ),
+                        path.join(
+                          __dirname,
+                          "prepare_qni_native_luna_remaining_v2.js"
+                        ),
+                        path.join(__dirname, "qni_luna_prefix.js"),
+                      ]
+                    : []),
                 ]
               : []),
             ...continuationPreparation(profile).originalPrefixFiles(),

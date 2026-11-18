@@ -16,7 +16,19 @@ function rejectedPublicCall(args) {
   return JSON.parse(child.stdout);
 }
 test("recorded and minimal unsplit rotation args return actionable ordinary errors without execution", () => {
-  for (const args of [EXACT, MINIMAL]) {
+  for (const args of [
+    EXACT,
+    MINIMAL,
+    ["gate Rx(pi/3) 0", "run --symbolic"],
+    ["gate Rx(pi/3) 0"],
+    ["add Rx --angle=pi/3 --qubit=0 --step=0"],
+    ["add Ry --angle pi/2 --qubit 0 --step 0"],
+    ["run --symbolic", "gate Rx(pi/3) 0"],
+    ["add  Ry --angle=1/2 --qubit=0 --step=0"],
+    [MINIMAL[0], "extra"],
+    ["add Ry --angle=1/2 --qubit=8 --step=0"],
+    ["add Ry --angle=1/2 --qubit=0 --step=256"],
+  ]) {
     const frozen = Object.freeze([...args]);
     assert.throws(
       () => native.validateArguments(frozen),
@@ -65,8 +77,31 @@ test("forbidden commands, paths and suffixes never enter the unsplit syntax exce
       " https://example.invalid",
     ].map((s) => [MINIMAL[0] + s]),
     ['add Ry --angle="1/2" --qubit=0 --step=0'],
-    ["add  Ry --angle=1/2 --qubit=0 --step=0"],
-    [MINIMAL[0], "extra"],
+    ["/bin/sh -c id"],
+    ["../qni run"],
+    ["run --output=/etc/passwd"],
+    ["cat /etc/passwd", "run"],
+    ["add Rx --angle=pi/3 --file /tmp/x"],
+    ["a/b"],
+    ["~"],
+    [".."],
+    ...[
+      "/bin/sh -c id",
+      "../qni run",
+      "run --output=/etc/passwd",
+      "cat /etc/passwd",
+      "add Rx --angle=pi/3 --file /tmp/x",
+      "run ~/x",
+      "run ..",
+      "run ./x",
+      "run //x",
+      "run x\\y",
+      "run x://y",
+      "run /pi",
+      "a/b",
+      "~",
+      "..",
+    ].map((item) => ["gate Rx(pi/3) 0", item]),
   ];
   for (const args of forbidden) {
     assert.throws(
@@ -131,15 +166,6 @@ test("correctly separated gates and existing ordinary rejection keep their admis
       () => native.validateArguments(args),
       (error) =>
         native.classifyTool(null, error, args) === "ordinary_tool_error"
-    );
-  for (const args of [
-    ["add Ry --angle=1/2 --qubit=8 --step=0"],
-    ["add Ry --angle=1/2 --qubit=0 --step=256"],
-  ])
-    assert.throws(
-      () => native.validateArguments(args),
-      (error) =>
-        native.classifyTool(null, error, args) === "tool_security_violation"
     );
   // One bounded lexical scan, not a mathematical evaluation or a broad parser.
   const long = ["add Ry --angle=" + "1".repeat(3900) + "/x --qubit=0 --step=0"];
@@ -233,9 +259,9 @@ test("ordinary unsplit error consumes one native attempt without retry and safet
       content: [{ type: "toolCall", id, name: "qni", arguments: { args } }],
     });
   controller.beforeRequest();
-  observe(controller, "ordinary", EXACT);
+  observe(controller, "ordinary", ["gate Rx(pi/3) 0", "run --symbolic"]);
   const result = await tool.execute("ordinary", {
-    args: Object.freeze([...EXACT]),
+    args: Object.freeze(["gate Rx(pi/3) 0", "run --symbolic"]),
   });
   assert.equal(executions, 1);
   assert.equal(controller.calls, 1);
