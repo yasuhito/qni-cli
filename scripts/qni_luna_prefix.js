@@ -128,4 +128,9 @@ function lunaPrefixFiles(
     ),
   ];
 }
-module.exports = { validateLunaPrefix, checkLunaPrefix, lunaPrefixFiles };
+module.exports = {
+  validateLunaPrefix,
+  checkLunaPrefix,
+  lunaPrefixFiles,
+  listFiles,
+};
