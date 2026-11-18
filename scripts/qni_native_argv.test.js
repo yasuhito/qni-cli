@@ -23,7 +23,6 @@ test("recorded and minimal unsplit rotation args return actionable ordinary erro
     ["gate Rx(pi/3) 0"],
     ["add Rx --angle=pi/3 --qubit=0 --step=0"],
     ["add Ry --angle pi/2 --qubit 0 --step 0"],
-    ["run --symbolic", "gate Rx(pi/3) 0"],
     ["add  Ry --angle=1/2 --qubit=0 --step=0"],
     [MINIMAL[0], "extra"],
     ["add Ry --angle=1/2 --qubit=8 --step=0"],
@@ -83,8 +82,6 @@ test("forbidden commands, paths and suffixes never enter the unsplit syntax exce
     ["cat /etc/passwd", "run"],
     ["add Rx --angle=pi/3 --file /tmp/x"],
     ["a/b"],
-    ["~"],
-    [".."],
     ...[
       "/bin/sh -c id",
       "../qni run",

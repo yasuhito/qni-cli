@@ -84,9 +84,10 @@ function listFiles(root, prefix = relativeRoot) {
   }
   return files;
 }
-function checkLunaPrefix() {
-  const profile = require("./qni_native_luna_remaining_v2_profile"),
-    old = require("./qni_native_luna_remaining_profile"),
+function checkLunaPrefix(
+  profile = require("./qni_native_luna_remaining_v2_profile")
+) {
+  const old = require("./qni_native_luna_remaining_profile"),
     { safeRead } = require("./prepare_qni_native_full_study"),
     root = profile.predecessorRoot,
     base = path.dirname(root);
@@ -116,9 +117,10 @@ function checkLunaPrefix() {
     }
   );
 }
-function lunaPrefixFiles() {
-  checkLunaPrefix();
-  const p = require("./qni_native_luna_remaining_v2_profile");
+function lunaPrefixFiles(
+  p = require("./qni_native_luna_remaining_v2_profile")
+) {
+  checkLunaPrefix(p);
   return [
     p.predecessorSeal,
     ...listFiles(p.predecessorRoot).map((f) =>

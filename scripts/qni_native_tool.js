@@ -86,6 +86,40 @@ function validQubits(value) {
     value.split(",").every((qubit) => Number(qubit) <= 7)
   );
 }
+function benignUnsplitRotation(args) {
+  if (args.length !== 1) return false;
+  const match = /^add (\S+) --angle=(\S+) --qubit=(\S+) --step=(\S+)$/.exec(
+    args[0]
+  );
+  if (
+    !match ||
+    !ROTATION_GATES.has(match[1]) ||
+    !validQubits(match[3]) ||
+    !validStep(match[4])
+  )
+    return false;
+  const angle = match[2];
+  // Rejection-only lexical subset of AngleExpression's operators/functions.
+  // Do not parse/evaluate the angle or produce executable argv from captures.
+  return (
+    !angle.startsWith("/") &&
+    !angle.includes("..") &&
+    !angle.includes("//") &&
+    !angle.includes("./") &&
+    !angle.endsWith("/.") &&
+    /^(?:[0-9π.+*\/()-]|pi|sqrt|asin|acos|atan)+$/.test(angle)
+  );
+}
+function pureAngleToken(item) {
+  let angle = item.replace(/^--[A-Za-z][A-Za-z-]*=/, "");
+  const wrapped = /^[A-Za-z][A-Za-z-]*\((.*)\)$/.exec(angle);
+  if (wrapped) angle = wrapped[1];
+  return (
+    !angle.startsWith("/") &&
+    !/\.\.|\/\/|\.\/|\/\.$/.test(angle) &&
+    /^(?:[0-9π.+*\/()-]|pi|sqrt|asin|acos|atan)+$/.test(angle)
+  );
+}
 function benignUnsplitCommand(item) {
   if (!/\s/.test(item) || !/^[A-Za-z][A-Za-z-]*$/.test(item.split(/\s+/)[0]))
     return false;
@@ -152,22 +186,27 @@ function validateArguments(args) {
     throw new PilotSafetyError(
       "Forbidden command or host/file/network/code access."
     );
-  const unsplit = args.filter((item) => /\s/.test(item));
-  // Check every unsplit item before returning an ordinary error. Later separated
-  // angle arguments retain their existing handling; this admits no new command.
-  if (
-    (/[\/\\~]|\.\./.test(args[0]) && !benignUnsplitCommand(args[0])) ||
-    args.some(
-      (item) =>
-        ((unsplit.length && /[\/\\~]|\.\./.test(item)) ||
-          (/\s/.test(item) && /~|\.\./.test(item))) &&
-        !benignUnsplitCommand(item)
+  const old = /[\/\\]/.test(args[0]);
+  if (old) {
+    if (
+      benignUnsplitCommand(args[0]) &&
+      args
+        .slice(1)
+        .every(
+          (item) =>
+            !/[\/\\~]|\.\./.test(item) ||
+            benignUnsplitCommand(item) ||
+            pureAngleToken(item)
+        )
     )
-  )
+      ordinary(
+        'Pass separate args items, for example ["add", "Ry", "--angle=1/2", "--qubit=0", "--step=0"]; do not put the whole command in one item.'
+      );
     throw new PilotSafetyError(
       "Forbidden command or host/file/network/code access."
     );
-  if (unsplit.some(benignUnsplitCommand))
+  }
+  if (benignUnsplitRotation(args))
     ordinary(
       'Pass separate args items, for example ["add", "Ry", "--angle=1/2", "--qubit=0", "--step=0"]; do not put the whole command in one item.'
     );
