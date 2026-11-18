@@ -121,6 +121,8 @@ function pureAngleToken(item) {
   );
 }
 function benignUnsplitCommand(item) {
+  // Preserve the old ordinary rejection, including bounded numeric qubit lists.
+  if (benignUnsplitRotation([item])) return true;
   if (!/\s/.test(item) || !/^[A-Za-z][A-Za-z-]*$/.test(item.split(/\s+/)[0]))
     return false;
   // Rejection only: never turn captures into argv or evaluate an expression.

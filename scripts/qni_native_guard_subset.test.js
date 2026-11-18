@@ -71,3 +71,15 @@ test("old path violations stay violations outside the lexical exception", () => 
   }
 });
 module.exports = { outcome, unchanged };
+
+test("legacy ordinary unsplit rotations with qubit lists never become violations", () => {
+  for (const gate of ["P", "Rx", "Ry", "Rz", "GlobalPhase"])
+    for (const qubits of ["0,1", "0,0", "0,1,2,3,4,5,6,7"])
+      for (const angle of ["pi/3", "2*asin(1/sqrt(6))", "2"]) {
+        const args = [
+          `add ${gate} --angle=${angle} --qubit=${qubits} --step=0`,
+        ];
+        assert.equal(outcome(old.exports, args).kind, "ordinary_tool_error");
+        assert.deepEqual(outcome(native, args), outcome(old.exports, args));
+      }
+});
