@@ -43,6 +43,8 @@ const optionalProfile = Object.freeze({
 });
 function resolveProfile(profileName) {
   if (profileName === undefined) return optionalProfile;
+  if (profileName === "native-verification-luna-remaining-v5")
+    return Object.freeze(require("./qni_native_luna_remaining_v5_profile"));
   if (profileName === "native-verification-luna-remaining-v4")
     return Object.freeze(require("./qni_native_luna_remaining_v4_profile"));
   if (profileName === "native-verification-luna-remaining-v3")
@@ -67,6 +69,7 @@ function resolveProfile(profileName) {
   return Object.freeze(require("./qni_required_profile"));
 }
 function continuationPreparation(profile) {
+  if (profile.lunaV5) return require("./prepare_qni_native_luna_remaining_v5");
   if (profile.lunaV4) return require("./prepare_qni_native_luna_remaining_v4");
   if (profile.lunaV3) return require("./prepare_qni_native_luna_remaining_v3");
   if (profile.lunaAfter024)
@@ -105,6 +108,7 @@ function assertContinuationFixturePaths(output, workspace) {
     "native-verification-luna-remaining-v2",
     "native-verification-luna-remaining-v3",
     "native-verification-luna-remaining-v4",
+    "native-verification-luna-remaining-v5",
   ]) {
     const p = resolveProfile(name),
       root = path.dirname(p.output);
@@ -248,6 +252,13 @@ function requiredFreezeFiles(plan, profileName) {
   return [
     ...new Set([
       __filename,
+      ...(profile.lunaV5
+        ? [
+            path.join(__dirname, "qni_native_luna_remaining_v5_profile.js"),
+            path.join(__dirname, "prepare_qni_native_luna_remaining_v5.js"),
+            path.join(__dirname, "qni_luna_v4_prefix.js"),
+          ]
+        : []),
       ...(profile.lunaV4
         ? [
             path.join(__dirname, "qni_native_luna_remaining_v4_profile.js"),
@@ -442,6 +453,35 @@ function checkFullAuthority(
   );
   assert.equal(protocol.seed, plan.seed, "full protocol seed mismatch");
   assert.deepEqual(protocol.caps, plan.caps, "full protocol caps mismatch");
+  if (profile.lunaV5) {
+    const originalCaps = require("./prepare_qni_native_full_study").CAPS;
+    assert.deepEqual(
+      plan.caps,
+      {
+        ...originalCaps,
+        finishMs: profile.finishMs,
+        aggregateAnswerAndFinishMs:
+          originalCaps.plannedAnswers *
+          (originalCaps.cellOsMs + profile.finishMs),
+      },
+      "v5 explicit caps override mismatch"
+    );
+    assert.equal(protocol.externalFinish.wallMs, profile.finishMs);
+    for (const row of commands.commands)
+      assert.deepEqual(
+        row.finish,
+        [
+          "/usr/bin/timeout",
+          "--signal=KILL",
+          profile.finishTimeout,
+          process.execPath,
+          profile.entrypoint,
+          "--finish",
+          row.id,
+        ],
+        "v5 finish argv mismatch"
+      );
+  }
   assert.equal(
     commands.protocolSha256,
     auth.protocolSha256,
@@ -1491,8 +1531,11 @@ async function runCell(options = {}) {
   write(artifacts + "/result.json", result);
   return result;
 }
+function finishBudgetMs(profileName) {
+  return resolveProfile(profileName).finishMs ?? 30000;
+}
 async function finishCell(id, options = {}) {
-  const finishDeadline = Date.now() + 30000;
+  const finishDeadline = Date.now() + finishBudgetMs(options.profileName);
   process.umask(0o077);
   const profile = resolveProfile(options.profileName);
   const {
@@ -1835,6 +1878,7 @@ module.exports = {
   checkLunaApproval,
   verifyContinuationFrozenDependencies,
   checkFullAuthority,
+  finishBudgetMs,
   resolveProfile,
   profileContinuation,
   runCell,
