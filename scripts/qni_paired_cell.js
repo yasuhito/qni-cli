@@ -43,6 +43,8 @@ const optionalProfile = Object.freeze({
 });
 function resolveProfile(profileName) {
   if (profileName === undefined) return optionalProfile;
+  if (profileName === "native-verification-luna-remaining-v7")
+    return Object.freeze(require("./qni_native_luna_remaining_v7_profile"));
   if (profileName === "native-verification-luna-remaining-v6")
     return Object.freeze(require("./qni_native_luna_remaining_v6_profile"));
   if (profileName === "native-verification-luna-remaining-v5")
@@ -71,6 +73,7 @@ function resolveProfile(profileName) {
   return Object.freeze(require("./qni_required_profile"));
 }
 function continuationPreparation(profile) {
+  if (profile.lunaV7) return require("./prepare_qni_native_luna_remaining_v7");
   if (profile.lunaV6) return require("./prepare_qni_native_luna_remaining_v6");
   if (profile.lunaV5) return require("./prepare_qni_native_luna_remaining_v5");
   if (profile.lunaV4) return require("./prepare_qni_native_luna_remaining_v4");
@@ -256,6 +259,14 @@ function requiredFreezeFiles(plan, profileName) {
   return [
     ...new Set([
       __filename,
+      ...(profile.lunaV7
+        ? [
+            path.join(__dirname, "qni_native_luna_remaining_v7_profile.js"),
+            path.join(__dirname, "prepare_qni_native_luna_remaining_v7.js"),
+            path.join(__dirname, "qni_luna_v6_prefix.js"),
+            path.join(__dirname, "qni_external_lifetime_owner.js"),
+          ]
+        : []),
       ...(profile.lunaV6
         ? [
             path.join(__dirname, "qni_native_luna_remaining_v6_profile.js"),
@@ -491,6 +502,14 @@ function checkFullAuthority(
           row.id,
         ],
         "v5 finish argv mismatch"
+      );
+  }
+  if (profile.lunaV7) {
+    for (const row of commands.commands)
+      assert.deepEqual(
+        row.run,
+        [process.execPath, profile.owner, row.id, sourceSha()],
+        "v7 owner argv mismatch"
       );
   }
   assert.equal(

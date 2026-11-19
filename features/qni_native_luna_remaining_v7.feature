@@ -1,0 +1,17 @@
+Feature: Luna残余290枠の外部寿命証明
+  Scenario: 実測した期限到達と名前空間終了
+    Given 外部所有者が子の名前空間の初期プロセスを捕捉した
+    When 期限以上の実測時間後にSIGKILLで終了し結果がない
+    Then 終了済み名前空間と終了後のclaimに結び付く証拠だけを排他的に保存する
+  Scenario: 証明できない終了
+    Given 早期SIGKILLまたは通常終了または初期プロセスが残存する
+    When 外部所有者が終了を観測する
+    Then 外部寿命証拠を保存しない
+  Scenario: 既存の分類経路
+    Given 合成枠に外部寿命証拠がある
+    When 実際のfinishが清掃を確認する
+    Then wall_timeoutとして未開始枠への継続を許す
+  Scenario: 先行版の保持
+    Given v6の446がtransport_errorで停止した
+    When v7の447から736を準備する
+    Then 全先行版の封印と停止を変更せず新たな本番承認を要求する
