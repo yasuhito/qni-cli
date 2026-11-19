@@ -43,6 +43,8 @@ const optionalProfile = Object.freeze({
 });
 function resolveProfile(profileName) {
   if (profileName === undefined) return optionalProfile;
+  if (profileName === "native-verification-luna-remaining-v6")
+    return Object.freeze(require("./qni_native_luna_remaining_v6_profile"));
   if (profileName === "native-verification-luna-remaining-v5")
     return Object.freeze(require("./qni_native_luna_remaining_v5_profile"));
   if (profileName === "native-verification-luna-remaining-v4")
@@ -69,6 +71,7 @@ function resolveProfile(profileName) {
   return Object.freeze(require("./qni_required_profile"));
 }
 function continuationPreparation(profile) {
+  if (profile.lunaV6) return require("./prepare_qni_native_luna_remaining_v6");
   if (profile.lunaV5) return require("./prepare_qni_native_luna_remaining_v5");
   if (profile.lunaV4) return require("./prepare_qni_native_luna_remaining_v4");
   if (profile.lunaV3) return require("./prepare_qni_native_luna_remaining_v3");
@@ -109,6 +112,7 @@ function assertContinuationFixturePaths(output, workspace) {
     "native-verification-luna-remaining-v3",
     "native-verification-luna-remaining-v4",
     "native-verification-luna-remaining-v5",
+    "native-verification-luna-remaining-v6",
   ]) {
     const p = resolveProfile(name),
       root = path.dirname(p.output);
@@ -252,6 +256,13 @@ function requiredFreezeFiles(plan, profileName) {
   return [
     ...new Set([
       __filename,
+      ...(profile.lunaV6
+        ? [
+            path.join(__dirname, "qni_native_luna_remaining_v6_profile.js"),
+            path.join(__dirname, "prepare_qni_native_luna_remaining_v6.js"),
+            path.join(__dirname, "qni_luna_v5_prefix.js"),
+          ]
+        : []),
       ...(profile.lunaV5
         ? [
             path.join(__dirname, "qni_native_luna_remaining_v5_profile.js"),

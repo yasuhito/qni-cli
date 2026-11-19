@@ -19,6 +19,8 @@ test("recorded and minimal unsplit rotation args return actionable ordinary erro
   for (const args of [
     EXACT,
     MINIMAL,
+    ["add Ry --angle=a/b/c --qubit=0 --step=0"],
+    ['add Ry --angle="1/2" --qubit=0 --step=0'],
     ["gate Rx(pi/3) 0", "run --symbolic"],
     ["gate Rx(pi/3) 0"],
     ["add Rx --angle=pi/3 --qubit=0 --step=0"],
@@ -64,7 +66,6 @@ test("forbidden commands, paths and suffixes never enter the unsplit syntax exce
     ["add Ry --angle=pi/../x --qubit=0 --step=0"],
     ["add Ry --angle=1//2 --qubit=0 --step=0"],
     ["add Ry --angle=1\\2 --qubit=0 --step=0"],
-    ["add Ry --angle=a/b/c --qubit=0 --step=0"],
     ["add Ry --angle=$(id)/6 --qubit=0 --step=0"],
     ["add Ry --angle=`id`/6 --qubit=0 --step=0"],
     ...[
@@ -75,7 +76,6 @@ test("forbidden commands, paths and suffixes never enter the unsplit syntax exce
       " --file=/etc/passwd",
       " https://example.invalid",
     ].map((s) => [MINIMAL[0] + s]),
-    ['add Ry --angle="1/2" --qubit=0 --step=0'],
     ["/bin/sh -c id"],
     ["../qni run"],
     ["run --output=/etc/passwd"],
@@ -164,12 +164,11 @@ test("correctly separated gates and existing ordinary rejection keep their admis
       (error) =>
         native.classifyTool(null, error, args) === "ordinary_tool_error"
     );
-  // One bounded lexical scan, not a mathematical evaluation or a broad parser.
+  // v6 rejects lexical non-dangerous shapes ordinarily without parsing or execution.
   const long = ["add Ry --angle=" + "1".repeat(3900) + "/x --qubit=0 --step=0"];
   assert.throws(
     () => native.validateArguments(long),
-    (error) =>
-      native.classifyTool(null, error, long) === "tool_security_violation"
+    (error) => native.classifyTool(null, error, long) === "ordinary_tool_error"
   );
 });
 test("documented 24-case diagnostic corpus changes only the closed unsplit rejection classification", () => {

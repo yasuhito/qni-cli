@@ -121,30 +121,19 @@ function pureAngleToken(item) {
   );
 }
 function benignUnsplitCommand(item) {
-  // Preserve the old ordinary rejection, including bounded numeric qubit lists.
-  if (benignUnsplitRotation([item])) return true;
   if (!/\s/.test(item) || !/^[A-Za-z][A-Za-z-]*$/.test(item.split(/\s+/)[0]))
     return false;
-  // Rejection only: never turn captures into argv or evaluate an expression.
+  // Rejection only: never split into argv, evaluate or execute this item.
   if (
-    /[^A-Za-z0-9π .+*\/()=\-]/.test(item) ||
-    item.includes("..") ||
-    item.includes("//") ||
-    item.includes("./") ||
+    /\.\.|\/\/|\.\/|[\\~;|&><`]|\$\(|[a-z][a-z0-9+.-]*:\/\/|[\x00-\x1f\x7f-\x9f]/i.test(
+      item
+    ) ||
     item.endsWith("/.")
   )
     return false;
-  return item.split(/\s+/).every((token) => {
-    if (!token.includes("/")) return true;
-    let angle = token.replace(/^--[A-Za-z][A-Za-z-]*=/, "");
-    const wrapped = /^[A-Za-z][A-Za-z-]*\((.*)\)$/.exec(angle);
-    if (wrapped) angle = wrapped[1];
-    return (
-      !angle.startsWith("/") &&
-      !angle.endsWith("/.") &&
-      /^(?:[0-9π.+*\/()-]|pi|sqrt|asin|acos|atan)+$/.test(angle)
-    );
-  });
+  return !item
+    .split(/[\s,;()="']+/)
+    .some((token) => /^[\/~]/.test(token) || token.endsWith("/."));
 }
 function validateArguments(args) {
   if (
