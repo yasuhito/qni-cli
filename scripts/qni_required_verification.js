@@ -183,6 +183,7 @@ function reconstructFinal({ finalText, availableGates, compiled, artifacts }) {
   } catch {
     return null;
   }
+  if (submission.trim() === "") return null;
   const lines = submission.trim().split("\n");
   if (lines.length > 2049) return null;
   const dir = path.join(artifacts, "required-final-candidate");

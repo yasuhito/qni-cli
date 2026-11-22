@@ -1,0 +1,17 @@
+Feature: Luna残余230枠の空最終候補修正
+  Scenario: 空の変換結果
+    Given 最終回答の変換結果が空白だけである
+    When 最終候補を再構成する
+    Then ディレクトリを作らず利用不能を返す
+  Scenario: 新版の境界
+    Given v7の506はtool_internal_errorで停止した
+    When v8の507から736を準備する
+    Then 115完全ペアとして元のIDと順序を保持する
+  Scenario: 先行証拠の保全
+    Given 全先行版の封印と停止記録がある
+    When v8の各枠を検証する
+    Then 封印の変化または停止解除または重複実行を拒否する
+  Scenario: 新たな承認
+    Given v8は計画ハッシュ未固定のオフライン準備である
+    When 本番実行を要求する
+    Then 凍結と新版専用の承認がなければ拒否する

@@ -43,6 +43,8 @@ const optionalProfile = Object.freeze({
 });
 function resolveProfile(profileName) {
   if (profileName === undefined) return optionalProfile;
+  if (profileName === "native-verification-luna-remaining-v8")
+    return Object.freeze(require("./qni_native_luna_remaining_v8_profile"));
   if (profileName === "native-verification-luna-remaining-v7")
     return Object.freeze(require("./qni_native_luna_remaining_v7_profile"));
   if (profileName === "native-verification-luna-remaining-v6")
@@ -73,6 +75,7 @@ function resolveProfile(profileName) {
   return Object.freeze(require("./qni_required_profile"));
 }
 function continuationPreparation(profile) {
+  if (profile.lunaV8) return require("./prepare_qni_native_luna_remaining_v8");
   if (profile.lunaV7) return require("./prepare_qni_native_luna_remaining_v7");
   if (profile.lunaV6) return require("./prepare_qni_native_luna_remaining_v6");
   if (profile.lunaV5) return require("./prepare_qni_native_luna_remaining_v5");
@@ -116,6 +119,8 @@ function assertContinuationFixturePaths(output, workspace) {
     "native-verification-luna-remaining-v4",
     "native-verification-luna-remaining-v5",
     "native-verification-luna-remaining-v6",
+    "native-verification-luna-remaining-v7",
+    "native-verification-luna-remaining-v8",
   ]) {
     const p = resolveProfile(name),
       root = path.dirname(p.output);
@@ -259,6 +264,14 @@ function requiredFreezeFiles(plan, profileName) {
   return [
     ...new Set([
       __filename,
+      ...(profile.lunaV8
+        ? [
+            "qni_native_luna_remaining_v8_profile.js",
+            "prepare_qni_native_luna_remaining_v8.js",
+            "qni_luna_v7_prefix.js",
+            "qni_external_lifetime_owner_v8.js",
+          ].map((f) => path.join(__dirname, f))
+        : []),
       ...(profile.lunaV7
         ? [
             path.join(__dirname, "qni_native_luna_remaining_v7_profile.js"),
@@ -504,7 +517,7 @@ function checkFullAuthority(
         "v5 finish argv mismatch"
       );
   }
-  if (profile.lunaV7) {
+  if (profile.lunaV8 || profile.lunaV7) {
     for (const row of commands.commands)
       assert.deepEqual(
         row.run,

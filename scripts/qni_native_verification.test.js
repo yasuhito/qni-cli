@@ -554,3 +554,91 @@ test("native summaries retain every failure, two labeled attempted rates, and no
     summarizeNative([{ kind: "correct", answerKind: "unknown" }], 1)
   );
 });
+
+runtimeTest(
+  "genuine native output followed by empty final is unavailable",
+  async () => {
+    const x = await execution(["run"]);
+    const artifacts = fs.mkdtempSync(path.join(EVIDENCE, "empty-artifacts-"));
+    const result = verifyRequired({
+      events: x.events,
+      finalText: '{"operations":[]}',
+      availableGates: ["H", "X", "Ry", "S"],
+      compiled: runtime.compiled,
+      artifacts,
+    });
+    a.equal(result.status, "final-candidate-unavailable");
+    a.equal(result.compliant, false);
+    a.equal(
+      fs.existsSync(path.join(artifacts, "required-final-candidate")),
+      false
+    );
+  }
+);
+
+runtimeTest(
+  "finishCell empty native final preserves grade and continues without failure",
+  async () => {
+    const caller = require("./qni_paired_cell");
+    const profile = require("./qni_native_luna_remaining_v7_profile");
+    const x = await execution(["run"]);
+    const root = fs.mkdtempSync(path.join(EVIDENCE, "finish-empty-"));
+    const output = root + "/cells",
+      workspace = root + "/work",
+      id = "508";
+    const artifacts = output + "/" + id;
+    fs.mkdirSync(artifacts, { recursive: true });
+    fs.mkdirSync(workspace);
+    const s = fs.statSync(workspace);
+    fs.writeFileSync(
+      artifacts + "/claim.json",
+      JSON.stringify({
+        id,
+        validationOnly: true,
+        workspace,
+        conditionName: profile.name,
+        planSha256: profile.planSha,
+        sourceSha256: caller.sourceSha(),
+        ownedIdentity: { dev: s.dev, ino: s.ino },
+        cell: { taskId: "synthetic", arm: "qni-assisted" },
+      })
+    );
+    fs.writeFileSync(
+      artifacts + "/result.json",
+      JSON.stringify({
+        id,
+        failure: null,
+        finalText: '{"operations":[]}',
+      })
+    );
+    fs.writeFileSync(
+      artifacts + "/events.jsonl",
+      x.events.map((e) => JSON.stringify(e)).join("\n") + "\n"
+    );
+    const result = await caller.finishCell(id, {
+      profileName: profile.name,
+      validationOnly: true,
+      output,
+      workspace,
+      fixturePlan: {
+        fixtureOnly: true,
+        tasks: [{ taskId: "synthetic", availableGates: ["H", "X", "Ry", "S"] }],
+      },
+      consumersEnded: () => ({ status: 1, stdout: "", stderr: "" }),
+      grade: async () => ({
+        code: 1,
+        stdout: JSON.stringify({
+          taskId: "synthetic",
+          status: "failed",
+          exitCode: 1,
+        }),
+      }),
+    });
+    a.equal(result.answerKind, "incorrect");
+    a.equal(result.verification.status, "final-candidate-unavailable");
+    a.equal(result.kind, "protocol_noncompliance");
+    a.equal(result.failure, null);
+    a.equal(result.continuation, "continue-unstarted");
+    a.equal(fs.existsSync(output + "/pause.json"), false);
+  }
+);

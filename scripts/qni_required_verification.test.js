@@ -217,3 +217,111 @@ test("independent gate placement and bounded equivalent angles match structurall
     )
   );
 });
+
+test("empty final is unavailable without creating a candidate directory", (t) => {
+  const options = { ...fixture(t), finalText: '{"operations":[]}' };
+  a.equal(
+    require("./qni_required_verification").reconstructFinal(options),
+    null
+  );
+  const result = verifyRequired({ ...options, events: events() });
+  a.equal(result.status, "final-candidate-unavailable");
+  a.equal(result.compliant, false);
+  a.equal(
+    fs.existsSync(path.join(options.artifacts, "required-final-candidate")),
+    false
+  );
+});
+
+test("blank conversion is unavailable but malformed nonempty conversion still throws", (t) => {
+  const options = fixture(t);
+  const converter = require(
+    path.join(compiled, "evaluation_runner/neutral_circuit_json_submission.js")
+  );
+  const original = converter.convertNeutralCircuitJsonToQniSubmission;
+  t.after(() => {
+    converter.convertNeutralCircuitJsonToQniSubmission = original;
+  });
+  converter.convertNeutralCircuitJsonToQniSubmission = () => " \n\t ";
+  a.equal(
+    require("./qni_required_verification").reconstructFinal(options),
+    null
+  );
+  a.equal(
+    fs.existsSync(path.join(options.artifacts, "required-final-candidate")),
+    false
+  );
+  converter.convertNeutralCircuitJsonToQniSubmission = () => "not-qni add H";
+  a.throws(
+    () => require("./qni_required_verification").reconstructFinal(options),
+    { code: "ERR_ASSERTION" }
+  );
+});
+
+test("nonempty finals retain full pre-change verification results", (t) => {
+  const Module = require("node:module");
+  const source = require("node:child_process").execFileSync(
+    "git",
+    ["show", "1df3e269:scripts/qni_required_verification.js"],
+    { encoding: "utf8" }
+  );
+  const temp = fixture(t).artifacts;
+  const file = path.join(temp, "previous.cjs");
+  fs.writeFileSync(file, source);
+  const previous = new Module(file, module);
+  previous.filename = file;
+  previous.require = require;
+  previous._compile(fs.readFileSync(file, "utf8"), file);
+  const finals = [
+    finalText,
+    '{"operations":[{"gate":"X","targets":[0]}]}',
+    '{"operations":[{"gate":"Ry","targets":[0],"angle":0.5}]}',
+    "not json",
+    "{}",
+    " ".repeat(65537),
+    '{"operations":[{"gate":"X","targets":[0],"controls":[8]}]}',
+  ];
+  for (const text of finals) {
+    const oldOptions = { ...fixture(t), finalText: text, events: events() };
+    const newOptions = { ...fixture(t), finalText: text, events: events() };
+    a.deepEqual(
+      verifyRequired(newOptions),
+      previous.exports.verifyRequired(oldOptions)
+    );
+  }
+});
+
+test("differential empty finals alone change from assertion to unavailable", (t) => {
+  const Module = require("node:module");
+  const source = require("node:child_process").execFileSync(
+    "git",
+    ["show", "1df3e269:scripts/qni_required_verification.js"],
+    { encoding: "utf8" }
+  );
+  const file = path.join(fixture(t).artifacts, "previous-empty.cjs");
+  fs.writeFileSync(file, source);
+  const previous = new Module(file, module);
+  previous.filename = file;
+  previous.require = require;
+  previous._compile(source, file);
+  const converter = require(
+    path.join(compiled, "evaluation_runner/neutral_circuit_json_submission.js")
+  );
+  const original = converter.convertNeutralCircuitJsonToQniSubmission;
+  t.after(() => {
+    converter.convertNeutralCircuitJsonToQniSubmission = original;
+  });
+  for (const blank of [false, true]) {
+    if (blank)
+      converter.convertNeutralCircuitJsonToQniSubmission = () => " \n\t ";
+    const options = {
+      ...fixture(t),
+      events: events(),
+      finalText: '{"operations":[]}',
+    };
+    a.throws(() => previous.exports.verifyRequired(options), {
+      code: "ERR_ASSERTION",
+    });
+    a.equal(verifyRequired(options).status, "final-candidate-unavailable");
+  }
+});
