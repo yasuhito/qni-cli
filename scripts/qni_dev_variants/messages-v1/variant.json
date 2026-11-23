@@ -1,0 +1,4 @@
+{
+  "name": "messages-v1",
+  "description": "Specific rejection messages with verified examples and help aliases; behaviour lives in scripts/qni_dev_tool.js."
+}

@@ -329,4 +329,27 @@ function makeValidator(variant = "baseline") {
     }
   };
 }
-module.exports = { makeValidator, variants };
+// Decides, without executing anything, how a variant treats one argument array.
+// Returns the arguments to hand to the formal tool and, for a rejected input, the
+// variant message that replaces the formal one. Safety rejections propagate.
+function resolveArguments(variant, args) {
+  if (!Object.hasOwn(variants, variant)) throw new Error("Unknown variant");
+  try {
+    makeValidator("baseline")(args);
+    return { args, message: null };
+  } catch (error) {
+    if (!(error instanceof NativeArgumentError)) throw error;
+    if (variant === "baseline") return { args, message: null };
+    if (
+      Array.isArray(args) &&
+      args[0] === "help" &&
+      (args.length === 1 || (args.length === 2 && COMMANDS.includes(args[1])))
+    )
+      return {
+        args: args.length === 1 ? ["--help"] : [args[1], "--help"],
+        message: null,
+      };
+    return { args, message: variants[variant][error.message] ?? null };
+  }
+}
+module.exports = { makeValidator, variants, resolveArguments };
