@@ -9,7 +9,7 @@
 
 ## 実行手順
 
-Sandbox SDK 4.1.0 を専用のディレクトリにインストールし、`QNI_TRIAL_SANDBOX_SDK` にその `node_modules/@vercel/sandbox` の絶対パスを指定する。Node 26.12.1 と Vercel の OIDC 認証ファイルを使う。新しいイメージを作るときは、正式評価 v8 の固定値と一致する `dist` と Python 3.14 の仮想環境を `QNI_TRIAL_DIST` と `QNI_TRIAL_SYMBOLIC` に指定する。
+Sandbox SDK 4.1.0 を専用のディレクトリにインストールし、`QNI_TRIAL_SANDBOX_SDK` にその `node_modules/@vercel/sandbox` の絶対パスを指定する。Node 26.12.1 と Vercel の認証ファイルを使う。アクセストークンの場合は `VERCEL_TOKEN`、`VERCEL_TEAM_ID`、`VERCEL_PROJECT_ID` をそろえる。OIDC の場合は `VERCEL_OIDC_TOKEN` を設定する。新しいイメージを作るときは、正式評価 v8 の固定値と一致する `dist` と Python 3.14 の仮想環境を `QNI_TRIAL_DIST` と `QNI_TRIAL_SYMBOLIC` に指定する。
 
 ```bash
 sdk_dir=$(mktemp -d)
@@ -20,7 +20,7 @@ auth_file="$HOME/.config/qni-sandbox/vercel.env"
 "$node_bin" --env-file="$auth_file" scripts/qni_dev_sandbox_image.js --build
 ```
 
-スナップショット作成時は Pi 認証を読み込まない。各評価では復元した環境を照合してから、一時的にゲストに Pi 認証を置く。評価用の Sandbox は永続化せず、回収後に認証ファイルを削除してセッションを停止する。ホスト側の OIDC トークンは新規起動前に期限を確認する。期限切れまたは評価の時間上限と後始末に必要な残り時間がない場合は認証ファイルを更新する。
+スナップショット作成時は Pi 認証を読み込まない。各評価では復元した環境を照合してから、一時的にゲストに Pi 認証を置く。評価用の Sandbox は永続化せず、回収後に認証ファイルを削除してセッションを停止する。OIDC を使う場合は、ホスト側で新規起動前に期限を確認する。期限切れまたは評価の時間上限と後始末に必要な残り時間がない場合は認証ファイルを更新する。
 
 次は開発用252件の実行コマンド。新しい反復番号を使う。同じ反復を再開するときは同じ番号で起動する。
 

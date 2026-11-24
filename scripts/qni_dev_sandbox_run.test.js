@@ -64,15 +64,40 @@ test("only one process can hold the runner lock", (t) => {
   fs.closeSync(holdLock(root));
 });
 
-test("expired OIDC credentials stop before using the SDK", (t) => {
-  const initial = process.env.VERCEL_OIDC_TOKEN;
-  t.after(() => {
-    if (initial === undefined) delete process.env.VERCEL_OIDC_TOKEN;
-    else process.env.VERCEL_OIDC_TOKEN = initial;
-  });
+test("expired OIDC credentials stop before using the SDK", () => {
   const payload = Buffer.from(
     JSON.stringify({ exp: 1, owner_id: "team", project_id: "project" })
   ).toString("base64url");
-  process.env.VERCEL_OIDC_TOKEN = "header." + payload + ".signature";
-  assert.throws(() => getVercelSdk(0), /期限切れ/);
+  assert.throws(
+    () =>
+      getVercelSdk(0, {
+        VERCEL_OIDC_TOKEN: "header." + payload + ".signature",
+      }),
+    /期限切れ/
+  );
+});
+
+test("an access token bypasses the OIDC expiry check", (t) => {
+  const sdkPath = path.join(scratch(t), "sdk.cjs");
+  fs.writeFileSync(sdkPath, "module.exports = { Sandbox: {} };");
+  const result = getVercelSdk(Number.MAX_SAFE_INTEGER, {
+    QNI_TRIAL_SANDBOX_SDK: sdkPath,
+    VERCEL_TOKEN: "test-access-token",
+    VERCEL_TEAM_ID: "test-team",
+    VERCEL_PROJECT_ID: "test-project",
+    VERCEL_OIDC_TOKEN: "unused",
+  });
+  assert.deepEqual(result.credentials, {
+    token: "test-access-token",
+    teamId: "test-team",
+    projectId: "test-project",
+  });
+  assert.deepEqual(result.sdk, { Sandbox: {} });
+});
+
+test("partial access-token configuration is rejected before using the SDK", () => {
+  assert.throws(
+    () => getVercelSdk(0, { VERCEL_TOKEN: "test-access-token" }),
+    /すべて指定/
+  );
 });

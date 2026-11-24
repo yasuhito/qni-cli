@@ -38,11 +38,25 @@ function checkEvidenceRoot() {
   );
 }
 
-function getVercelSdk(minimumMs) {
-  const token = process.env.VERCEL_OIDC_TOKEN;
+function getVercelSdk(minimumMs, env = process.env) {
+  const sdkPath = env.QNI_TRIAL_SANDBOX_SDK ?? "@vercel/sandbox";
+  const accessToken = env.VERCEL_TOKEN;
+  const teamId = env.VERCEL_TEAM_ID;
+  const projectId = env.VERCEL_PROJECT_ID;
+  if (accessToken || teamId || projectId) {
+    assert(
+      accessToken && teamId && projectId,
+      "VERCEL_TOKEN・VERCEL_TEAM_ID・VERCEL_PROJECT_ID をすべて指定してください"
+    );
+    return {
+      sdk: require(sdkPath),
+      credentials: { token: accessToken, teamId, projectId },
+    };
+  }
+  const token = env.VERCEL_OIDC_TOKEN;
   assert(
     token,
-    "VERCEL_OIDC_TOKEN がありません。Vercel の認証ファイルを読み込んでください"
+    "Vercel の認証がありません。アクセストークンの3項目か VERCEL_OIDC_TOKEN を指定してください"
   );
   let claims;
   try {
@@ -66,9 +80,8 @@ function getVercelSdk(minimumMs) {
     claims.exp * 1000 - Date.now() >= minimumMs,
     "Vercel の OIDC トークンの残り時間が不足しています。認証ファイルを更新してください"
   );
-  const sdk = require(process.env.QNI_TRIAL_SANDBOX_SDK ?? "@vercel/sandbox");
   return {
-    sdk,
+    sdk: require(sdkPath),
     credentials: {
       token,
       teamId: claims.owner_id,
