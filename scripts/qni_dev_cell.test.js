@@ -309,3 +309,24 @@ test("messages-v1 shows its message where the baseline shows the formal one", as
   assert.notEqual(variant.stderr, baseline.stderr);
   assert.match(variant.stderr, /\["add","H","--qubit=0","--step=0"\]/);
 });
+
+test(
+  "the optional tool can remain unused without disqualifying a correct answer",
+  { skip },
+  async (t) => {
+    const result = await cellDriver.runDevCell({
+      ...base(tmp(t), { variant: "optional-tool-v1" }),
+      fake: fake({
+        verifyRequired: async () => ({ status: "unused", compliant: false }),
+      }),
+    });
+    assert.equal(result.counts.toolAttempts, 0);
+    assert.equal(result.kind, "correct");
+    assert.equal(result.answerKind, "correct");
+    assert.deepEqual(result.verification, {
+      status: "unused",
+      compliant: false,
+      required: false,
+    });
+  }
+);

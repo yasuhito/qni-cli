@@ -306,6 +306,7 @@ const variants = Object.freeze({
   "messages-v1": messages,
   "expect-check-v1": Object.freeze({}),
   "solve-first-v1": Object.freeze({}),
+  "optional-tool-v1": Object.freeze({}),
 });
 function makeValidator(variant = "baseline") {
   if (!Object.hasOwn(variants, variant)) throw new Error("Unknown variant");

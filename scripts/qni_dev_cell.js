@@ -124,6 +124,7 @@ async function runDevCell(options) {
   fs.mkdirSync(workspace, { mode: 0o700 });
   assert.equal(fs.readdirSync(workspace).length, 0);
   const useVariant = arm === "qni-assisted" ? variant : "baseline";
+  const optionalVerification = useVariant === "optional-tool-v1";
   const systemFile =
       (arm === "qni-assisted" && variantFile(variant, "system-qni.txt")) ||
       planDir + "/" + task.systemFile,
@@ -131,12 +132,24 @@ async function runDevCell(options) {
       (arm === "qni-assisted" && variantFile(variant, "qni-tool.json")) ||
       planDir + "/qni-tool.json";
   const system = fs.readFileSync(systemFile, "utf8"),
-    user = fs.readFileSync(planDir + "/" + task.armUserFiles[arm], "utf8");
+    originalUser = fs.readFileSync(
+      planDir + "/" + task.armUserFiles[arm],
+      "utf8"
+    );
   assert.equal(
-    sha(user),
+    sha(originalUser),
     task.userSha256ByArm[arm],
     "user prompt drift against the formal plan"
   );
+  let user = originalUser;
+  if (optionalVerification) {
+    const requiredInstructions = /^追加の必須確認手順: [^\r\n]+/gm;
+    assert.equal([...user.matchAll(requiredInstructions)].length, 1);
+    const optionalInstructions = fs
+      .readFileSync(variantFile(useVariant, "user-verification.txt"), "utf8")
+      .trimEnd();
+    user = user.replace(requiredInstructions, () => optionalInstructions);
+  }
   if (systemFile === planDir + "/" + task.systemFile)
     assert.equal(sha(system), plan.systemSha256 ?? sha(system));
   const cell = {
@@ -145,7 +158,7 @@ async function runDevCell(options) {
     effort,
     effectiveEffort: effort === "off" ? "none" : effort,
     taskId,
-    userSha256: task.userSha256ByArm[arm],
+    userSha256: sha(user),
     systemSha256: sha(system),
     workspace,
   };
@@ -284,6 +297,7 @@ async function runDevCell(options) {
           pairedExtension(pi, {
             config: {
               arm,
+              // Capture observations for both required and optional verification.
               requiredVerification: true,
               nativeAssistance: true,
               deadlineMs: started + wallMs,
@@ -515,11 +529,12 @@ async function runDevCell(options) {
           compiled: ROOT + "/dist",
           artifacts,
         });
-        result.verification.required = true;
-        if (!result.verification.compliant)
+        result.verification.required = !optionalVerification;
+        if (!optionalVerification && !result.verification.compliant)
           result.kind = "protocol_noncompliance";
       } catch {
-        result.failure = "tool_internal_error";
+        if (optionalVerification) result.verification.status = "unavailable";
+        else result.failure = "tool_internal_error";
       }
     }
   }
