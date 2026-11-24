@@ -1,0 +1,4 @@
+{
+  "name": "solve-first-v1",
+  "description": "Ask the model to decide its circuit before using the unchanged verification tool."
+}

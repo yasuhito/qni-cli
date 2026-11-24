@@ -6,8 +6,7 @@ const { validateArguments } = require("./qni_native_tool");
 const { realArgs, classify } = require("./qni_dev_replay");
 const fixtures = require("./qni_dev_fixtures.json");
 const baseline = makeValidator("baseline"),
-  variant = makeValidator("messages-v1"),
-  expectCheck = makeValidator("expect-check-v1");
+  variant = makeValidator("messages-v1");
 function compare(args) {
   const a = classify(validateArguments, args),
     b = classify(baseline, args),
@@ -41,23 +40,25 @@ test("split is frozen, complete, disjoint and deterministic", () => {
 });
 test(`synthetic parity and safety: ${fixtures.length} inputs`, () =>
   fixtures.forEach(compare));
-test("expect-check-v1 preserves baseline validation and argument resolution", () => {
-  for (const args of [...fixtures, ["help"], ["help", "run"]]) {
-    const base = classify(baseline, args);
-    assert.deepEqual(classify(expectCheck, args), base);
-    if (base.kind === "PilotSafetyError") {
-      assert.throws(() => resolveArguments("expect-check-v1", args), {
-        name: base.kind,
-        message: base.message,
-      });
-    } else {
-      assert.deepEqual(
-        resolveArguments("expect-check-v1", args),
-        resolveArguments("baseline", args)
-      );
+for (const name of ["expect-check-v1", "solve-first-v1"])
+  test(`${name} preserves baseline validation and argument resolution`, () => {
+    const candidate = makeValidator(name);
+    for (const args of [...fixtures, ["help"], ["help", "run"]]) {
+      const base = classify(baseline, args);
+      assert.deepEqual(classify(candidate, args), base);
+      if (base.kind === "PilotSafetyError") {
+        assert.throws(() => resolveArguments(name, args), {
+          name: base.kind,
+          message: base.message,
+        });
+      } else {
+        assert.deepEqual(
+          resolveArguments(name, args),
+          resolveArguments("baseline", args)
+        );
+      }
     }
-  }
-});
+  });
 test("every improved message example is baseline-admitted", () => {
   for (const message of Object.values(variants["messages-v1"])) {
     assert.ok(message.length < 400);
