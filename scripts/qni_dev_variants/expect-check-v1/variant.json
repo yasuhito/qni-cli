@@ -1,0 +1,4 @@
+{
+  "name": "expect-check-v1",
+  "description": "Add instructions to compare the candidate's run output with a prediction before submitting."
+}

@@ -304,6 +304,7 @@ const messages = Object.freeze({
 const variants = Object.freeze({
   baseline: Object.freeze({}),
   "messages-v1": messages,
+  "expect-check-v1": Object.freeze({}),
 });
 function makeValidator(variant = "baseline") {
   if (!Object.hasOwn(variants, variant)) throw new Error("Unknown variant");
@@ -312,7 +313,7 @@ function makeValidator(variant = "baseline") {
       // Validate first so aliases can never bypass a safety rejection.
       return validateArguments(args);
     } catch (error) {
-      if (!(error instanceof NativeArgumentError) || variant === "baseline")
+      if (!(error instanceof NativeArgumentError) || variant !== "messages-v1")
         throw error;
       if (
         Array.isArray(args) &&
@@ -339,7 +340,7 @@ function resolveArguments(variant, args) {
     return { args, message: null };
   } catch (error) {
     if (!(error instanceof NativeArgumentError)) throw error;
-    if (variant === "baseline") return { args, message: null };
+    if (variant !== "messages-v1") return { args, message: null };
     if (
       Array.isArray(args) &&
       args[0] === "help" &&
