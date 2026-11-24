@@ -1,0 +1,4 @@
+{
+  "name": "bash-cli-v1",
+  "description": "Accept a single qni CLI command through a bash-shaped tool; use the existing native executor."
+}

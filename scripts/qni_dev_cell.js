@@ -18,7 +18,8 @@ const paired = require("./qni_paired_cell"),
   { writeNewJson } = require("./qni_durable_json"),
   { treeHash } = require("./qni_assistance_pilot"),
   { assertDevDestination, verifyPins } = require("./qni_dev_preflight"),
-  devTool = require("./qni_dev_tool");
+  devTool = require("./qni_dev_tool"),
+  bashTool = require("./qni_dev_bash_tool");
 const ROOT = path.resolve(__dirname, ".."),
   HOME = "/home/yasuhito",
   DEV_ROOT = HOME + "/.local/share/qni-evidence/dev-loop-20261123",
@@ -51,6 +52,8 @@ function variantSha256(name, options = {}) {
   }
   h.update(shaFile(path.join(__dirname, "qni_dev_tool.js")));
   h.update(shaFile(__filename));
+  if (name === "bash-cli-v1")
+    h.update(shaFile(path.join(__dirname, "qni_dev_bash_tool.js")));
   h.update(options.distSha256 ?? treeHash(ROOT + "/dist"));
   return h.digest("hex");
 }
@@ -125,6 +128,7 @@ async function runDevCell(options) {
   assert.equal(fs.readdirSync(workspace).length, 0);
   const useVariant = arm === "qni-assisted" ? variant : "baseline";
   const optionalVerification = useVariant === "optional-tool-v1";
+  const bashInterface = useVariant === "bash-cli-v1";
   const systemFile =
       (arm === "qni-assisted" && variantFile(variant, "system-qni.txt")) ||
       planDir + "/" + task.systemFile,
@@ -154,6 +158,7 @@ async function runDevCell(options) {
     assert.equal(sha(system), plan.systemSha256 ?? sha(system));
   const cell = {
     ...template,
+    ...(bashInterface ? { declaredTools: ["bash"] } : {}),
     id: `${arm}-${effort}-${slug(taskId)}`,
     effort,
     effectiveEffort: effort === "off" ? "none" : effort,
@@ -198,6 +203,7 @@ async function runDevCell(options) {
     stop,
     nativeAssistance: true,
   });
+  if (bashInterface) bashTool.adaptController(controller);
   const runtime = {
     compiled: ROOT + "/dist",
     modules: ROOT + "/node_modules",
@@ -286,6 +292,22 @@ async function runDevCell(options) {
     const settingsManager = sdk.SettingsManager.inMemory(PI_TASK_SETTINGS),
       agentDir = artifacts + "/sdk-state";
     const execute = fake?.execute ?? variantExecute(useVariant);
+    const extensionOptions = {
+      config: {
+        arm,
+        // Capture observations for both required and optional verification.
+        requiredVerification: true,
+        nativeAssistance: true,
+        deadlineMs: started + wallMs,
+        tool: read(toolFile),
+        runtime,
+        workspace,
+      },
+      controller,
+      save,
+      execute,
+    };
+    let bashExecution;
     const resourceLoader = new sdk.DefaultResourceLoader({
       cwd: workspace,
       agentDir,
@@ -293,22 +315,11 @@ async function runDevCell(options) {
       noExtensions: true,
       additionalExtensionPaths: [],
       extensionFactories: [
-        (pi) =>
-          pairedExtension(pi, {
-            config: {
-              arm,
-              // Capture observations for both required and optional verification.
-              requiredVerification: true,
-              nativeAssistance: true,
-              deadlineMs: started + wallMs,
-              tool: read(toolFile),
-              runtime,
-              workspace,
-            },
-            controller,
-            save,
-            execute,
-          }),
+        (pi) => {
+          if (bashInterface)
+            bashExecution = bashTool.registerBashTool(pi, extensionOptions);
+          else pairedExtension(pi, extensionOptions);
+        },
       ],
       noSkills: true,
       noPromptTemplates: true,
@@ -387,6 +398,14 @@ async function runDevCell(options) {
       requestAdmitted = admitted;
     });
     assert.deepEqual(session.getActiveToolNames(), cell.declaredTools);
+    if (bashInterface) {
+      assert.equal(typeof bashExecution, "function");
+      assert.equal(
+        session.getToolDefinition("bash")?.execute,
+        bashExecution,
+        "the native Bash tool must not be used"
+      );
+    }
     assert.equal(session.thinkingLevel, cell.effort);
     assert.equal(sha(session.systemPrompt), cell.effectivePiSystemSha256);
     writeNewJson(artifacts + "/startup.json", {

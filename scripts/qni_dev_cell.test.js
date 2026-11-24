@@ -75,6 +75,7 @@ function fakeSdk({ responses, onTool }) {
           },
         },
         getActiveToolNames: () => o.tools,
+        getToolDefinition: (name) => (name === tool.name ? tool : undefined),
         subscribe: (fn) => subscribers.push(fn),
         async bindExtensions() {},
         abort() {
@@ -328,5 +329,47 @@ test(
       compliant: false,
       required: false,
     });
+  }
+);
+
+test(
+  "bash-cli-v1 passes its expected qni argv to native execution",
+  { skip },
+  async (t) => {
+    const dir = tmp(t);
+    const result = await cellDriver.runDevCell({
+      ...base(dir, { variant: "bash-cli-v1" }),
+      fake: fake({
+        sdk: fakeSdk({
+          responses: [
+            {
+              content: [
+                {
+                  type: "toolCall",
+                  id: "bash-1",
+                  name: "bash",
+                  arguments: { command: "qni view" },
+                },
+              ],
+            },
+            { content: text('{"operations":[]}') },
+          ],
+        }),
+        execute: async (_runtime, _workspace, args) => {
+          assert.deepEqual(args, ["view"]);
+          return {
+            code: 0,
+            stdout: "ok\n",
+            stderr: "",
+            localProcessEnded: true,
+            ownedPidNamespaceEnded: true,
+          };
+        },
+      }),
+    });
+    assert.deepEqual(
+      [result.kind, result.verification?.status, result.counts.toolAttempts],
+      ["correct", "verified", 1]
+    );
   }
 );
