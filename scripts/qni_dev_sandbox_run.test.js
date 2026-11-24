@@ -1,0 +1,78 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const test = require("node:test");
+const { parse, resumeState, holdLock } = require("./qni_dev_sandbox_run");
+const { getVercelSdk } = require("./qni_dev_sandbox_image");
+
+function scratch(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "qni-sandbox-run-test-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  return root;
+}
+
+test("Sandbox runner accepts the local selectors with a Hobby concurrency limit", () => {
+  const args = [
+    "--variant",
+    "baseline",
+    "--rep",
+    "42",
+    "--split",
+    "dev",
+    "--arms",
+    "no-tools",
+    "--efforts",
+    "off",
+  ];
+  assert.equal(parse(args).parallel, 2);
+  assert.equal(parse([...args, "--parallel", "10"]).parallel, 10);
+  assert.throws(() => parse([...args, "--parallel", "11"]), /--parallel/);
+});
+
+test("a launch with unknown delivery stays excluded on restart", (t) => {
+  const root = scratch(t);
+  const attempt = path.join(root, "attempt");
+  const cell = path.join(root, "cell");
+  fs.mkdirSync(attempt);
+  assert.equal(resumeState([{ dir: attempt }], cell), "pending");
+  fs.writeFileSync(path.join(attempt, "launched.json"), "{}");
+  assert.equal(resumeState([{ dir: attempt }], cell), "delivery-unknown");
+  assert.equal(fs.existsSync(path.join(attempt, "launched.json")), true);
+});
+
+test("a recovered result is published once and skipped on restart", (t) => {
+  const root = scratch(t);
+  const attempt = path.join(root, "attempt");
+  const evidence = path.join(attempt, "evidence");
+  const cell = path.join(root, "cell");
+  fs.mkdirSync(evidence, { recursive: true });
+  fs.writeFileSync(path.join(evidence, "result.json"), "{}");
+  assert.equal(resumeState([{ dir: attempt }], cell), "completed");
+  assert.equal(resumeState([{ dir: attempt }], cell), "completed");
+  assert.equal(fs.existsSync(path.join(cell, "result.json")), true);
+});
+
+test("only one process can hold the runner lock", (t) => {
+  const root = scratch(t);
+  const fd = holdLock(root);
+  try {
+    assert.throws(() => holdLock(root), /別の Sandbox ランナー/);
+  } finally {
+    fs.closeSync(fd);
+  }
+  fs.closeSync(holdLock(root));
+});
+
+test("expired OIDC credentials stop before using the SDK", (t) => {
+  const initial = process.env.VERCEL_OIDC_TOKEN;
+  t.after(() => {
+    if (initial === undefined) delete process.env.VERCEL_OIDC_TOKEN;
+    else process.env.VERCEL_OIDC_TOKEN = initial;
+  });
+  const payload = Buffer.from(
+    JSON.stringify({ exp: 1, owner_id: "team", project_id: "project" })
+  ).toString("base64url");
+  process.env.VERCEL_OIDC_TOKEN = "header." + payload + ".signature";
+  assert.throws(() => getVercelSdk(0), /期限切れ/);
+});

@@ -190,10 +190,13 @@ function main(argv) {
     const i = argv.indexOf(name);
     return i < 0 ? null : argv[i + 1];
   };
+  const root = get("--root") ?? DEV_ROOT;
+  if (argv.includes("--root") && !get("--root"))
+    throw new Error("--root <directory> required");
   const cand = get("--cand"),
     ref = get("--ref") ?? "baseline";
   if (argv.includes("--calibrate")) {
-    const dev = loadVariant(ref),
+    const dev = loadVariant(ref, root),
       formal = formalCells();
     const tasks = new Set(dev.map((c) => c.taskId));
     for (const arm of ["qni-assisted", "no-tools"])
@@ -213,8 +216,8 @@ function main(argv) {
     return;
   }
   if (!cand) throw new Error("--cand <variant> required (or --calibrate)");
-  const refCells = loadVariant(ref),
-    candCells = loadVariant(cand);
+  const refCells = loadVariant(ref, root),
+    candCells = loadVariant(cand, root);
   const q = (cs) => cs.filter((c) => c.arm === "qni-assisted");
   const r = compare(q(refCells), q(candCells));
   print(`${cand} vs ${ref} (qni-assisted, answer-correct)`, r, verdict(r));

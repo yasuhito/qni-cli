@@ -58,7 +58,7 @@ function checkedLocal(cmd, args, options = {}) {
   return execFileSync(cmd, args, { stdio: "pipe", cwd: root, ...options });
 }
 
-function prepare(staging, rep) {
+function prepare(staging, rep, { allTasks = false } = {}) {
   const { DEV_ROOT, V8_PLAN } = require("./qni_dev_cell");
   const { verifyPins } = require("./qni_dev_preflight");
   const { treeHash } = require("./qni_assistance_pilot");
@@ -103,13 +103,15 @@ function prepare(staging, rep) {
   copyPinned(SDK.slice(0, SDK.indexOf("/node_modules/")) + "/node_modules");
   const task = plan.tasks.find((entry) => entry.taskId === opts(rep).taskId);
   assert(task, "trial task missing from plan");
-  for (const file of [
-    "plan.json",
-    "qni-tool.json",
-    task.systemFile,
-    task.armUserFiles[opts(rep).arm],
-  ])
-    copyPinned(path.join(V8_PLAN, file));
+  const planFiles = new Set(["plan.json", "qni-tool.json"]);
+  for (const entry of allTasks ? plan.tasks : [task]) {
+    planFiles.add(entry.systemFile);
+    for (const arm of allTasks
+      ? Object.keys(entry.armUserFiles)
+      : [opts(rep).arm])
+      planFiles.add(entry.armUserFiles[arm]);
+  }
+  for (const file of planFiles) copyPinned(path.join(V8_PLAN, file));
 
   return {
     node: pins.nodeBinary,
@@ -162,6 +164,46 @@ async function upload(session, bundle) {
     "qni-trial",
     ...parts,
   ]);
+}
+
+async function installRuntime(session, bundle) {
+  await requireRemote(session, "guest directories", "/usr/bin/bash", [
+    "-euc",
+    'test "$(uname -m)" = x86_64 && sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /home/yasuhito && install -d -m 700 "$1"',
+    "qni-trial",
+    guestTemp,
+  ]);
+  await requireRemote(
+    session,
+    "Arch packages",
+    "/usr/bin/bash",
+    [
+      "-euc",
+      "echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' > /etc/pacman.d/mirrorlist && pacman -Syu --noconfirm --needed bubblewrap python libatomic brotli bzip2 expat libffi gcc-libs gdbm xz mpdecimal ncurses readline sqlite openssl util-linux-libs zlib zstd",
+    ],
+    { sudo: true }
+  );
+  await upload(session, bundle);
+}
+
+function guestCommand(node, prefix, file, args) {
+  const [cmd, ...limit] = timeout;
+  return {
+    cmd,
+    args: [
+      ...limit,
+      ...prefix,
+      "/usr/bin/env",
+      "-i",
+      "PATH=" + path.dirname(node) + ":/usr/bin:/bin",
+      "HOME=" + fixedHome,
+      "LANG=C.UTF-8",
+      node,
+      file,
+      ...args,
+    ],
+    cwd: guestRepo,
+  };
 }
 
 async function recover(session, remoteCell, localCell, node, guestScript) {
@@ -392,23 +434,7 @@ async function main() {
 
     stage = "remote preparation";
     start = performance.now();
-    await requireRemote(session, "guest directories", "/usr/bin/bash", [
-      "-euc",
-      'test "$(uname -m)" = x86_64 && sudo install -d -m 700 -o "$(id -u)" -g "$(id -g)" /home/yasuhito && install -d -m 700 "$1"',
-      "qni-trial",
-      guestTemp,
-    ]);
-    await requireRemote(
-      session,
-      "Arch packages",
-      "/usr/bin/bash",
-      [
-        "-euc",
-        "echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' > /etc/pacman.d/mirrorlist && pacman -Syu --noconfirm --needed bubblewrap python libatomic brotli bzip2 expat libffi gcc-libs gdbm xz mpdecimal ncurses readline sqlite openssl util-linux-libs zlib zstd",
-      ],
-      { sudo: true }
-    );
-    await upload(session, bundle);
+    await installRuntime(session, bundle);
     const guestScript = guestRepo + "/scripts/" + path.basename(__filename);
     const guestDriver = guestRepo + "/scripts/qni_dev_cell.js";
     const env = [
@@ -560,4 +586,15 @@ if (require.main === module)
     process.exitCode = 1;
   });
 
-module.exports = { recover };
+module.exports = {
+  authRelative,
+  checkedLocal,
+  fixedHome,
+  guestCommand,
+  guestRepo,
+  installRuntime,
+  image,
+  prepare,
+  privilegedOuter: ["/usr/bin/unshare", ...pidMount, ...dropAmbient],
+  recover,
+};
