@@ -1,0 +1,4 @@
+{
+  "name": "two-stage-v1",
+  "description": "Solve without tools, then enable baseline qni in the same session to verify or revise the candidate."
+}

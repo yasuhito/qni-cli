@@ -1,5 +1,6 @@
 const test = require("node:test"),
   assert = require("node:assert/strict"),
+  crypto = require("node:crypto"),
   fs = require("node:fs"),
   os = require("node:os"),
   path = require("node:path");
@@ -22,7 +23,7 @@ const model = {
   baseUrl: url,
 };
 // Fake SDK: scripted assistant turns, optional tool calls through the real extension tool.
-function fakeSdk({ responses, onTool, onPrompt }) {
+function fakeSdk({ responses, responsesByPrompt, onTool, onPrompt }) {
   let tool, options, beforeAgentStart;
   const subscribers = [],
     agentSubscribers = [];
@@ -63,7 +64,9 @@ function fakeSdk({ responses, onTool, onPrompt }) {
       const { buildSystemPrompt } = await import(
         path.join(path.dirname(paired.SDK), "core/system-prompt.js")
       );
-      let abort = false;
+      let abort = false,
+        activeTools = o.tools,
+        promptCount = 0;
       const session = {
         model,
         thinkingLevel: o.thinkingLevel,
@@ -78,7 +81,10 @@ function fakeSdk({ responses, onTool, onPrompt }) {
             return request;
           },
         },
-        getActiveToolNames: () => o.tools,
+        getActiveToolNames: () => activeTools,
+        setActiveToolsByName(names) {
+          activeTools = names;
+        },
         getToolDefinition: (name) => (name === tool.name ? tool : undefined),
         subscribe: (fn) => subscribers.push(fn),
         async bindExtensions() {},
@@ -90,7 +96,7 @@ function fakeSdk({ responses, onTool, onPrompt }) {
           const systemPromptOptions = {
             customPrompt: options.systemPrompt,
             cwd: options.cwd,
-            selectedTools: o.tools,
+            selectedTools: activeTools,
           };
           const promptOverride = await beforeAgentStart?.({
             systemPromptOptions,
@@ -101,10 +107,11 @@ function fakeSdk({ responses, onTool, onPrompt }) {
           onPrompt?.({
             user,
             system: session.systemPrompt,
-            tools: o.tools,
+            tools: activeTools,
             definition: tool,
           });
-          for (const response of responses) {
+          const turns = responsesByPrompt?.[promptCount++] ?? responses;
+          for (const response of turns) {
             if (abort) break;
             await session.agent.prepareRequest({ model });
             const message = {
@@ -113,6 +120,7 @@ function fakeSdk({ responses, onTool, onPrompt }) {
               model: model.id,
               content: response.content,
               stopReason: response.stopReason ?? "stop",
+              usage: response.usage,
             };
             const event = { type: "message_end", message };
             for (const fn of subscribers) fn(event);
@@ -139,6 +147,8 @@ const text = (value) => [{ type: "text", text: value }];
 const call = (id, args) => [
   { type: "toolCall", id, name: "qni", arguments: { args } },
 ];
+const EMPTY_CIRCUIT = '{"operations":[]}';
+const Y_CIRCUIT = '{"operations":[{"gate":"Y","targets":[0]}]}';
 const gradeAs = (status, code) => async (task) => ({
   code,
   stdout: JSON.stringify({ taskId: task.taskId, status, exitCode: code }),
@@ -453,5 +463,216 @@ test(
       optionalTool.parameters
     );
     assert.equal(toolOnly.result.verification.required, false);
+  }
+);
+
+test(
+  "two-stage selection uses conversion and keeps the initial grade",
+  { skip },
+  async (t) => {
+    for (const [final, stopReason, selected] of [
+      [Y_CIRCUIT, "stop", 2],
+      ["invalid JSON", "stop", 1],
+      [Y_CIRCUIT, "length", 1],
+    ]) {
+      const prompts = [];
+      const result = await cellDriver.runDevCell({
+        ...base(tmp(t), { variant: "two-stage-v1" }),
+        fake: fake({
+          sdk: fakeSdk({
+            responsesByPrompt: [
+              [{ content: text(EMPTY_CIRCUIT) }],
+              [
+                { content: call("check", ["view"]), stopReason: "toolUse" },
+                { content: text(final), stopReason },
+              ],
+            ],
+            onPrompt: (prompt) => prompts.push(prompt),
+          }),
+          grade: async (task, submission) =>
+            submission.includes("--qubit")
+              ? gradeAs("passed", 0)(task)
+              : gradeAs("failed", 1)(task),
+          verifyRequired: async () => ({ status: "unused", compliant: false }),
+        }),
+      });
+      assert.deepEqual(
+        prompts.map((prompt) => prompt.tools),
+        [[], ["qni"]]
+      );
+      assert.equal(result.stages.selected, selected);
+      assert.equal(
+        result.finalText,
+        selected === 2 ? Y_CIRCUIT : EMPTY_CIRCUIT
+      );
+      assert.equal(result.stages.first.answerKind, "incorrect");
+      assert.equal(result.answerKind, selected === 2 ? "correct" : "incorrect");
+      assert.equal(result.verification.required, true);
+      assert.equal(result.stages.first.modelRequests, 1);
+      assert.equal(result.stages.second.modelRequests, 2);
+      assert.equal(result.stages.second.toolAttempts, 1);
+      assert.equal(result.modelRequests, 3);
+      assert.equal(
+        result.stages.second.failure,
+        stopReason === "length" ? "output_limit" : null
+      );
+    }
+  }
+);
+
+test(
+  "a first-stage tool call cannot execute or start stage two",
+  { skip },
+  async (t) => {
+    let executions = 0;
+    const result = await cellDriver.runDevCell({
+      ...base(tmp(t), { variant: "two-stage-v1" }),
+      fake: fake({
+        sdk: fakeSdk({
+          responsesByPrompt: [[{ content: call("early", ["view"]) }]],
+        }),
+        execute: async () => {
+          executions++;
+        },
+      }),
+    });
+    assert.equal(executions, 0);
+    assert.equal(result.stages.second, null);
+    assert.equal(result.stages.first.failure, "tool_security_violation");
+  }
+);
+
+test("both prompts share the 64-request limit", { skip }, async (t) => {
+  const result = await cellDriver.runDevCell({
+    ...base(tmp(t), { variant: "two-stage-v1" }),
+    fake: fake({
+      sdk: fakeSdk({
+        responsesByPrompt: [
+          [{ content: text(EMPTY_CIRCUIT) }],
+          Array.from({ length: 64 }, (_, index) => ({
+            content: call("budget-" + index, ["view"]),
+            stopReason: "toolUse",
+          })),
+        ],
+      }),
+    }),
+  });
+  assert.equal(result.modelRequests, 64);
+  assert.equal(result.stages.first.modelRequests, 1);
+  assert.equal(result.stages.second.modelRequests, 63);
+  assert.equal(result.stages.second.failure, "turn_limit");
+  assert.equal(result.stages.selected, 1);
+});
+
+test(
+  "the pinned Codex encoder gives stage one the no-tools payload and adds qni in the same session",
+  { skip },
+  async (t) => {
+    const dir = tmp(t);
+    const sdk = await import(paired.SDK);
+    const piAi = path.join(path.dirname(paired.SDK), "../../pi-ai/dist");
+    const { stream } = await import(piAi + "/api/openai-codex-responses.js");
+    const { createAssistantMessageEventStream } = await import(
+      piAi + "/utils/event-stream.js"
+    );
+    const modelRuntime = await sdk.ModelRuntime.create({
+      authPath: dir + "/absent",
+      modelsPath: null,
+      refreshOnCreate: false,
+      allowModelNetwork: false,
+    });
+    const getModel = modelRuntime.getModel.bind(modelRuntime);
+    modelRuntime.hasConfiguredAuth = () => true;
+    modelRuntime.getModel = (...args) => ({
+      ...getModel(...args),
+      baseUrl: url,
+    });
+    const claims = {
+      "https://api.openai.com/auth": { chatgpt_account_id: "offline-fixture" },
+    };
+    const apiKey =
+      "x." + Buffer.from(JSON.stringify(claims)).toString("base64") + ".x";
+    const payloads = [];
+    modelRuntime.streamSimple = (requestModel, context, options) => {
+      const fixture = createAssistantMessageEventStream();
+      const probe = stream(requestModel, context, {
+        ...options,
+        apiKey,
+        onPayload(body) {
+          payloads.push(body);
+          throw new Error("offline capture before HTTP");
+        },
+      });
+      void probe.result().then((outcome) => {
+        const message = {
+          ...outcome,
+          content: text(EMPTY_CIRCUIT),
+          stopReason: "stop",
+          errorMessage: undefined,
+        };
+        fixture.push({ type: "start", partial: message });
+        fixture.push({ type: "done", reason: "stop", message });
+      });
+      return fixture;
+    };
+    for (const [variant, arm] of [
+      ["baseline", "no-tools"],
+      ["two-stage-v1", "qni-assisted"],
+    ]) {
+      const result = await cellDriver.runDevCell({
+        ...base(dir, { variant, arm }),
+        fake: fake({ sdk, modelRuntime }),
+      });
+      assert.equal(result.failure, null);
+    }
+    assert.equal(payloads.length, 3);
+    const [baseline, first, second] = payloads;
+    const digest = ({ prompt_cache_key, ...payload }) =>
+      crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+    assert.equal(digest(first), digest(baseline));
+    t.diagnostic("Matched no-tools/stage-one wire SHA-256: " + digest(first));
+    assert.equal(first.instructions, second.instructions);
+    assert.equal(first.prompt_cache_key, second.prompt_cache_key);
+    assert(first.prompt_cache_key);
+    assert.equal(first.tools, undefined);
+    assert.equal(
+      first.input.some((item) => item.type === "additional_tools"),
+      false
+    );
+    const declarations = second.input.filter(
+      (item) => item.type === "additional_tools"
+    );
+    const planTool = JSON.parse(
+      fs.readFileSync(planDir + "/qni-tool.json", "utf8")
+    );
+    assert.deepEqual(
+      declarations.flatMap((item) =>
+        item.tools.map(({ name, description, parameters }) => ({
+          name,
+          description,
+          parameters,
+        }))
+      ),
+      [planTool]
+    );
+    const nextText = fs
+      .readFileSync(
+        path.join(__dirname, "qni_dev_variants/two-stage-v1/stage-two.txt"),
+        "utf8"
+      )
+      .trimEnd();
+    const input = second.input.filter(
+      (item) => item.type !== "additional_tools"
+    );
+    assert.deepEqual(input[0], first.input[0]);
+    assert.deepEqual(
+      input.slice(1).map((item) => item.role),
+      ["assistant", "user"]
+    );
+    assert.equal(
+      input[1].content.map((part) => part.text).join(""),
+      EMPTY_CIRCUIT
+    );
+    assert.equal(input[2].content.map((part) => part.text).join(""), nextText);
   }
 );

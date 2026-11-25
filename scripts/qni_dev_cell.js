@@ -84,6 +84,65 @@ function variantExecute(variantName) {
     return result;
   };
 }
+const assistantText = (turn) =>
+  (turn?.content ?? [])
+    .filter((part) => part.type === "text")
+    .map((part) => part.text)
+    .join("");
+
+function submissionFor(task, submissionText) {
+  const { convertNeutralCircuitJsonToQniSubmission } = require(
+    ROOT + "/dist/evaluation_runner/neutral_circuit_json_submission.js"
+  );
+  try {
+    return convertNeutralCircuitJsonToQniSubmission({
+      availableGates: task.availableGates,
+      submissionText,
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function gradeSubmission(task, artifacts, submission, fakeGrade) {
+  const candidate =
+    submission ?? "qni __invalid-neutral-circuit-json-submission__\n";
+  try {
+    fs.writeFileSync(artifacts + "/submission.qni", candidate, {
+      flag: "wx",
+      mode: 0o600,
+    });
+    const grade = fakeGrade
+      ? await fakeGrade(task, candidate)
+      : await boundedProcess(
+          process.execPath,
+          [
+            ROOT + "/dist/bin/qni.js",
+            "benchmark",
+            "run",
+            ROOT + "/benchmarks/quantum-katas/" + task.taskId + ".md",
+            artifacts + "/submission.qni",
+            "--json",
+          ],
+          { cwd: ROOT, timeoutMs: 10000, maxBytes: 1048576 }
+        );
+    writeNewJson(artifacts + "/grade-output.json", grade);
+    if (grade.reason || grade.signal)
+      return { kind: null, failure: "grader_error" };
+    const parsed = JSON.parse(grade.stdout);
+    assert.equal(parsed.taskId, task.taskId);
+    const kind =
+      parsed.status === "disallowed" &&
+      parsed.exitCode === 2 &&
+      grade.code === 2
+        ? "invalid_submission"
+        : gradeKind(parsed, grade.code);
+    return { kind, failure: kind === "grader_error" ? "grader_error" : null };
+  } catch {
+    return { kind: null, failure: "grader_error" };
+  }
+}
+
 async function runDevCell(options) {
   const {
     arm,
@@ -100,8 +159,9 @@ async function runDevCell(options) {
   assert(Number.isInteger(rep) && rep >= 0, "rep required");
   const promptLineOnly = variant === "prompt-line-only-v1";
   const toolDeclOnly = variant === "tool-decl-only-v1";
+  const twoStage = variant === "two-stage-v1";
   if (promptLineOnly) assert.equal(arm, "no-tools");
-  if (toolDeclOnly) assert.equal(arm, "qni-assisted");
+  if (toolDeclOnly || twoStage) assert.equal(arm, "qni-assisted");
   const dest = assertDevDestination(outRoot);
   if (!fake)
     assert(
@@ -134,11 +194,11 @@ async function runDevCell(options) {
     arm === "qni-assisted" || promptLineOnly ? variant : "baseline";
   const optionalVerification =
     useVariant === "optional-tool-v1" || toolDeclOnly;
-  const userArm = toolDeclOnly ? "no-tools" : arm;
+  const userArm = toolDeclOnly || twoStage ? "no-tools" : arm;
   // Keep the delivered cwd section equal to the paired no-tools baseline.
   // The real working directory stays isolated under the current variant.
   const promptWorkspace =
-    promptLineOnly || toolDeclOnly
+    promptLineOnly || toolDeclOnly || twoStage
       ? path.join(
           dest,
           "baseline",
@@ -181,6 +241,7 @@ async function runDevCell(options) {
   const cell = {
     ...template,
     ...(bashInterface ? { declaredTools: ["bash"] } : {}),
+    ...(twoStage ? { declaredTools: [] } : {}),
     id: `${arm}-${effort}-${slug(taskId)}`,
     effort,
     effectiveEffort: effort === "off" ? "none" : effort,
@@ -192,12 +253,12 @@ async function runDevCell(options) {
   const { buildSystemPrompt } = await import(
     path.join(path.dirname(paired.SDK), "core/system-prompt.js")
   );
-  const systemShaAt = (cwd) =>
+  const systemShaAt = (cwd, selectedTools = cell.declaredTools) =>
     sha(
       buildSystemPrompt({
         customPrompt: system,
         cwd,
-        selectedTools: cell.declaredTools,
+        selectedTools,
       })
     );
   const initialSystemSha256 = systemShaAt(workspace);
@@ -208,6 +269,8 @@ async function runDevCell(options) {
   let session,
     requestAdmitted = false,
     failure = null;
+  let stageOne, stageTwo;
+  const requestIdentity = twoStage ? { ...cell } : cell;
   const resourceKinds = [
     "wall_timeout",
     "output_limit",
@@ -232,6 +295,56 @@ async function runDevCell(options) {
     nativeAssistance: true,
   });
   if (bashInterface) bashTool.adaptController(controller);
+  if (twoStage) {
+    const observe = controller.observeAssistant;
+    controller.observeAssistant = (message) => {
+      if (
+        !requestIdentity.declaredTools.length &&
+        message.content?.some((part) => part.type === "toolCall")
+      )
+        controller.fail("tool_security_violation");
+      observe(message);
+    };
+  }
+  function finishPrompt(events) {
+    failure ??= controller.terminal;
+    const accounts = paired.accounting(events);
+    const last = accounts.visibleTurns.at(-1);
+    if (last?.stopReason === "length") failure ??= "output_limit";
+    else if (!last || last.stopReason !== "stop") failure ??= "transport_error";
+    return { accounts, last };
+  }
+  async function promptStage(text, startEvent = 0) {
+    const start = Date.now(),
+      requests = controller.requests,
+      calls = controller.calls;
+    try {
+      await session.prompt(text, { expandPromptTemplates: false });
+    } catch {
+      failure ??= controller.terminal ?? "transport_error";
+    }
+    const elapsedMs = Date.now() - start;
+    const events = paired.recoverEvents(artifacts);
+    const { accounts, last } = finishPrompt(events.slice(startEvent));
+    const finalText = assistantText(last);
+    const submission = failure ? null : submissionFor(task, finalText);
+    return {
+      endEvent: events.length,
+      finalText,
+      submission,
+      stats: {
+        failure,
+        elapsedMs,
+        modelRequests: controller.requests - requests,
+        toolAttempts: controller.calls - calls,
+        outputTokens: accounts.observedReportedTotals?.output ?? null,
+        usageIncomplete: Boolean(failure || accounts.usageIncomplete),
+        submissionValid: submission !== null,
+        answerKind: null,
+        graderFailure: null,
+      },
+    };
+  }
   const runtime = {
     compiled: ROOT + "/dist",
     modules: ROOT + "/node_modules",
@@ -322,7 +435,7 @@ async function runDevCell(options) {
     const execute = fake?.execute ?? variantExecute(useVariant);
     const extensionOptions = {
       config: {
-        arm,
+        arm: twoStage ? "no-tools" : arm,
         // Capture observations for both required and optional verification.
         requiredVerification: true,
         nativeAssistance: true,
@@ -381,7 +494,9 @@ async function runDevCell(options) {
       settingsManager,
       sessionManager: sdk.SessionManager.inMemory(workspace),
       resourceLoader,
-      tools: cell.declaredTools,
+      // The SDK allowlist controls the registry as well as the initial
+      // loadout. Keep only qni registered and clear the active loadout below.
+      tools: twoStage ? template.declaredTools : cell.declaredTools,
     }));
     session.subscribe((e) => {
       const record = {
@@ -431,7 +546,8 @@ async function runDevCell(options) {
       },
       onError: () => stop("tool_internal_error"),
     });
-    paired.bindBounds(session, controller, cell, (admitted) => {
+    if (twoStage) session.setActiveToolsByName([]);
+    paired.bindBounds(session, controller, requestIdentity, (admitted) => {
       requestAdmitted = admitted;
     });
     assert.deepEqual(session.getActiveToolNames(), cell.declaredTools);
@@ -466,13 +582,30 @@ async function runDevCell(options) {
     }
     setup = false;
     clearTimeout(setupTimer);
-    await session.prompt(user, { expandPromptTemplates: false });
-    failure ??= controller.terminal;
-    const last = paired
-      .accounting(paired.recoverEvents(artifacts))
-      .visibleTurns.at(-1);
-    if (last?.stopReason === "length") failure ??= "output_limit";
-    else if (!last || last.stopReason !== "stop") failure ??= "transport_error";
+    if (twoStage) {
+      stageOne = await promptStage(user);
+      if (Date.now() - started >= wallMs) stop("wall_timeout");
+      if (!failure) {
+        const next = fs
+          .readFileSync(variantFile(variant, "stage-two.txt"), "utf8")
+          .trimEnd();
+        requestIdentity.declaredTools = template.declaredTools;
+        requestIdentity.effectivePiSystemSha256 = systemShaAt(
+          promptWorkspace,
+          requestIdentity.declaredTools
+        );
+        session.setActiveToolsByName(requestIdentity.declaredTools);
+        writeNewJson(artifacts + "/stage-two-input.json", {
+          userSha256: sha(next),
+          effectiveSystemSha256: requestIdentity.effectivePiSystemSha256,
+          tools: session.getActiveToolNames(),
+        });
+        stageTwo = await promptStage(next, stageOne.endEvent);
+      }
+    } else {
+      await session.prompt(user, { expandPromptTemplates: false });
+      finishPrompt(paired.recoverEvents(artifacts));
+    }
   } catch (error) {
     // Opt-in diagnosis of setup refusals; assertion texts only, never credentials.
     if (process.env.QNI_DEV_DEBUG)
@@ -489,12 +622,13 @@ async function runDevCell(options) {
     for (const key of Object.keys(process.env)) delete process.env[key];
     Object.assign(process.env, previousEnv);
   }
-  const accounts = paired.accounting(paired.recoverEvents(artifacts)),
+  const events = paired.recoverEvents(artifacts);
+  const accounts = paired.accounting(events),
     last = accounts.visibleTurns.at(-1),
-    finalText = (last?.content ?? [])
-      .filter((c) => c.type === "text")
-      .map((c) => c.text)
-      .join("");
+    selectedStage = stageTwo?.submission != null ? stageTwo : stageOne,
+    finalText = twoStage
+      ? (selectedStage?.finalText ?? "")
+      : assistantText(last);
   const result = {
     arm,
     effort,
@@ -515,72 +649,56 @@ async function runDevCell(options) {
     usageIncomplete: Boolean(failure || accounts.usageIncomplete),
     hostLoadStart,
   };
+  if (twoStage)
+    result.stages = {
+      first: stageOne?.stats ?? null,
+      second: stageTwo?.stats ?? null,
+      selected:
+        !selectedStage || selectedStage.stats.failure
+          ? null
+          : selectedStage === stageTwo
+            ? 2
+            : 1,
+    };
   // Finish in process: grading and the mandatory verification of the qni arm.
-  if (!failure) {
-    try {
-      const { convertNeutralCircuitJsonToQniSubmission } = require(
-        ROOT + "/dist/evaluation_runner/neutral_circuit_json_submission.js"
-      );
-      let submission;
-      try {
-        submission = convertNeutralCircuitJsonToQniSubmission({
-          availableGates: task.availableGates,
-          submissionText: finalText,
-        });
-      } catch {
-        submission = "qni __invalid-neutral-circuit-json-submission__\n";
-      }
-      fs.writeFileSync(artifacts + "/submission.qni", submission, {
-        flag: "wx",
-        mode: 0o600,
-      });
-      const grade = fake?.grade
-        ? await fake.grade(task, submission)
-        : await boundedProcess(
-            process.execPath,
-            [
-              ROOT + "/dist/bin/qni.js",
-              "benchmark",
-              "run",
-              ROOT + "/benchmarks/quantum-katas/" + task.taskId + ".md",
-              artifacts + "/submission.qni",
-              "--json",
-            ],
-            { cwd: ROOT, timeoutMs: 10000, maxBytes: 1048576 }
-          );
-      writeNewJson(artifacts + "/grade-output.json", grade);
-      if (grade.reason || grade.signal) result.failure = "grader_error";
-      else {
-        try {
-          const parsed = JSON.parse(grade.stdout);
-          assert.equal(parsed.taskId, task.taskId);
-          result.kind =
-            parsed.status === "disallowed" &&
-            parsed.exitCode === 2 &&
-            grade.code === 2
-              ? "invalid_submission"
-              : gradeKind(parsed, grade.code);
-          if (result.kind === "grader_error") result.failure = "grader_error";
-        } catch {
-          result.failure = "grader_error";
-        }
-      }
-    } catch {
-      result.failure = "grader_error";
+  if (!failure || selectedStage?.submission != null) {
+    const finalGrade = await gradeSubmission(
+      task,
+      artifacts,
+      twoStage ? selectedStage?.submission : submissionFor(task, finalText),
+      fake?.grade
+    );
+    result.kind = finalGrade.kind;
+    result.failure ??= finalGrade.failure;
+    result.answerKind = finalGrade.kind;
+    if (selectedStage) {
+      selectedStage.stats.answerKind = finalGrade.kind;
+      selectedStage.stats.graderFailure = finalGrade.failure;
     }
-    result.answerKind = result.kind;
+    if (stageOne && selectedStage !== stageOne) {
+      const firstDir = path.join(artifacts, "stage-one");
+      fs.mkdirSync(firstDir, { mode: 0o700 });
+      const firstGrade = await gradeSubmission(
+        task,
+        firstDir,
+        stageOne.submission,
+        fake?.grade
+      );
+      stageOne.stats.answerKind = firstGrade.kind;
+      stageOne.stats.graderFailure = firstGrade.failure;
+    }
     result.verification = {
       required: false,
       status: "not-applicable",
       compliant: null,
     };
-    if (arm === "qni-assisted" && !result.failure) {
+    if (arm === "qni-assisted" && !finalGrade.failure) {
       try {
         const verify =
           fake?.verifyRequired ??
           require("./qni_native_verification").verifyRequired;
         result.verification = await verify({
-          events: paired.recoverEvents(artifacts),
+          events,
           finalText,
           availableGates: task.availableGates,
           compiled: ROOT + "/dist",
@@ -591,7 +709,7 @@ async function runDevCell(options) {
           result.kind = "protocol_noncompliance";
       } catch {
         if (optionalVerification) result.verification.status = "unavailable";
-        else result.failure = "tool_internal_error";
+        else result.failure ??= "tool_internal_error";
       }
     }
   }
@@ -600,7 +718,7 @@ async function runDevCell(options) {
   // Tool usage counts for the analysis of friction (structured fields only).
   const errors = {};
   let ordinary = 0;
-  for (const e of paired.recoverEvents(artifacts)) {
+  for (const e of events) {
     if (e.type === "tool_result" && e.kind === "ordinary_tool_error") {
       ordinary++;
       const text = String(e.result?.stderr ?? "")
