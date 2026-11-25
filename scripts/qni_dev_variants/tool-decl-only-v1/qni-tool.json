@@ -1,0 +1,19 @@
+{
+  "name": "qni",
+  "description": "Optional tool for checking your own candidate. You may construct the candidate and inspect numeric or symbolic run output or numeric expect output. The final submission is neutral JSON. Configure inputs with state, separately from candidate gates. Pass separate argv strings. Supported unitary commands: add, rm, clear, gate, state, variable, view, run, expect and native help. run permits --symbolic, --latex and supported symbolic --basis x/y/bell; expect is numeric and permits up to 8 Paulis, --json, --latex, --same-axis-correlations K. expect --symbolic is not implemented. Measurement, shots, seed and threshold are outside this profile. Standard native help is unmodified and includes general syntax examples. No shell, arbitrary code/files, network, benchmark, research or hidden grading. Unsupported benign arguments and domain errors return actionable feedback and consume the same quota. A confirmed per-operation resource stop permits a smaller check within the original remaining budget. Security/internal/availability/capture/cleanup faults stop. Limits: initialization-inclusive 300 seconds, 64 visible model requests, 128 admitted tool attempts, each operation <=30 seconds and remaining cell time, 8 qubits, 256 steps, 65536 circuit bytes, 8000 returned Unicode characters. Numeric samples and symbolic display are not general-input proofs. Final JSON must obey task available_gates.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "args": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "maxItems": 40
+      }
+    },
+    "required": ["args"],
+    "additionalProperties": false
+  }
+}

@@ -308,6 +308,8 @@ const variants = Object.freeze({
   "solve-first-v1": Object.freeze({}),
   "optional-tool-v1": Object.freeze({}),
   "bash-cli-v1": Object.freeze({}),
+  "prompt-line-only-v1": Object.freeze({}),
+  "tool-decl-only-v1": Object.freeze({}),
 });
 function makeValidator(variant = "baseline") {
   if (!Object.hasOwn(variants, variant)) throw new Error("Unknown variant");

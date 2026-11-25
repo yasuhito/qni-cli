@@ -98,6 +98,10 @@ async function runDevCell(options) {
   } = options;
   assert(["qni-assisted", "no-tools"].includes(arm), "unknown arm");
   assert(Number.isInteger(rep) && rep >= 0, "rep required");
+  const promptLineOnly = variant === "prompt-line-only-v1";
+  const toolDeclOnly = variant === "tool-decl-only-v1";
+  if (promptLineOnly) assert.equal(arm, "no-tools");
+  if (toolDeclOnly) assert.equal(arm, "qni-assisted");
   const dest = assertDevDestination(outRoot);
   if (!fake)
     assert(
@@ -126,8 +130,24 @@ async function runDevCell(options) {
   assert(!fs.existsSync(finished), "cell already finished");
   fs.mkdirSync(workspace, { mode: 0o700 });
   assert.equal(fs.readdirSync(workspace).length, 0);
-  const useVariant = arm === "qni-assisted" ? variant : "baseline";
-  const optionalVerification = useVariant === "optional-tool-v1";
+  const useVariant =
+    arm === "qni-assisted" || promptLineOnly ? variant : "baseline";
+  const optionalVerification =
+    useVariant === "optional-tool-v1" || toolDeclOnly;
+  const userArm = toolDeclOnly ? "no-tools" : arm;
+  // Keep the delivered cwd section equal to the paired no-tools baseline.
+  // The real working directory stays isolated under the current variant.
+  const promptWorkspace =
+    promptLineOnly || toolDeclOnly
+      ? path.join(
+          dest,
+          "baseline",
+          "rep" + rep,
+          "cells",
+          `no-tools-${effort}-${slug(taskId)}`,
+          "workspace"
+        )
+      : workspace;
   const bashInterface = useVariant === "bash-cli-v1";
   const systemFile =
       (arm === "qni-assisted" && variantFile(variant, "system-qni.txt")) ||
@@ -137,17 +157,19 @@ async function runDevCell(options) {
       planDir + "/qni-tool.json";
   const system = fs.readFileSync(systemFile, "utf8"),
     originalUser = fs.readFileSync(
-      planDir + "/" + task.armUserFiles[arm],
+      planDir + "/" + task.armUserFiles[userArm],
       "utf8"
     );
   assert.equal(
     sha(originalUser),
-    task.userSha256ByArm[arm],
+    task.userSha256ByArm[userArm],
     "user prompt drift against the formal plan"
   );
   let user = originalUser;
-  if (optionalVerification) {
-    const requiredInstructions = /^追加の必須確認手順: [^\r\n]+/gm;
+  if (useVariant === "optional-tool-v1" || promptLineOnly) {
+    const requiredInstructions = promptLineOnly
+      ? /^追加の確認手順: [^\r\n]+$/gm
+      : /^追加の必須確認手順: [^\r\n]+$/gm;
     assert.equal([...user.matchAll(requiredInstructions)].length, 1);
     const optionalInstructions = fs
       .readFileSync(variantFile(useVariant, "user-verification.txt"), "utf8")
@@ -170,13 +192,19 @@ async function runDevCell(options) {
   const { buildSystemPrompt } = await import(
     path.join(path.dirname(paired.SDK), "core/system-prompt.js")
   );
-  cell.effectivePiSystemSha256 = sha(
-    buildSystemPrompt({
-      customPrompt: system,
-      cwd: workspace,
-      selectedTools: cell.declaredTools,
-    })
-  );
+  const systemShaAt = (cwd) =>
+    sha(
+      buildSystemPrompt({
+        customPrompt: system,
+        cwd,
+        selectedTools: cell.declaredTools,
+      })
+    );
+  const initialSystemSha256 = systemShaAt(workspace);
+  cell.effectivePiSystemSha256 =
+    promptWorkspace === workspace
+      ? initialSystemSha256
+      : systemShaAt(promptWorkspace);
   let session,
     requestAdmitted = false,
     failure = null;
@@ -316,6 +344,15 @@ async function runDevCell(options) {
       additionalExtensionPaths: [],
       extensionFactories: [
         (pi) => {
+          if (promptWorkspace !== workspace)
+            pi.on("before_agent_start", (event) => ({
+              // Project one leading system message. Updating cwd as a
+              // transcript patch would still expose the original cwd.
+              systemPrompt: buildSystemPrompt({
+                ...event.systemPromptOptions,
+                cwd: promptWorkspace,
+              }),
+            }));
           if (bashInterface)
             bashExecution = bashTool.registerBashTool(pi, extensionOptions);
           else pairedExtension(pi, extensionOptions);
@@ -407,7 +444,7 @@ async function runDevCell(options) {
       );
     }
     assert.equal(session.thinkingLevel, cell.effort);
-    assert.equal(sha(session.systemPrompt), cell.effectivePiSystemSha256);
+    assert.equal(sha(session.systemPrompt), initialSystemSha256);
     writeNewJson(artifacts + "/startup.json", {
       provider: model.provider,
       model: model.id,
@@ -418,7 +455,8 @@ async function runDevCell(options) {
       settings: PI_TASK_SETTINGS,
       systemSha256: sha(system),
       userSha256: sha(user),
-      effectiveSystemSha256: sha(session.systemPrompt),
+      effectiveSystemSha256: cell.effectivePiSystemSha256,
+      ...(promptWorkspace !== workspace ? { promptWorkspace } : {}),
       variant: useVariant,
       variantSha256: vSha,
     });

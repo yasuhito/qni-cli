@@ -1,0 +1,4 @@
+{
+  "name": "tool-decl-only-v1",
+  "description": "Declare the optional qni tool without changing the no-tools user prompt."
+}

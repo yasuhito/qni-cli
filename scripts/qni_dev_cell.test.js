@@ -22,8 +22,8 @@ const model = {
   baseUrl: url,
 };
 // Fake SDK: scripted assistant turns, optional tool calls through the real extension tool.
-function fakeSdk({ responses, onTool }) {
-  let tool, options;
+function fakeSdk({ responses, onTool, onPrompt }) {
+  let tool, options, beforeAgentStart;
   const subscribers = [],
     agentSubscribers = [];
   class Loader {
@@ -33,6 +33,10 @@ function fakeSdk({ responses, onTool }) {
     }
     async reload() {
       options.extensionFactories[0]({
+        on(name, handler) {
+          assert.equal(name, "before_agent_start");
+          beforeAgentStart = handler;
+        },
         registerTool(t) {
           tool = t;
         },
@@ -82,7 +86,24 @@ function fakeSdk({ responses, onTool }) {
           abort = true;
         },
         dispose() {},
-        async prompt() {
+        async prompt(user) {
+          const systemPromptOptions = {
+            customPrompt: options.systemPrompt,
+            cwd: options.cwd,
+            selectedTools: o.tools,
+          };
+          const promptOverride = await beforeAgentStart?.({
+            systemPromptOptions,
+          });
+          session.systemPrompt =
+            promptOverride?.systemPrompt ??
+            buildSystemPrompt(systemPromptOptions);
+          onPrompt?.({
+            user,
+            system: session.systemPrompt,
+            tools: o.tools,
+            definition: tool,
+          });
           for (const response of responses) {
             if (abort) break;
             await session.agent.prepareRequest({ model });
@@ -371,5 +392,66 @@ test(
       [result.kind, result.verification?.status, result.counts.toolAttempts],
       ["correct", "verified", 1]
     );
+  }
+);
+
+test(
+  "prompt ablations match the no-tools system and change just one input factor",
+  { skip },
+  async (t) => {
+    const dir = tmp(t);
+    async function observe(variant, arm) {
+      let prompt;
+      const result = await cellDriver.runDevCell({
+        ...base(dir, { variant, arm }),
+        fake: fake({
+          sdk: fakeSdk({
+            responses: [{ content: text('{"operations":[]}') }],
+            onPrompt: (value) => {
+              prompt = value;
+            },
+          }),
+          verifyRequired: async () => ({ status: "unused", compliant: false }),
+        }),
+      });
+      assert.equal(result.kind, "correct");
+      assert.equal(result.modelRequests, 1);
+      return { prompt, result };
+    }
+    const baseline = await observe("baseline", "no-tools");
+    const lineOnly = await observe("prompt-line-only-v1", "no-tools");
+    const toolOnly = await observe("tool-decl-only-v1", "qni-assisted");
+    const optionalLine = fs
+      .readFileSync(
+        path.join(
+          __dirname,
+          "qni_dev_variants/optional-tool-v1/user-verification.txt"
+        ),
+        "utf8"
+      )
+      .trimEnd();
+    assert.equal(lineOnly.result.variant, "prompt-line-only-v1");
+    assert.deepEqual(lineOnly.prompt.tools, []);
+    assert.equal(lineOnly.prompt.system, baseline.prompt.system);
+    assert.equal(
+      lineOnly.prompt.user,
+      baseline.prompt.user.replace(
+        /^追加の確認手順: [^\r\n]+$/m,
+        () => optionalLine
+      )
+    );
+    assert.equal(toolOnly.prompt.system, baseline.prompt.system);
+    assert.equal(toolOnly.prompt.user, baseline.prompt.user);
+    assert.deepEqual(toolOnly.prompt.tools, ["qni"]);
+    const optionalTool = require("./qni_dev_variants/optional-tool-v1/qni-tool.json");
+    assert.equal(
+      toolOnly.prompt.definition.description,
+      optionalTool.description
+    );
+    assert.deepEqual(
+      toolOnly.prompt.definition.parameters,
+      optionalTool.parameters
+    );
+    assert.equal(toolOnly.result.verification.required, false);
   }
 );

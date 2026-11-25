@@ -1,0 +1,4 @@
+{
+  "name": "prompt-line-only-v1",
+  "description": "Replace only the no-tools user prompt verification line with the optional-tool line."
+}
