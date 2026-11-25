@@ -18,7 +18,9 @@ const { resolvedDestination } = require("./qni_dev_preflight");
 const { writeNewJson } = require("./qni_durable_json");
 
 const evidenceParent = path.join(os.homedir(), ".local/share/qni-evidence");
-const evidenceRoot = path.join(evidenceParent, "dev-loop-sandbox-20261124");
+const runId = process.env.QNI_DEV_SANDBOX_RUN_ID ?? "20261124";
+assert(/^\d{8}(?:-[a-z0-9]+)*$/.test(runId), "invalid Sandbox run ID");
+const evidenceRoot = path.join(evidenceParent, "dev-loop-sandbox-" + runId);
 const imageFile = path.join(evidenceRoot, "image.json");
 const region = "iad1";
 const cellTimeout = 10 * 60 * 1000;
@@ -161,10 +163,13 @@ async function restoreImage(manifest, name) {
   });
 }
 
-async function smoke(session, node) {
+async function smoke(session, node, checkState) {
   const script = path.join(guestRepo, "scripts/qni_dev_sandbox_trial.js");
   const result = await session.runCommand(
-    guestCommand(node, privilegedOuter, script, ["--guest-check"])
+    guestCommand(node, privilegedOuter, script, [
+      "--guest-check",
+      ...(checkState ? ["check-state"] : []),
+    ])
   );
   assert.equal(
     result.exitCode,
@@ -188,7 +193,18 @@ async function build() {
   let stage = "梱包";
   try {
     fs.mkdirSync(staging);
-    const { node } = prepare(staging, 0, { allTasks: true });
+    const checkDist = process.env.QNI_TRIAL_CHECK_DIST;
+    const sourceTree = process.env.QNI_TRIAL_SOURCE_TREE;
+    const { node } = prepare(staging, 0, {
+      allTasks: true,
+      checkDist,
+      sourceTree,
+    });
+    const checkDistSha256 = checkDist
+      ? require("./qni_assistance_pilot").treeHash(
+          path.join(staging, "qni/dist-check")
+        )
+      : null;
     fs.copyFileSync(
       __filename,
       path.join(staging, "qni/scripts", path.basename(__filename))
@@ -216,7 +232,7 @@ async function build() {
     await installRuntime(session, bundle);
     await session.update({ networkPolicy: "deny-all" });
     stage = "実行前検査とハッシュの計算";
-    await smoke(session, node);
+    await smoke(session, node, checkDistSha256);
     const sha256 = await readDigest(session, node);
     stage = "スナップショット作成";
     const expiration = 7 * 24 * 60 * 60 * 1000;
@@ -228,6 +244,8 @@ async function build() {
       region,
       bundleBytes,
       snapshotBytes: snapshot.sizeBytes,
+      ...(sourceTree ? { sourceTree } : {}),
+      ...(checkDistSha256 ? { checkDistSha256 } : {}),
       expiresAt: new Date(Date.now() + expiration).toISOString(),
     };
     stage = "復元の検査";
@@ -235,7 +253,7 @@ async function build() {
     restored = (await restoreImage(manifest)).currentSession();
     manifest.restoreMs = Math.round(performance.now() - start);
     await verifyImage(restored, manifest);
-    await smoke(restored, node);
+    await smoke(restored, node, checkDistSha256);
     manifest.restoreVerifiedMs = Math.round(performance.now() - start);
     await restored.stop();
     restored = undefined;

@@ -54,6 +54,12 @@ function variantSha256(name, options = {}) {
   h.update(shaFile(__filename));
   if (name === "bash-cli-v1")
     h.update(shaFile(path.join(__dirname, "qni_dev_bash_tool.js")));
+  if (name === "two-stage-check-v1") {
+    h.update(shaFile(path.join(__dirname, "qni_dev_check_tool.js")));
+    h.update(options.checkDistSha256 ?? treeHash(ROOT + "/dist-check"));
+    // The second-stage user message is shared with the two-stage control.
+    h.update(shaFile(path.join(VARIANTS, "two-stage-v1/stage-two.txt")));
+  }
   h.update(options.distSha256 ?? treeHash(ROOT + "/dist"));
   return h.digest("hex");
 }
@@ -65,6 +71,14 @@ function variantFile(name, file, dir = VARIANTS) {
 function variantExecute(variantName) {
   const native = require("./qni_native_tool");
   return async (runtime, workspace, args, signal, opts) => {
+    if (variantName === "two-stage-check-v1" && args?.[0] === "check")
+      return require("./qni_dev_check_tool").runCheck(
+        { ...runtime, compiled: ROOT + "/dist-check" },
+        workspace,
+        args,
+        signal,
+        opts
+      );
     const r = devTool.resolveArguments(variantName, args);
     const result = await native.runQni(
       runtime,
@@ -159,7 +173,8 @@ async function runDevCell(options) {
   assert(Number.isInteger(rep) && rep >= 0, "rep required");
   const promptLineOnly = variant === "prompt-line-only-v1";
   const toolDeclOnly = variant === "tool-decl-only-v1";
-  const twoStage = variant === "two-stage-v1";
+  const withCheck = variant === "two-stage-check-v1";
+  const twoStage = variant === "two-stage-v1" || withCheck;
   if (promptLineOnly) assert.equal(arm, "no-tools");
   if (toolDeclOnly || twoStage) assert.equal(arm, "qni-assisted");
   const dest = assertDevDestination(outRoot);
@@ -433,6 +448,13 @@ async function runDevCell(options) {
     const settingsManager = sdk.SettingsManager.inMemory(PI_TASK_SETTINGS),
       agentDir = artifacts + "/sdk-state";
     const execute = fake?.execute ?? variantExecute(useVariant);
+    const tool = read(toolFile);
+    if (withCheck)
+      tool.description +=
+        "\n" +
+        fs
+          .readFileSync(variantFile(variant, "check-description.txt"), "utf8")
+          .trimEnd();
     const extensionOptions = {
       config: {
         arm: twoStage ? "no-tools" : arm,
@@ -440,7 +462,7 @@ async function runDevCell(options) {
         requiredVerification: true,
         nativeAssistance: true,
         deadlineMs: started + wallMs,
-        tool: read(toolFile),
+        tool,
         runtime,
         workspace,
       },
@@ -587,7 +609,7 @@ async function runDevCell(options) {
       if (Date.now() - started >= wallMs) stop("wall_timeout");
       if (!failure) {
         const next = fs
-          .readFileSync(variantFile(variant, "stage-two.txt"), "utf8")
+          .readFileSync(variantFile("two-stage-v1", "stage-two.txt"), "utf8")
           .trimEnd();
         requestIdentity.declaredTools = template.declaredTools;
         requestIdentity.effectivePiSystemSha256 = systemShaAt(
@@ -715,6 +737,39 @@ async function runDevCell(options) {
   }
   result.kind =
     result.initialFailure ?? result.failure ?? result.kind ?? "grader_error";
+  if (withCheck) {
+    const { summarizeChecks } = require("./qni_dev_check_tool");
+    let finalCircuit = null;
+    if (selectedStage?.submission != null) {
+      // The frozen verifier may have reconstructed this already.
+      const existing = path.join(
+        artifacts,
+        "required-final-candidate/circuit.json"
+      );
+      try {
+        if (fs.existsSync(existing)) finalCircuit = read(existing);
+        else {
+          const dir = path.join(artifacts, "check-final");
+          fs.mkdirSync(dir, { mode: 0o700 });
+          finalCircuit =
+            require("./qni_required_verification").reconstructFinal({
+              finalText,
+              availableGates: task.availableGates,
+              compiled: ROOT + "/dist",
+              artifacts: dir,
+            });
+        }
+      } catch {
+        // An unavailable candidate leaves the telemetry's equality field unknown.
+      }
+    }
+    result.checks = summarizeChecks(
+      events,
+      finalCircuit,
+      ROOT + "/dist",
+      result.stages.selected === 2
+    );
+  }
   // Tool usage counts for the analysis of friction (structured fields only).
   const errors = {};
   let ordinary = 0;

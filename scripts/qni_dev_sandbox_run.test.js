@@ -3,7 +3,12 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { parse, resumeState, holdLock } = require("./qni_dev_sandbox_run");
+const {
+  parse,
+  resumeState,
+  holdLock,
+  checkStudy,
+} = require("./qni_dev_sandbox_run");
 const { getVercelSdk } = require("./qni_dev_sandbox_image");
 
 function scratch(t) {
@@ -39,6 +44,31 @@ test("a launch with unknown delivery stays excluded on restart", (t) => {
   fs.writeFileSync(path.join(attempt, "launched.json"), "{}");
   assert.equal(resumeState([{ dir: attempt }], cell), "delivery-unknown");
   assert.equal(fs.existsSync(path.join(attempt, "launched.json")), true);
+});
+
+test("the check study balances all six orders within each effort and repetition", () => {
+  for (const rep of [0, 1]) {
+    const groups = checkStudy(
+      parse([
+        "--rep",
+        String(rep),
+        "--variant",
+        "baseline",
+        "--arms",
+        "no-tools",
+      ])
+    );
+    assert.equal(groups.length, 126);
+    for (const effort of ["off", "low", "medium"]) {
+      const orders = new Map();
+      for (const group of groups.filter((g) => g[0].c.effort === effort)) {
+        assert.equal(new Set(group.map((entry) => entry.c.taskId)).size, 1);
+        const key = group.map((entry) => entry.options.variant).join("/");
+        orders.set(key, (orders.get(key) ?? 0) + 1);
+      }
+      assert.deepEqual([...orders.values()], [7, 7, 7, 7, 7, 7]);
+    }
+  }
 });
 
 test("a recovered result is published once and skipped on restart", (t) => {

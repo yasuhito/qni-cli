@@ -326,14 +326,101 @@ async function runCell({
   };
 }
 
+const studyConditions = [
+  { variant: "two-stage-check-v1", arm: "qni-assisted" },
+  { variant: "two-stage-v1", arm: "qni-assisted" },
+  { variant: "baseline", arm: "no-tools" },
+];
+const studyOrders = [
+  [0, 1, 2],
+  [0, 2, 1],
+  [1, 0, 2],
+  [1, 2, 0],
+  [2, 0, 1],
+  [2, 1, 0],
+];
+function checkStudy(options) {
+  assert.equal(options.split, "dev");
+  assert.deepEqual(options.efforts, ["off", "low", "medium"]);
+  assert.deepEqual(options.arms, ["no-tools"]);
+  assert.equal(options.variant, "baseline");
+  assert.equal(options.parallel, 2);
+  assert.equal(options.max, undefined);
+  assert([0, 1].includes(options.rep));
+  const indices = new Map();
+  return plan(options).map((cell) => {
+    const index = indices.get(cell.effort) ?? 0;
+    indices.set(cell.effort, index + 1);
+    return studyOrders[index % studyOrders.length].map((condition) => {
+      const { variant, arm } = studyConditions[condition];
+      return {
+        c: { ...cell, arm },
+        options: { ...options, variant, arms: [arm] },
+      };
+    });
+  });
+}
+
+async function prepareSelection(options, manifest) {
+  const variant = path.join(evidenceRoot, options.variant);
+  const rep = path.join(variant, "rep" + options.rep);
+  const attempts = path.join(rep, "attempts");
+  const cells = path.join(rep, "cells");
+  for (const dir of [variant, rep, attempts, cells]) safeDirectory(dir);
+  if (options.split === "test") {
+    const marker = path.join(variant, "final-test.json");
+    if (!fs.existsSync(marker)) writeNewJson(marker, { rep: options.rep });
+    assert.equal(
+      readJson(marker).rep,
+      options.rep,
+      "この変種の test 分割は別の反復で使用済みです"
+    );
+  }
+  if (!has(rep, "run.json"))
+    save(rep, "run.json", {
+      split: options.split,
+      imageSha256: manifest.sha256,
+    });
+  const run = readJson(path.join(rep, "run.json"));
+  assert.equal(options.split, run.split, "同じ反復番号で分割を変更できません");
+  assert.equal(
+    manifest.sha256,
+    run.imageSha256,
+    "同じ反復番号で固定イメージを変更できません"
+  );
+  const previous = priorAttempts(attempts);
+  for (const entry of previous) await reapPrevious(entry, manifest.node);
+  return { attempts, cells, previous };
+}
+
 async function main(argv) {
-  const options = parse(argv);
-  const selection = plan(options).slice(0, options.max);
+  const study = argv[0] === "--check-study";
+  const options = parse(
+    study
+      ? ["--variant", "baseline", "--arms", "no-tools", ...argv.slice(1)]
+      : argv
+  );
+  const groups = study
+    ? checkStudy(options)
+    : plan(options)
+        .slice(0, options.max)
+        .map((c) => [{ c, options }]);
+  const studyOrder =
+    study &&
+    groups.map((group) =>
+      group.map(({ c, options: o }) => ({ ...c, variant: o.variant }))
+    );
   if (options.dryRun) {
-    for (const c of selection) console.log(cellName(c));
-    console.log("cells: " + selection.length);
+    if (study) console.log(JSON.stringify(studyOrder));
+    else for (const [{ c }] of groups) console.log(cellName(c));
+    console.log("cells: " + groups.flat().length);
     return;
   }
+  if (study)
+    assert.equal(
+      path.basename(evidenceRoot),
+      "dev-loop-sandbox-20261126-check"
+    );
   checkEvidenceRoot();
   getVercelSdk(cellTimeout + 60000);
   const manifest = readJson(imageFile);
@@ -358,71 +445,75 @@ async function main(argv) {
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", terminate);
   try {
-    const variant = path.join(evidenceRoot, options.variant);
-    const rep = path.join(variant, "rep" + options.rep);
-    const attempts = path.join(rep, "attempts");
-    const cells = path.join(rep, "cells");
-    for (const dir of [variant, rep, attempts, cells]) safeDirectory(dir);
-    if (options.split === "test") {
-      const marker = path.join(variant, "final-test.json");
-      if (!fs.existsSync(marker)) writeNewJson(marker, { rep: options.rep });
-      assert.equal(
-        readJson(marker).rep,
-        options.rep,
-        "この変種の test 分割は別の反復で使用済みです"
+    if (study) {
+      assert.match(manifest.checkDistSha256 ?? "", /^[a-f0-9]{64}$/);
+      const orderFile = "check-study-rep" + options.rep + "-order.json";
+      if (!has(evidenceRoot, orderFile))
+        save(evidenceRoot, orderFile, studyOrder);
+      assert.deepEqual(
+        readJson(path.join(evidenceRoot, orderFile)),
+        studyOrder
       );
     }
-    if (!has(rep, "run.json"))
-      save(rep, "run.json", {
-        split: options.split,
-        imageSha256: manifest.sha256,
-      });
-    const run = readJson(path.join(rep, "run.json"));
-    assert.equal(
-      options.split,
-      run.split,
-      "同じ反復番号で分割を変更できません"
-    );
-    assert.equal(
-      manifest.sha256,
-      run.imageSha256,
-      "同じ反復番号で固定イメージを変更できません"
-    );
-
-    const previous = priorAttempts(attempts);
-    for (const entry of previous) await reapPrevious(entry, manifest.node);
+    const histories = new Map();
+    for (const group of groups) {
+      for (const entry of group) {
+        const variant = entry.options.variant;
+        if (!histories.has(variant))
+          histories.set(
+            variant,
+            await prepareSelection(entry.options, manifest)
+          );
+      }
+    }
     const waiting = [];
-    for (const c of selection) {
-      const name = cellName(c);
-      const state = resumeState(
-        previous.filter((entry) => entry.cell === name),
-        path.join(cells, name)
-      );
-      if (state === "pending") waiting.push(c);
-      else console.log(JSON.stringify({ cell: name, skipped: state }));
+    for (const group of groups) {
+      const pending = [];
+      for (const entry of group) {
+        const { c, options } = entry;
+        const { previous, attempts, cells } = histories.get(options.variant);
+        const name = cellName(c);
+        const state = resumeState(
+          previous.filter((item) => item.cell === name),
+          path.join(cells, name)
+        );
+        if (state === "pending") pending.push({ ...entry, attempts, cells });
+        else
+          console.log(
+            JSON.stringify({
+              variant: options.variant,
+              cell: name,
+              skipped: state,
+            })
+          );
+      }
+      if (pending.length) waiting.push(pending);
     }
     let consecutive = 0;
     let stoppedForErrors = false;
     const stopped = () => Boolean(signal || stoppedForErrors);
     async function worker() {
       while (waiting.length && !stopped()) {
-        getVercelSdk(cellTimeout + 60000);
-        const c = waiting.shift();
-        const outcome = await runCell({
-          c,
-          options,
-          manifest,
-          attempts,
-          cells,
-          authFile,
-          stopped,
-        });
-        console.log(JSON.stringify(outcome));
-        consecutive =
-          infra.has(outcome.failure) || infra.has(outcome.kind)
-            ? consecutive + 1
-            : 0;
-        if (consecutive >= 3 || outcome.cleanupNeeded) stoppedForErrors = true;
+        // Each worker takes a whole matched group, preserving its runtime order.
+        for (const entry of waiting.shift()) {
+          if (stopped()) break;
+          getVercelSdk(cellTimeout + 60000);
+          const outcome = await runCell({
+            ...entry,
+            manifest,
+            authFile,
+            stopped,
+          });
+          console.log(
+            JSON.stringify({ variant: entry.options.variant, ...outcome })
+          );
+          consecutive =
+            infra.has(outcome.failure) || infra.has(outcome.kind)
+              ? consecutive + 1
+              : 0;
+          if (consecutive >= 3 || outcome.cleanupNeeded)
+            stoppedForErrors = true;
+        }
       }
     }
     // Wait for every in-flight worker to recover its evidence and stop its VM on interruption.
@@ -464,4 +555,4 @@ if (require.main === module)
     process.exitCode = 1;
   });
 
-module.exports = { holdLock, parse, resumeState };
+module.exports = { holdLock, parse, resumeState, checkStudy };

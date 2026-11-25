@@ -1,0 +1,4 @@
+{
+  "name": "two-stage-check-v1",
+  "description": "Add a numeric target state comparison to stage two."
+}

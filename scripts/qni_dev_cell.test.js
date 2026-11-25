@@ -618,18 +618,24 @@ test(
     for (const [variant, arm] of [
       ["baseline", "no-tools"],
       ["two-stage-v1", "qni-assisted"],
+      ["two-stage-check-v1", "qni-assisted"],
     ]) {
       const result = await cellDriver.runDevCell({
         ...base(dir, { variant, arm }),
-        fake: fake({ sdk, modelRuntime }),
+        fake: fake({
+          sdk,
+          modelRuntime,
+          variantOptions: { checkDistSha256: "0".repeat(64) },
+        }),
       });
       assert.equal(result.failure, null);
     }
-    assert.equal(payloads.length, 3);
-    const [baseline, first, second] = payloads;
+    assert.equal(payloads.length, 5);
+    const [baseline, first, second, checkFirst, checkSecond] = payloads;
     const digest = ({ prompt_cache_key, ...payload }) =>
       crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
     assert.equal(digest(first), digest(baseline));
+    assert.equal(digest(checkFirst), digest(baseline));
     t.diagnostic("Matched no-tools/stage-one wire SHA-256: " + digest(first));
     assert.equal(first.instructions, second.instructions);
     assert.equal(first.prompt_cache_key, second.prompt_cache_key);
@@ -674,5 +680,32 @@ test(
       EMPTY_CIRCUIT
     );
     assert.equal(input[2].content.map((part) => part.text).join(""), nextText);
+    const declaredCheck = checkSecond.input.filter(
+      (item) => item.type === "additional_tools"
+    );
+    const extension = fs
+      .readFileSync(
+        path.join(
+          __dirname,
+          "qni_dev_variants/two-stage-check-v1/check-description.txt"
+        ),
+        "utf8"
+      )
+      .trimEnd();
+    assert.equal(checkFirst.prompt_cache_key, checkSecond.prompt_cache_key);
+    assert.deepEqual(
+      checkSecond.input.filter((item) => item.type !== "additional_tools"),
+      input
+    );
+    assert.deepEqual(
+      declaredCheck,
+      declarations.map((item) => ({
+        ...item,
+        tools: item.tools.map((tool) => ({
+          ...tool,
+          description: tool.description + "\n" + extension,
+        })),
+      }))
+    );
   }
 );
