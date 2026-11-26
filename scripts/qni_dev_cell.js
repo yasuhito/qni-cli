@@ -43,6 +43,10 @@ function variantFiles(name, dir = VARIANTS) {
     .sort()
     .map((f) => path.join(base, f));
 }
+const checkOptional = "two-stage-check-v1";
+const checkRequired = "two-stage-check-required-v1";
+const hasCheck = (variant) =>
+  variant === checkOptional || variant === checkRequired;
 // The variant hash covers its files, the validator module, this driver and the built tree.
 function variantSha256(name, options = {}) {
   const h = crypto.createHash("sha256");
@@ -54,11 +58,15 @@ function variantSha256(name, options = {}) {
   h.update(shaFile(__filename));
   if (name === "bash-cli-v1")
     h.update(shaFile(path.join(__dirname, "qni_dev_bash_tool.js")));
-  if (name === "two-stage-check-v1") {
+  if (hasCheck(name)) {
     h.update(shaFile(path.join(__dirname, "qni_dev_check_tool.js")));
     h.update(options.checkDistSha256 ?? treeHash(ROOT + "/dist-check"));
-    // The second-stage user message is shared with the two-stage control.
-    h.update(shaFile(path.join(VARIANTS, "two-stage-v1/stage-two.txt")));
+    if (name === checkOptional)
+      h.update(shaFile(path.join(VARIANTS, "two-stage-v1/stage-two.txt")));
+    else
+      h.update(
+        shaFile(path.join(VARIANTS, checkOptional, "check-description.txt"))
+      );
   }
   h.update(options.distSha256 ?? treeHash(ROOT + "/dist"));
   return h.digest("hex");
@@ -71,7 +79,7 @@ function variantFile(name, file, dir = VARIANTS) {
 function variantExecute(variantName) {
   const native = require("./qni_native_tool");
   return async (runtime, workspace, args, signal, opts) => {
-    if (variantName === "two-stage-check-v1" && args?.[0] === "check")
+    if (hasCheck(variantName) && args?.[0] === "check")
       return require("./qni_dev_check_tool").runCheck(
         { ...runtime, compiled: ROOT + "/dist-check" },
         workspace,
@@ -173,7 +181,8 @@ async function runDevCell(options) {
   assert(Number.isInteger(rep) && rep >= 0, "rep required");
   const promptLineOnly = variant === "prompt-line-only-v1";
   const toolDeclOnly = variant === "tool-decl-only-v1";
-  const withCheck = variant === "two-stage-check-v1";
+  const withCheck = hasCheck(variant);
+  const requiresCheck = variant === checkRequired;
   const twoStage = variant === "two-stage-v1" || withCheck;
   if (promptLineOnly) assert.equal(arm, "no-tools");
   if (toolDeclOnly || twoStage) assert.equal(arm, "qni-assisted");
@@ -453,7 +462,10 @@ async function runDevCell(options) {
       tool.description +=
         "\n" +
         fs
-          .readFileSync(variantFile(variant, "check-description.txt"), "utf8")
+          .readFileSync(
+            variantFile(checkOptional, "check-description.txt"),
+            "utf8"
+          )
           .trimEnd();
     const extensionOptions = {
       config: {
@@ -609,7 +621,13 @@ async function runDevCell(options) {
       if (Date.now() - started >= wallMs) stop("wall_timeout");
       if (!failure) {
         const next = fs
-          .readFileSync(variantFile("two-stage-v1", "stage-two.txt"), "utf8")
+          .readFileSync(
+            variantFile(
+              requiresCheck ? variant : "two-stage-v1",
+              "stage-two.txt"
+            ),
+            "utf8"
+          )
           .trimEnd();
         requestIdentity.declaredTools = template.declaredTools;
         requestIdentity.effectivePiSystemSha256 = systemShaAt(
@@ -769,6 +787,23 @@ async function runDevCell(options) {
       ROOT + "/dist",
       result.stages.selected === 2
     );
+    if (requiresCheck) {
+      const successfulChecks = result.checks.filter(
+        (check) =>
+          check.kind === "tool_success" &&
+          ["match", "mismatch"].includes(check.status)
+      ).length;
+      result.checkProcedure = {
+        required: true,
+        successfulChecks,
+        status:
+          !stageTwo?.finalText.trim() || stageTwo.stats.failure
+            ? "not-applicable"
+            : successfulChecks
+              ? "compliant"
+              : "protocol_noncompliance",
+      };
+    }
   }
   // Tool usage counts for the analysis of friction (structured fields only).
   const errors = {};

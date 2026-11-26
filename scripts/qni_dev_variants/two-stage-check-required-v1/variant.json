@@ -1,0 +1,4 @@
+{
+  "name": "two-stage-check-required-v1",
+  "description": "Ask for a state comparison in stage two and record completion separately from grading."
+}

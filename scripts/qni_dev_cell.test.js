@@ -565,6 +565,29 @@ test("both prompts share the 64-request limit", { skip }, async (t) => {
 });
 
 test(
+  "submitting without a successful check records only check noncompliance",
+  { skip },
+  async (t) => {
+    const result = await cellDriver.runDevCell({
+      ...base(tmp(t), { variant: "two-stage-check-required-v1" }),
+      fake: fake({
+        variantOptions: { checkDistSha256: "0".repeat(64) },
+        sdk: fakeSdk({
+          responsesByPrompt: [
+            [{ content: text(EMPTY_CIRCUIT) }],
+            [{ content: text(EMPTY_CIRCUIT) }],
+          ],
+        }),
+      }),
+    });
+    assert.equal(result.checkProcedure.status, "protocol_noncompliance");
+    assert.equal(result.answerKind, "correct");
+    assert.equal(result.kind, "correct");
+    assert.equal(result.verification.status, "verified");
+  }
+);
+
+test(
   "the pinned Codex encoder gives stage one the no-tools payload and adds qni in the same session",
   { skip },
   async (t) => {
@@ -619,6 +642,7 @@ test(
       ["baseline", "no-tools"],
       ["two-stage-v1", "qni-assisted"],
       ["two-stage-check-v1", "qni-assisted"],
+      ["two-stage-check-required-v1", "qni-assisted"],
     ]) {
       const result = await cellDriver.runDevCell({
         ...base(dir, { variant, arm }),
@@ -630,12 +654,21 @@ test(
       });
       assert.equal(result.failure, null);
     }
-    assert.equal(payloads.length, 5);
-    const [baseline, first, second, checkFirst, checkSecond] = payloads;
+    assert.equal(payloads.length, 7);
+    const [
+      baseline,
+      first,
+      second,
+      checkFirst,
+      checkSecond,
+      requiredFirst,
+      requiredSecond,
+    ] = payloads;
     const digest = ({ prompt_cache_key, ...payload }) =>
       crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
     assert.equal(digest(first), digest(baseline));
     assert.equal(digest(checkFirst), digest(baseline));
+    assert.equal(digest(requiredFirst), digest(baseline));
     t.diagnostic("Matched no-tools/stage-one wire SHA-256: " + digest(first));
     assert.equal(first.instructions, second.instructions);
     assert.equal(first.prompt_cache_key, second.prompt_cache_key);
@@ -707,5 +740,26 @@ test(
         })),
       }))
     );
+    const requiredText = fs
+      .readFileSync(
+        path.join(
+          __dirname,
+          "qni_dev_variants/two-stage-check-required-v1/stage-two.txt"
+        ),
+        "utf8"
+      )
+      .trimEnd();
+    assert.equal(
+      requiredFirst.prompt_cache_key,
+      requiredSecond.prompt_cache_key
+    );
+    const last = requiredSecond.input.findLastIndex(
+      (item) => item.role === "user"
+    );
+    assert.equal(requiredSecond.input[last].content[0].text, requiredText);
+    requiredSecond.input[last] = checkSecond.input.findLast(
+      (item) => item.role === "user"
+    );
+    assert.equal(digest(requiredSecond), digest(checkSecond));
   }
 );

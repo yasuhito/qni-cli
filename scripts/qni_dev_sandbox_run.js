@@ -339,7 +339,7 @@ const studyOrders = [
   [2, 0, 1],
   [2, 1, 0],
 ];
-function checkStudy(options) {
+function checkStudy(options, candidate = studyConditions[0].variant) {
   assert.equal(options.split, "dev");
   assert.deepEqual(options.efforts, ["off", "low", "medium"]);
   assert.deepEqual(options.arms, ["no-tools"]);
@@ -355,7 +355,11 @@ function checkStudy(options) {
       const { variant, arm } = studyConditions[condition];
       return {
         c: { ...cell, arm },
-        options: { ...options, variant, arms: [arm] },
+        options: {
+          ...options,
+          variant: condition === 0 ? candidate : variant,
+          arms: [arm],
+        },
       };
     });
   });
@@ -394,14 +398,18 @@ async function prepareSelection(options, manifest) {
 }
 
 async function main(argv) {
-  const study = argv[0] === "--check-study";
+  const requiredStudy = argv[0] === "--check-required-study";
+  const study = requiredStudy || argv[0] === "--check-study";
   const options = parse(
     study
       ? ["--variant", "baseline", "--arms", "no-tools", ...argv.slice(1)]
       : argv
   );
   const groups = study
-    ? checkStudy(options)
+    ? checkStudy(
+        options,
+        requiredStudy ? "two-stage-check-required-v1" : undefined
+      )
     : plan(options)
         .slice(0, options.max)
         .map((c) => [{ c, options }]);
@@ -419,7 +427,9 @@ async function main(argv) {
   if (study)
     assert.equal(
       path.basename(evidenceRoot),
-      "dev-loop-sandbox-20261126-check"
+      requiredStudy
+        ? "dev-loop-sandbox-20261126-check-required"
+        : "dev-loop-sandbox-20261126-check"
     );
   checkEvidenceRoot();
   getVercelSdk(cellTimeout + 60000);

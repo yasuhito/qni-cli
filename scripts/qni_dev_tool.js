@@ -312,6 +312,7 @@ const variants = Object.freeze({
   "tool-decl-only-v1": Object.freeze({}),
   "two-stage-v1": Object.freeze({}),
   "two-stage-check-v1": Object.freeze({}),
+  "two-stage-check-required-v1": Object.freeze({}),
 });
 function makeValidator(variant = "baseline") {
   if (!Object.hasOwn(variants, variant)) throw new Error("Unknown variant");
