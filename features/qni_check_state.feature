@@ -58,3 +58,48 @@
     前提 空の 1 量子ビット回路がある
     もし "qni check state --target '2|0>'" を実行
     ならば 終了コードは 2
+
+  シナリオ: 分数と平方根で書いた係数を評価する
+    前提 "qni state set '|+>'" を実行
+    もし "qni check state --target '1/sqrt(2)|0> + 1/sqrt(2)|1>' --json" を実行
+    ならば 照合結果の status は "match"
+
+  シナリオ: マイナスをケットの項区切りに使う
+    前提 "qni state set '|->'" を実行
+    もし "qni check state --target '(1/sqrt(2))|0> - 1/sqrt(2)|1>' --json" を実行
+    ならば 照合結果の status は "match"
+
+  シナリオ: マイナスの項区切りは係数を省略できる
+    前提 空の 2 量子ビット回路がある
+    もし "qni check state --target '|00> - |11>' --json" を実行
+    ならば 照合結果の code は "invalid_target_norm"
+
+  シナリオ: 虚数の分数を係数に使う
+    前提 "qni state set '|-i>'" を実行
+    もし "qni check state --target '1/sqrt(2)|0> - i/sqrt(2)|1>' --json" を実行
+    ならば 照合結果の status は "match"
+
+  シナリオ: 指数と円周率で書いた位相を評価する
+    前提 "qni state set '|+i>'" を実行
+    もし "qni check state --target '1/sqrt(2)|0> + exp(i*pi/2)/sqrt(2)|1>' --phase exact --json" を実行
+    ならば 照合結果の status は "match"
+
+  シナリオ: 全角の記号とルート記号を受け付ける
+    前提 "qni state set '|+>'" を実行
+    もし "qni check state --target '１／√２｜０⟩ ＋ １／√（２）｜１⟩' --json" を実行
+    ならば 照合結果の status は "match"
+
+  シナリオ: 正規化されていない目標の二乗和を示す
+    前提 空の 1 量子ビット回路がある
+    もし "qni check state --target '2|0>' --json" を実行
+    ならば 照合結果の message は "Squared amplitudes sum to 4. Normalize the ket so the sum is 1."
+
+  シナリオ: 基底名を拒否するときに計算基底の書式例を示す
+    前提 空の 1 量子ビット回路がある
+    もし "qni check state --target '|+>' --json" を実行
+    ならば 照合エラーは書式例を含む
+
+  シナリオ: 未束縛の記号は目標に使えない
+    前提 空の 1 量子ビット回路がある
+    もし "qni check state --target 'a|0> - b|1>' --json" を実行
+    ならば 照合結果の code は "invalid_target_syntax"

@@ -45,8 +45,10 @@ function variantFiles(name, dir = VARIANTS) {
 }
 const checkOptional = "two-stage-check-v1";
 const checkRequired = "two-stage-check-required-v1";
-const hasCheck = (variant) =>
-  variant === checkOptional || variant === checkRequired;
+const checkRequiredV2 = "two-stage-check-required-v2";
+const needsCheck = (variant) =>
+  variant === checkRequired || variant === checkRequiredV2;
+const hasCheck = (variant) => variant === checkOptional || needsCheck(variant);
 // The variant hash covers its files, the validator module, this driver and the built tree.
 function variantSha256(name, options = {}) {
   const h = crypto.createHash("sha256");
@@ -60,13 +62,20 @@ function variantSha256(name, options = {}) {
     h.update(shaFile(path.join(__dirname, "qni_dev_bash_tool.js")));
   if (hasCheck(name)) {
     h.update(shaFile(path.join(__dirname, "qni_dev_check_tool.js")));
-    h.update(options.checkDistSha256 ?? treeHash(ROOT + "/dist-check"));
+    const extended = name === checkRequiredV2;
+    h.update(
+      extended
+        ? (options.checkV2DistSha256 ?? treeHash(ROOT + "/dist-check-v2"))
+        : (options.checkDistSha256 ?? treeHash(ROOT + "/dist-check"))
+    );
     if (name === checkOptional)
       h.update(shaFile(path.join(VARIANTS, "two-stage-v1/stage-two.txt")));
     else
       h.update(
         shaFile(path.join(VARIANTS, checkOptional, "check-description.txt"))
       );
+    if (extended)
+      h.update(shaFile(path.join(VARIANTS, checkRequired, "stage-two.txt")));
   }
   h.update(options.distSha256 ?? treeHash(ROOT + "/dist"));
   return h.digest("hex");
@@ -79,14 +88,19 @@ function variantFile(name, file, dir = VARIANTS) {
 function variantExecute(variantName) {
   const native = require("./qni_native_tool");
   return async (runtime, workspace, args, signal, opts) => {
-    if (hasCheck(variantName) && args?.[0] === "check")
+    if (hasCheck(variantName) && args?.[0] === "check") {
+      const extended = variantName === checkRequiredV2;
       return require("./qni_dev_check_tool").runCheck(
-        { ...runtime, compiled: ROOT + "/dist-check" },
+        {
+          ...runtime,
+          compiled: ROOT + (extended ? "/dist-check-v2" : "/dist-check"),
+        },
         workspace,
         args,
         signal,
-        opts
+        extended ? { ...opts, extended } : opts
       );
+    }
     const r = devTool.resolveArguments(variantName, args);
     const result = await native.runQni(
       runtime,
@@ -182,7 +196,7 @@ async function runDevCell(options) {
   const promptLineOnly = variant === "prompt-line-only-v1";
   const toolDeclOnly = variant === "tool-decl-only-v1";
   const withCheck = hasCheck(variant);
-  const requiresCheck = variant === checkRequired;
+  const requiresCheck = needsCheck(variant);
   const twoStage = variant === "two-stage-v1" || withCheck;
   if (promptLineOnly) assert.equal(arm, "no-tools");
   if (toolDeclOnly || twoStage) assert.equal(arm, "qni-assisted");
@@ -623,7 +637,7 @@ async function runDevCell(options) {
         const next = fs
           .readFileSync(
             variantFile(
-              requiresCheck ? variant : "two-stage-v1",
+              requiresCheck ? checkRequired : "two-stage-v1",
               "stage-two.txt"
             ),
             "utf8"

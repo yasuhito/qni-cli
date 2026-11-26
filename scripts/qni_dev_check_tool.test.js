@@ -18,6 +18,21 @@ test("bounded ket data stays in a single argument", () => {
   assert.deepEqual(checkArguments(args), [...args, "--json"]);
 });
 
+test("the widened check grammar only changes the v2 ket slot", () => {
+  const args = [
+    "check",
+    "state",
+    "--target",
+    "１／√２｜０⟩ + exp(i*π/2)/sqrt(2)|1>",
+  ];
+  assert.equal(checkArguments(args), null);
+  assert.deepEqual(checkArguments(args, true), [...args, "--json"]);
+});
+
+test("v2 refuses an entire command passed as a single argument", () => {
+  assert.equal(checkArguments(["check state --target '|0>'"], true), null);
+});
+
 test("a misplaced shell token is an ordinary rejected argument", async () => {
   const args = ["check", "state", "--target", "|0>; echo extra"];
   const result = await runCheck(null, "/missing", args);

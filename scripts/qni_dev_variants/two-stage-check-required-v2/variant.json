@@ -1,0 +1,4 @@
+{
+  "name": "two-stage-check-required-v2",
+  "description": "Widen ket notation while preserving the prompts, grading, and check requirement of v1."
+}

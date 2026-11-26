@@ -8,3 +8,8 @@ Then("照合結果の {word} は {string}", function (key, expected) {
     expected
   );
 });
+
+Then("照合エラーは書式例を含む", function () {
+  const result = JSON.parse(this.lastCommand.stderr);
+  assert.match(result.message, /\nExample: qni check state --target /);
+});

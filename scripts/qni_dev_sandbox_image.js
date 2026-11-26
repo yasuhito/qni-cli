@@ -163,12 +163,12 @@ async function restoreImage(manifest, name) {
   });
 }
 
-async function smoke(session, node, checkState) {
+async function smoke(session, node, checkState, checkV2) {
   const script = path.join(guestRepo, "scripts/qni_dev_sandbox_trial.js");
   const result = await session.runCommand(
     guestCommand(node, privilegedOuter, script, [
       "--guest-check",
-      ...(checkState ? ["check-state"] : []),
+      ...(checkV2 ? ["check-state-v2"] : checkState ? ["check-state"] : []),
     ])
   );
   assert.equal(
@@ -194,16 +194,24 @@ async function build() {
   try {
     fs.mkdirSync(staging);
     const checkDist = process.env.QNI_TRIAL_CHECK_DIST;
+    const checkV2Dist = process.env.QNI_TRIAL_CHECK_V2_DIST;
+    assert(
+      !checkV2Dist || checkDist,
+      "v2 study requires the original check build"
+    );
     const sourceTree = process.env.QNI_TRIAL_SOURCE_TREE;
     const { node } = prepare(staging, 0, {
       allTasks: true,
       checkDist,
+      checkV2Dist,
       sourceTree,
     });
+    const { treeHash } = require("./qni_assistance_pilot");
     const checkDistSha256 = checkDist
-      ? require("./qni_assistance_pilot").treeHash(
-          path.join(staging, "qni/dist-check")
-        )
+      ? treeHash(path.join(staging, "qni/dist-check"))
+      : null;
+    const checkV2DistSha256 = checkV2Dist
+      ? treeHash(path.join(staging, "qni/dist-check-v2"))
       : null;
     fs.copyFileSync(
       __filename,
@@ -232,7 +240,7 @@ async function build() {
     await installRuntime(session, bundle);
     await session.update({ networkPolicy: "deny-all" });
     stage = "実行前検査とハッシュの計算";
-    await smoke(session, node, checkDistSha256);
+    await smoke(session, node, checkDistSha256, checkV2DistSha256);
     const sha256 = await readDigest(session, node);
     stage = "スナップショット作成";
     const expiration = 7 * 24 * 60 * 60 * 1000;
@@ -246,6 +254,7 @@ async function build() {
       snapshotBytes: snapshot.sizeBytes,
       ...(sourceTree ? { sourceTree } : {}),
       ...(checkDistSha256 ? { checkDistSha256 } : {}),
+      ...(checkV2DistSha256 ? { checkV2DistSha256 } : {}),
       expiresAt: new Date(Date.now() + expiration).toISOString(),
     };
     stage = "復元の検査";
@@ -253,7 +262,7 @@ async function build() {
     restored = (await restoreImage(manifest)).currentSession();
     manifest.restoreMs = Math.round(performance.now() - start);
     await verifyImage(restored, manifest);
-    await smoke(restored, node, checkDistSha256);
+    await smoke(restored, node, checkDistSha256, checkV2DistSha256);
     manifest.restoreVerifiedMs = Math.round(performance.now() - start);
     await restored.stop();
     restored = undefined;

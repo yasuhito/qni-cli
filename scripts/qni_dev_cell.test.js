@@ -643,18 +643,22 @@ test(
       ["two-stage-v1", "qni-assisted"],
       ["two-stage-check-v1", "qni-assisted"],
       ["two-stage-check-required-v1", "qni-assisted"],
+      ["two-stage-check-required-v2", "qni-assisted"],
     ]) {
       const result = await cellDriver.runDevCell({
         ...base(dir, { variant, arm }),
         fake: fake({
           sdk,
           modelRuntime,
-          variantOptions: { checkDistSha256: "0".repeat(64) },
+          variantOptions: {
+            checkDistSha256: "0".repeat(64),
+            checkV2DistSha256: "1".repeat(64),
+          },
         }),
       });
       assert.equal(result.failure, null);
     }
-    assert.equal(payloads.length, 7);
+    assert.equal(payloads.length, 9);
     const [
       baseline,
       first,
@@ -663,12 +667,20 @@ test(
       checkSecond,
       requiredFirst,
       requiredSecond,
+      expandedFirst,
+      expandedSecond,
     ] = payloads;
     const digest = ({ prompt_cache_key, ...payload }) =>
       crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
     assert.equal(digest(first), digest(baseline));
     assert.equal(digest(checkFirst), digest(baseline));
     assert.equal(digest(requiredFirst), digest(baseline));
+    assert.equal(digest(expandedFirst), digest(baseline));
+    assert.equal(
+      expandedFirst.prompt_cache_key,
+      expandedSecond.prompt_cache_key
+    );
+    assert.equal(digest(expandedSecond), digest(requiredSecond));
     t.diagnostic("Matched no-tools/stage-one wire SHA-256: " + digest(first));
     assert.equal(first.instructions, second.instructions);
     assert.equal(first.prompt_cache_key, second.prompt_cache_key);

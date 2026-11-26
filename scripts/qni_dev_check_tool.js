@@ -12,6 +12,9 @@ const { sameCandidate } = require("./qni_required_verification");
 
 const hint =
   "Use qni check state --target KET [--input KET] [--phase global|exact].";
+const wideKet =
+  /^(?:[0-9i. +*/(),|>√⟩〉❯−×÷π０-９＋－＊／（）．，｜＞ｉ\u00a0\u3000-]|sqrt|exp|pi)+$/u;
+const ordinaryKet = /^(?:[0-9i. +*/(),|>-]|sqrt)+$/u;
 const expectedRejections = new Set([
   "invalid_arguments",
   "invalid_target_syntax",
@@ -26,7 +29,7 @@ const expectedRejections = new Set([
   "resource_limit",
 ]);
 
-function checkArguments(args) {
+function checkArguments(args, extended = false) {
   if (
     !Array.isArray(args) ||
     args.length > 9 ||
@@ -41,7 +44,7 @@ function checkArguments(args) {
   if (
     args.some((a) =>
       /^(?:--(?:file|url|host|port|path|cwd|eval|code|exec|require|import)(?:=|$)|\/|~)|(?:\.\.\/|[a-z]+:\/\/)/iu.test(
-        a
+        extended ? a.normalize("NFKC").replace(/÷/gu, "/") : a
       )
     )
   )
@@ -69,7 +72,7 @@ function checkArguments(args) {
     if (
       option === "--phase"
         ? !["global", "exact"].includes(value)
-        : !/^(?:[0-9i. +*/(),|>-]|sqrt)+$/u.test(value)
+        : !(extended ? wideKet : ordinaryKet).test(value)
     )
       return null;
   }
@@ -189,10 +192,14 @@ async function runCheck(
   workspace,
   parameters,
   signal,
-  { deadlineMs } = {}
+  { deadlineMs, extended = false } = {}
 ) {
-  const args = checkArguments(parameters);
-  if (!args) return rejection("invalid_arguments", hint);
+  const args = checkArguments(parameters, extended);
+  if (!args)
+    return rejection(
+      "invalid_arguments",
+      extended ? hint + "\nExample: qni check state --target '|0>'" : hint
+    );
   const help = args.includes("--help") || args.includes("-h");
   if (signal?.aborted) {
     return {

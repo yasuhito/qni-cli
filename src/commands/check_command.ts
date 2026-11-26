@@ -1,4 +1,8 @@
-import { AngleExpression, AngleExpressionError } from "../angle_expression";
+import {
+  KetCoefficientError,
+  normalizeKet,
+  parseKetCoefficient,
+} from "../check_ket";
 import { CircuitFileError, currentCircuitFile } from "../circuit_file";
 import { Complex } from "../complex";
 import type { CommandHandlerContext } from "../dispatcher";
@@ -13,9 +17,8 @@ const MAX_KET_BYTES = 4096;
 const HELP = `Usage: qni check state --target KET [--input KET] [--phase global|exact] [--json]
 
 Compare the numeric circuit output with a normalized target in the computational basis.
-Use one argument per ket expression. Join terms with +, with optional signed
-decimal, imaginary, or (real,imag) coefficients. The pair permits arithmetic
-and sqrt. Qubits are written from q0 on the left. Absent terms have amplitude zero.
+Use one argument per ket expression. Join terms with + or -. Coefficients
+can use arithmetic, sqrt, pi, i, exp(i*angle), or (real,imag). Qubits are written from q0 on the left. Absent terms have amplitude zero.
 By default, use the saved input and ignore global phase. --input applies only
 to this comparison. --phase exact includes global phase in the comparison.
 match and mismatch both exit 0. Invalid inputs exit 2.`;
@@ -151,17 +154,19 @@ function parseKet(
   const syntax = () =>
     new CheckInputError(
       "invalid_" + label + "_syntax",
-      "Use a sum of computational-basis kets with numeric coefficients."
+      "Use a sum of computational-basis kets with numeric coefficients.\n" +
+        "Example: qni check state --target '|0>'"
     );
   if (Buffer.byteLength(source, "utf8") > MAX_KET_BYTES)
     throw new CheckInputError(
       "resource_limit",
       "Use at most 4096 bytes per ket argument."
     );
-  const trim = source.trim();
+  const trim = normalizeKet(source).trim();
   const term = /\s*(?<coefficient>[^|>]*)\|(?<bits>[01]+)>/uy;
   const seen = new Set<string>();
   const amplitudes = Array.from({ length: 2 ** qubits }, () => new Complex(0));
+  let sign = 1;
   while (true) {
     const match = term.exec(trim);
     if (!match?.groups) throw syntax();
@@ -174,47 +179,29 @@ function parseKet(
     if (seen.has(bits)) throw syntax();
     seen.add(bits);
     try {
-      amplitudes[Number.parseInt(bits, 2)] = parseCoefficient(
+      amplitudes[Number.parseInt(bits, 2)] = parseKetCoefficient(
         coefficient.trim()
-      );
+      ).multiply(sign);
     } catch (error) {
-      if (error instanceof AngleExpressionError) throw syntax();
+      if (error instanceof KetCoefficientError) throw syntax();
       throw error;
     }
     const tail = trim.slice(term.lastIndex);
     if (!tail) break;
-    const separator = /^\s*\+\s*/u.exec(tail);
+    const separator = /^\s*([+-])\s*/u.exec(tail);
     if (!separator) throw syntax();
+    sign = separator[1] === "-" ? -1 : 1;
     term.lastIndex += separator[0].length;
   }
   const normSquared = amplitudes.reduce((sum, a) => sum + a.absSquared(), 0);
   if (!Number.isFinite(normSquared) || Math.abs(normSquared - 1) > TOLERANCE)
     throw new CheckInputError(
       "invalid_" + label + "_norm",
-      "Normalize the ket so its squared amplitudes sum to 1."
+      "Squared amplitudes sum to " +
+        normSquared +
+        ". Normalize the ket so the sum is 1."
     );
   return amplitudes;
-}
-
-function parseCoefficient(source: string): Complex {
-  const real = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/u;
-  if (!source) return new Complex(1);
-  if (real.test(source)) return new Complex(Number(source));
-  if (source.endsWith("i")) {
-    const magnitude = source.slice(0, -1);
-    if (magnitude === "" || magnitude === "+") return new Complex(0, 1);
-    if (magnitude === "-") return new Complex(0, -1);
-    if (real.test(magnitude)) return new Complex(0, Number(magnitude));
-  }
-  const pair = /^\(([^,]+),([^,]+)\)$/u.exec(source);
-  if (pair) return new Complex(constant(pair[1]), constant(pair[2]));
-  throw new AngleExpressionError("invalid coefficient");
-}
-
-function constant(expression: string): number {
-  if (!/^(?:[0-9.+*/() -]|sqrt)+$/u.test(expression))
-    throw new AngleExpressionError("invalid coefficient");
-  return new AngleExpression(expression).radians();
 }
 
 function compare(

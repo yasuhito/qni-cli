@@ -61,7 +61,7 @@ function checkedLocal(cmd, args, options = {}) {
 function prepare(
   staging,
   rep,
-  { allTasks = false, checkDist, sourceTree = "HEAD" } = {}
+  { allTasks = false, checkDist, checkV2Dist, sourceTree = "HEAD" } = {}
 ) {
   const { DEV_ROOT, V8_PLAN } = require("./qni_dev_cell");
   const { verifyPins } = require("./qni_dev_preflight");
@@ -94,6 +94,7 @@ function prepare(
   };
   copy(dist, repo + "/dist");
   if (checkDist) copy(checkDist, repo + "/dist-check");
+  if (checkV2Dist) copy(checkV2Dist, repo + "/dist-check-v2");
   copy(root + "/node_modules", repo + "/node_modules");
   const symbolic = process.env.QNI_TRIAL_SYMBOLIC ?? root + "/.python-symbolic";
   const symbolicPackages = "lib/python3.14/site-packages";
@@ -285,7 +286,7 @@ function guestList(directory) {
   process.stdout.write(JSON.stringify(entries));
 }
 
-async function guestCheck(checkState = false) {
+async function guestCheck(checkState = false, checkV2 = false) {
   assert.equal(process.version, "v26.12.1");
   const { verifyPins } = require("./qni_dev_preflight");
   const { V8_PLAN } = require("./qni_dev_cell");
@@ -350,6 +351,27 @@ async function guestCheck(checkState = false) {
       assert.equal(classifyTool(rejected, null, args), "ordinary_tool_error");
       assert.equal(rejected.check.code, "invalid_target_norm");
     }
+    if (checkV2) {
+      const { runCheck } = require("./qni_dev_check_tool");
+      const args = ["check", "state", "--target", "1/√2|0⟩ + 1/√2|1⟩"];
+      const bytes = fs.readFileSync(path.join(work, "circuit.json"));
+      const v1 = await runCheck(
+        { ...runtime, compiled: root + "/dist-check" },
+        work,
+        args
+      );
+      assert.equal(classifyTool(v1, null, args), "ordinary_tool_error");
+      const v2 = await runCheck(
+        { ...runtime, compiled: root + "/dist-check-v2" },
+        work,
+        args,
+        undefined,
+        { extended: true }
+      );
+      assert.equal(classifyTool(v2, null, args), "tool_success");
+      assert.equal(v2.check.status, "match");
+      assert.deepEqual(fs.readFileSync(path.join(work, "circuit.json")), bytes);
+    }
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
@@ -357,7 +379,11 @@ async function guestCheck(checkState = false) {
 
 async function main() {
   const [repArg, flag] = process.argv.slice(2);
-  if (repArg === "--guest-check") return guestCheck(flag === "check-state");
+  if (repArg === "--guest-check")
+    return guestCheck(
+      ["check-state", "check-state-v2"].includes(flag),
+      flag === "check-state-v2"
+    );
   if (repArg === "--guest-list") return guestList(flag);
   const rep = Number(repArg);
   assert(
