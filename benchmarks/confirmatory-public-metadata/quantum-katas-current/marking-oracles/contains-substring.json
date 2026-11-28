@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/marking-oracles/contains-substring",
+  "inputId": "marking_oracles__contains_substring",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/marking_oracles/contains_substring/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は N=5、部分文字列 101。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "本文の述語を真理値表にし、各入力ビットの積の排他的論理和に展開する。真になる積ごとに標的への制御 X を適用する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 6,
+  "columns": 10,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/marking-oracles/contains-substring.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/marking-oracles/contains-substring.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/marking-oracles/contains-substring.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/marking-oracles/contains-substring.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 64
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:88dffab5b8da05359c46af85a8e38ac254e1fa099549bb23f69c050b9c43c6ce"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 48,
+        "failed": 16
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:72504d9501e4bab917a849aab8bbb7c1d9ee5cc78e3f503586b35043aa939de2"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:0f38fbf355864644220a99b850b666229bb929525529227ef1c78e34124310e3",
+      "grading": "sha256:fae82d3528e41f9ba7cbac28b47ec22d9d9b11b607eaf85b69c352871a5b3b28",
+      "answer": "sha256:bde4c04e0ee3b0f43fce364005fbdd045765c3aac3230345dee9bd27fa342136",
+      "wrong": "sha256:1886a14df98abaecc4eacb865a01671faa9f3078b7fcc1d8e7e24249157f4c14"
+    }
+  }
+}

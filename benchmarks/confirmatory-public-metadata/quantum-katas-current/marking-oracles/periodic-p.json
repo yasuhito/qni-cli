@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/marking-oracles/periodic-p",
+  "inputId": "marking_oracles__periodic_p",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/marking_oracles/periodic_p/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は N=5、周期 P=2。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "本文の述語を真理値表にし、各入力ビットの積の排他的論理和に展開する。真になる積ごとに標的への制御 X を適用する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 6,
+  "columns": 21,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/marking-oracles/periodic-p.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/marking-oracles/periodic-p.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/marking-oracles/periodic-p.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/marking-oracles/periodic-p.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 64
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:70c618325291ea3195fa555d4d7a517432923ee72eca76b7621dd2c57ff9199e"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 64
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:521893302d27bc84b3969062b5e240f830832ff544bbeffce3cc86c95774d935"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:dc064fc259df260643cbd7a84bd17f4e39f344292f93c45d72ad3fb2cd398e1a",
+      "grading": "sha256:619b68003c89a084fdbb226ad8afbdbbb43285734cc601550bc0a905f392935c",
+      "answer": "sha256:b1928b47dd765283010354909abefb2a7626869ab42c8288c2152d2618cc1afa",
+      "wrong": "sha256:0dbb97c8b73cbcd9a92a992af8b5497e9863b17568bae9bcd58bc3ddc1383762"
+    }
+  }
+}

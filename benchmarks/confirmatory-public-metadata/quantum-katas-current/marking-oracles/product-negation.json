@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/marking-oracles/product-negation",
+  "inputId": "marking_oracles__product_negation",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/marking_oracles/product_negation/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は N=5、マスク 10010。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "本文の述語を真理値表にし、各入力ビットの積の排他的論理和に展開する。真になる積ごとに標的への制御 X を適用する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 6,
+  "columns": 6,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/marking-oracles/product-negation.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/marking-oracles/product-negation.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/marking-oracles/product-negation.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/marking-oracles/product-negation.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 64
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:64241cd2ae850144d9893b37afa34ce15f1c6bbaf58b1ac14f84b339a3effd6a"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 64
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:d556cf126f0c342be9263c70a9f85f6d640e5996b15b3dce71c30bf3cc024beb"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:1eba411ff4d3cf350e398ee03af3d26a92e061131707e6a5a826af79a40d9795",
+      "grading": "sha256:96901c1564b47db422f03c39f38c546168ef372b8ad96190d46ee3773ecc8ae4",
+      "answer": "sha256:7369db78b4dbbfdb10297c388be99e23b53b53c1ab53f201c2da6f175f3f0794",
+      "wrong": "sha256:0ef33790b3bf8edf56822e84b761f6b9f1a89399e5c8a47ff095538d6f146ede"
+    }
+  }
+}

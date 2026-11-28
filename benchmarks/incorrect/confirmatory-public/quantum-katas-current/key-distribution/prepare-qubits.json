@@ -1,0 +1,16 @@
+{
+  "operations": [
+    {
+      "gate": "X",
+      "targets": [3]
+    },
+    {
+      "gate": "H",
+      "targets": [2]
+    },
+    {
+      "gate": "H",
+      "targets": [3]
+    }
+  ]
+}

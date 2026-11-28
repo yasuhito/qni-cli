@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/marking-oracles/product",
+  "inputId": "marking_oracles__product",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/marking_oracles/product/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は N=5、マスク 10110。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "本文の述語を真理値表にし、各入力ビットの積の排他的論理和に展開する。真になる積ごとに標的への制御 X を適用する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 6,
+  "columns": 3,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/marking-oracles/product.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/marking-oracles/product.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/marking-oracles/product.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/marking-oracles/product.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 64
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:6a1090315d3936cffdd073537e6210b4e578dfc4ab838cf3bde2beba0d2b7540"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 32,
+        "failed": 32
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:e5ced16f6781eeb3a2addebdc8abb07fa9ac6c399cff4b48aa03838f69f86a2a"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:48bcb73d7a7c444be9b54ec3e6801eb70dad4d48223503b08acba9acd1f91461",
+      "grading": "sha256:fec66a796cc8f433563544402658ad535f51d50563da79c8090f51ee364aebe6",
+      "answer": "sha256:bfb7975ce60c1b05d67e256f1d14ec6459e7be149dc541b00ae1f96227c04c95",
+      "wrong": "sha256:9f2da99fe8f78fd5ffcf220bcd850a525836ed6d77d23ec425d4871936e8dd64"
+    }
+  }
+}

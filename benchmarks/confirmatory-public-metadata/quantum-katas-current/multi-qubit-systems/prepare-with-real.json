@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/multi-qubit-systems/prepare-with-real",
+  "inputId": "multi_qubit_systems__prepare_with_real",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/multi_qubit_systems/prepare_with_real/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "preparing-states",
+  "categoryLabel": "状態準備",
+  "difficulty": "beginner",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "第 1 線をプラス、第 2 線をマイナスにする。積を展開すると符号が交互に現れる。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 2,
+  "columns": 3,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/multi-qubit-systems/prepare-with-real.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/multi-qubit-systems/prepare-with-real.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/multi-qubit-systems/prepare-with-real.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/multi-qubit-systems/prepare-with-real.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:b8b271e258c8f0ede99d8e0b36a9877f171970e2df448f272ae7eef14e24fb1a"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:c8077a2a2953e83e683b09c529f9eedeb8173f6a2c9d29e51175ca4d840a03f0"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:f5a89e0efaa8fab9d72031ad00544e6afb2c4681c5abad741f0f2b6ad8be4216",
+      "grading": "sha256:711acfcad02fb4aa696d7e120151ea6df124c6f2a93635e241f9b9abef5c8031",
+      "answer": "sha256:fa24b9b9670136c70a79f14ef65f2de50c8f3c8bf38754a076125e4d6b2a0760",
+      "wrong": "sha256:650fa3e63922a9f5bf9936d6fcd0a6a5c2f94fa85ce8924fa98ce73038fe48bf"
+    }
+  }
+}

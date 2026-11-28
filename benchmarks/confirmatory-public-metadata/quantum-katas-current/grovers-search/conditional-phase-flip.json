@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/grovers-search/conditional-phase-flip",
+  "inputId": "grovers_search__conditional_phase_flip",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/grovers_search/conditional_phase_flip/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "basic-gates",
+  "categoryLabel": "基本ゲート",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は N=3。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "すべての成分へ −1 を掛け、ゼロ基底だけ多重制御した位相で符号を戻す。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 3,
+  "columns": 10,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/grovers-search/conditional-phase-flip.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/grovers-search/conditional-phase-flip.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/grovers-search/conditional-phase-flip.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/grovers-search/conditional-phase-flip.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 8
+      },
+      "checks": 8,
+      "convertedSha256": "sha256:a7750d5745d8f5643ba8ddb9b8b62873802ba1c9dc8809d8fcd17318b97b331d"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 8
+      },
+      "checks": 8,
+      "convertedSha256": "sha256:301bdc532dcf5fb5bc889c2eb75de6ce64d191445660abfd87453e7226abd3b5"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:0f5afc83a5c38861750d42ea2f53482b7db6ce7e84e3ea10fdfd1fa7edb88eb2",
+      "grading": "sha256:c8683c71bcec652f8ce0ce2462fa48301336ad7568c9fc4aff90e55621a1f47c",
+      "answer": "sha256:91adec502d2cf76191b8bda14aa976ebb9bd540f1357751a9b45810f918fb36e",
+      "wrong": "sha256:b7facbc0908026b1769c4958d7e3d1b8d6b6b5834f15c7eabca38a60571aeee4"
+    }
+  }
+}

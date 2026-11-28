@@ -1,0 +1,46 @@
+{
+  "operations": [
+    {
+      "gate": "GlobalPhase",
+      "targets": [0],
+      "angle": "2*pi"
+    },
+    {
+      "gate": "X",
+      "targets": [0]
+    },
+    {
+      "gate": "X",
+      "targets": [1]
+    },
+    {
+      "gate": "X",
+      "targets": [2]
+    },
+    {
+      "gate": "H",
+      "targets": [2]
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [2],
+      "controls": [0, 1]
+    },
+    {
+      "gate": "H",
+      "targets": [2]
+    },
+    {
+      "gate": "X",
+      "targets": [2]
+    },
+    {
+      "gate": "X",
+      "targets": [1]
+    },
+    {
+      "gate": "X",
+      "targets": [0]
+    }
+  ]
+}

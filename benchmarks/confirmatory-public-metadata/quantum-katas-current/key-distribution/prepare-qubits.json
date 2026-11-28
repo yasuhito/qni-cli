@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/key-distribution/prepare-qubits",
+  "inputId": "key_distribution__prepare_qubits",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/key_distribution/prepare_qubits/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "preparing-states",
+  "categoryLabel": "状態準備",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 基底列 (Z,Z,X,X)、ビット列 1001。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "1 に対応する位置で X を適用し、X 基底の位置だけ H を後から適用する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 4,
+  "columns": 4,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/key-distribution/prepare-qubits.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/key-distribution/prepare-qubits.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/key-distribution/prepare-qubits.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/key-distribution/prepare-qubits.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:1e9f2ba5d0a6343632bcdb239fa1d4061ec71ffcbfd7ac76779625d62f8ccc06"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:689def91b20451381ede16323e9a45c801f62ab0a28acac6cc14588ba07a659b"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:8b93c149c87e9c41c5bb3d0670882780e5267c96ada8bffa1decd8805eadcbb2",
+      "grading": "sha256:ef243034f933ca15f47285a0b023c0e28ba7e6d105ca491ac1191faf81bfbe4d",
+      "answer": "sha256:bc7be946164ae4b90c092e469d6a172c101270e0b84d3b0ce2ea399c73dcb552",
+      "wrong": "sha256:03192e2218709d268813db3a41304dd71033b8f6ccd0773383faaab5015c2d84"
+    }
+  }
+}

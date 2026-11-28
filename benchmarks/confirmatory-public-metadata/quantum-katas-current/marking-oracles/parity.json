@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/marking-oracles/parity",
+  "inputId": "marking_oracles__parity",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/marking_oracles/parity/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は N=5。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "本文の述語を真理値表にし、各入力ビットの積の排他的論理和に展開する。真になる積ごとに標的への制御 X を適用する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 6,
+  "columns": 5,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/marking-oracles/parity.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/marking-oracles/parity.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/marking-oracles/parity.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/marking-oracles/parity.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 64
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:d556cf126f0c342be9263c70a9f85f6d640e5996b15b3dce71c30bf3cc024beb"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 32,
+        "failed": 32
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:01d1f6edfe273b428a478031636fc94902a27984f1a4a6f7fb2991bb7fdda37b"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:9078256a0081eaf63ac59062eba0ec1624b3813c22f11d7122932443c61dbdb9",
+      "grading": "sha256:1692119d328f3eebc7741ee7f946ac3b44e7fe53ada5b65194a50d6db5bbe560",
+      "answer": "sha256:0ef33790b3bf8edf56822e84b761f6b9f1a89399e5c8a47ff095538d6f146ede",
+      "wrong": "sha256:9b7e9f6d0e3f42d63afe2d98a1eeffe2030863ee61f34134a31b726c15b4e59f"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "upstreamId": "marking_oracles__kth_bit",
+    "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/marking_oracles/kth_bit/index.md",
+    "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+    "category": "reversible-computation",
+    "reason": "古典添字を固定すると、選んだ一線から標的への既存 CNOT と同じ作用になる。添字ごとに回路を生成する提出は固定 JSON で表現できない。",
+    "group": "固定化で既存と重複"
+  },
+  {
+    "upstreamId": "marking_oracles__contains_substring_p",
+    "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/marking_oracles/contains_substring_p/index.md",
+    "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+    "category": "reversible-computation",
+    "reason": "開始位置と文字列を固定すると、接頭パターンの標識と線の置換だけで同じ部分列照合になる。",
+    "group": "固定化で公開候補と重複"
+  },
+  {
+    "upstreamId": "marking_oracles__pattern_match",
+    "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/marking_oracles/pattern_match/index.md",
+    "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+    "category": "reversible-computation",
+    "reason": "添字列とパターンを固定すると、接頭パターンの標識と線の置換だけで同じ部分列照合になる。",
+    "group": "固定化で公開候補と重複"
+  }
+]
