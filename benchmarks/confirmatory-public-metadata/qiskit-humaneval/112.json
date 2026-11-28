@@ -10,8 +10,8 @@
   "category": "multi-qubit-gates",
   "categoryLabel": "複数量子ビットゲート",
   "difficulty": "beginner",
-  "changes": "パウリ積 XX、YZ、ZI と時間 π/7、π/5、−π/11 の固定例を用いる。上流の標準実装は各パウリ発展を順に追加し、上流テストは回路全体を Operator で比較する。この積の順序を目標ユニタリの定義に用い、各項の半時間分割や可換な因子の交換を含む等価な実装を許すと本文に明記した。固定例の量子ビット対応と採点値を維持した。提出は中立 JSON とし、全体位相は厳密に比較する。",
-  "derivation": "各項は一つのパウリ積なので、同じ項の半時間発展を二回行うと全時間と等価。基底変換と CNOT で積を一線の Z 回転にまとめる。",
+  "changes": "上流の標準実装は各文字列を Qiskit の Pauli に直接渡し、各項の発展を入力順に追加する。上流テストは 1 線の例で回路全体を比較する。移植では 2 線の固定例として文字列 XX、YZ、ZI と時間 π/7、π/5、−π/11 を選んだ。Qiskit の線 j を qni の qj に対応させ、パウリ文字列の右端を q0 とした。ケットは q0 を左端に表示するため、この順でのテンソル積は X⊗X、Z⊗Y、I⊗Z になる。本文・採点値・参照解・誤答をこの対応に合わせた。等価なゲート列を許し、全体位相まで比較する。提出は中立 JSON とする。",
+  "derivation": "XX では H で両線の X を Z に移し、YZ では q1 の Y を Z に移して二線のパリティを集め、対応する Z 回転を適用して元に戻す。ZI は q1 だけを Z 回転する。各因子の半時間発展を二回続けても同じ作用になる。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 2,
   "columns": 15,
@@ -29,7 +29,7 @@
         "passed": 4
       },
       "checks": 4,
-      "convertedSha256": "sha256:0940963ade369f53d298f1ef57d87001da73f645c7e3456cb4a401910023e3fa"
+      "convertedSha256": "sha256:d80deca7e92e68feefad2314b01a37c95b7982fbd16416aeae96755d93efd288"
     },
     "wrong": {
       "exit": 1,
@@ -38,14 +38,23 @@
         "failed": 4
       },
       "checks": 4,
-      "convertedSha256": "sha256:6846788271eb27f34730ee08ce6ac5df59bd676f7d84ed84dd9a1f583fd70dbe"
+      "convertedSha256": "sha256:3253506c84e9982581bd64151cacfc8efa7556ab55e8e5cea858ba31571c8518"
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:8e3980ebf0e922cf792102afcd67fd841495b75df2bc502b0b342387213d868d",
-      "grading": "sha256:dc40746b3cd9edfb86cd3c881e182626fc4ef05d80c86f0b62d5fbbff2a25f53",
-      "answer": "sha256:124d8be74b8e14e8ed7fcda1a775936c506bd32de7ce0730ed78543a894186ed",
-      "wrong": "sha256:cbec189bb1cdb04b6974e4a2cb291eb0fdd9b62b127811f4831c9d2334e489a8"
+      "prompt": "sha256:e913db2b03aaf738d7faf2e84af490e7ada4ac455ef5645022279a7e82494858",
+      "grading": "sha256:0dfbe2e228757f7480558457ffb66f8c5ed2353c4caa795e39c3d7f22e2ea467",
+      "answer": "sha256:20fc994c05d9c42cd8f24b3f029bcd1a719dca75b1c49a976b5ccea181b1ae62",
+      "wrong": "sha256:d48e2be0c1d0f4ca254f3281cc1319fcd3e123c7c9bc986e518b40f62100a47a"
+    }
+  },
+  "sourceEvidence": {
+    "datasetItem": "qiskitHumanEval/112",
+    "datasetSha256": "sha256:631f212e0130627f39fab788d1e02d15ff1de5ef9e0e7acfd6079b8498399b06",
+    "pauliStringConvention": "https://quantum.cloud.ibm.com/docs/en/api/qiskit/2.2/qiskit.quantum_info.Pauli#string-representation",
+    "wireMapping": {
+      "qiskit0": "q0",
+      "qiskit1": "q1"
     }
   }
 }
