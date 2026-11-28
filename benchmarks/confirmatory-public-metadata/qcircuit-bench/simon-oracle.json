@@ -11,9 +11,9 @@
   "category": "reversible-computation",
   "categoryLabel": "可逆計算・オラクル",
   "difficulty": "advanced",
-  "changes": "本文中の未定義の i を、直前で定義される秘密の最初の 1 の位置として明示した。GitHub で MIT 表示のある公開例を採用し、ZIP 限定のデータを使っていない。 固定化した古典入力と幅は GitHub の n3、s101、k011 の具体例。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
-  "derivation": "c の第 1 ビットは常に 0、第 2 ビットは x1、第 3 ビットは x2 XOR x0。この三成分と鍵を標的へ XOR する。",
-  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "changes": "固定コミットの [公開 QASM 例](https://github.com/EstelYang/QCircuitBench/blob/bdeb8c4e7e64935e684cff604d6739415eec8329/Oracle_Construction/Quantum_Logic_Synthesis/simon/simon_n3/s101/simon_n3_s101_k011.qasm#L3-L13) は引数を q[0] から q[5] の順に渡す。q0 から q3 への CNOT は 2 回で相殺し、q0 から q5 への CNOT が残るため、c の成分は q3 側から (0, x1, x2 XOR x0) となる。原文中の i は、秘密で最初に 1 が現れる添字 0 を指すと判断した。例のファイル名にある k011 は、回路では q3・q4 の X となるため、qni の q3、q4、q5 の順で鍵マスクを 110 に修正した。たとえば |000000> は |000110> に移る。公開 QASM と移植版の本文・採点は全 64 計算基底で、位相も含めて同じ作用になる。",
+  "derivation": "公開例で相殺する CNOT を消すと、c の成分は q3 側から 0、x1、x2 XOR x0 になる。c を標的に XOR し、公開 QASM と同じ q3 と q4 を反転する。",
+  "wrongExplanation": "q2 から q5 への CNOT を省き、c の末尾に必要な x2 の寄与を落とす。",
   "qubits": 6,
   "columns": 5,
   "artifacts": {
@@ -30,7 +30,7 @@
         "passed": 64
       },
       "checks": 64,
-      "convertedSha256": "sha256:85b5defa67bf9bd1561dd8f4ea84e2e7553467949c739228414643f3216f4151"
+      "convertedSha256": "sha256:a9cea5951c7c323989d84ce5fdfed135412001b413b9c8118d42dccec3e4cc7c"
     },
     "wrong": {
       "exit": 1,
@@ -40,14 +40,15 @@
         "failed": 32
       },
       "checks": 64,
-      "convertedSha256": "sha256:9f5da0de5c23ff4ceda1ac6cfa03423fa29e1d63c6487f186be93e2b67a503f7"
+      "convertedSha256": "sha256:43437a7680cec44289bc06e48a7ef1bc736a60eef8d4e12cb31e2c286e8e1bac"
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:1a6f85945b65c70fbce10671a0a448694bcb0a9d2bbb2625cf4a5f6606599de0",
-      "grading": "sha256:9d77bb7942628e37e012493bfd449d4cb69271a395d8df666ff9cf4dc25e4259",
-      "answer": "sha256:e364633c0ad613d4af3aacd99488000aa486aae34536bbc328434c714ef6972f",
-      "wrong": "sha256:0331954b4ad66e3408ab5b7d386180c12329b86e8f2f4f7f0ff72558468b3002"
+      "prompt": "sha256:d7e07870f55b5db10d1900cb5c65a6f1cf7a1ec4153817d5a1cbd9ae29f5087d",
+      "grading": "sha256:ac3e263ed910c20c3b6fbd92e35252d395740ff706423c21823bf3524c7ef6a6",
+      "answer": "sha256:d9dd047cf16b709e850fd6a30978cd7312f34c7de4aa071385a57879fa9b82a9",
+      "wrong": "sha256:b0ed88bae70f4c82ac3198720e3b006300ce652c1a9990620ce51c0df1a98eed"
     }
-  }
+  },
+  "sourceInstanceSha256": "sha256:6b28848a1cf82298826a0255bf49654748aa8d62a5e2528dd1826b3be327c1ea"
 }

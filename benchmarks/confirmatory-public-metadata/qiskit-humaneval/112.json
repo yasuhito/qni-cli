@@ -10,7 +10,7 @@
   "category": "multi-qubit-gates",
   "categoryLabel": "複数量子ビットゲート",
   "difficulty": "beginner",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は パウリ列 (XX,YZ,ZI)、時間 (π/7,π/5,−π/11)、反復 2。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "パウリ列 (XX, YZ, ZI) と時間 (π/7, π/5, −π/11) を固定した。上流の標準実装は各パウリ文字列から作った PauliEvolutionGate ごとに LieTrotter(reps) を適用し、順番に回路へ追加する。移植版でも、各項の時間を半分にした発展をその項の中で 2 回続けられることを本文に明記した。入出力を中立 JSON に合わせ、量子ビットは qni の q0 左端に統一した。全体位相は厳密に比較する。",
   "derivation": "各項は一つのパウリ積なので、同じ項の半時間発展を二回行うと全時間と等価。基底変換と CNOT で積を一線の Z 回転にまとめる。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 2,
@@ -42,8 +42,8 @@
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:60be41e9fbe051d6eee624d68a56c9bca4e26bf1fb38068946c352cd81ee13d2",
-      "grading": "sha256:c9e785e9de46191a97935a04ca9fa2f9be0eacc899c05644e8ca9af5a11b5d73",
+      "prompt": "sha256:b4949c7e90680b5e602ffefc17e93369d3aadb41d14e6ef13277e5123783a065",
+      "grading": "sha256:660d91affb115e61879391d302c29d4973b08dae114ae9c80c143f14a2dc8480",
       "answer": "sha256:124d8be74b8e14e8ed7fcda1a775936c506bd32de7ce0730ed78543a894186ed",
       "wrong": "sha256:cbec189bb1cdb04b6974e4a2cb291eb0fdd9b62b127811f4831c9d2334e489a8"
     }

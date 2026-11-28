@@ -22,7 +22,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|000011>"
+            - basis: "|000110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -34,7 +34,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|000010>"
+            - basis: "|000111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -46,7 +46,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|000001>"
+            - basis: "|000100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -58,7 +58,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|000000>"
+            - basis: "|000101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -70,7 +70,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|000111>"
+            - basis: "|000010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -82,7 +82,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|000110>"
+            - basis: "|000011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -94,7 +94,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|000101>"
+            - basis: "|000000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -106,7 +106,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|000100>"
+            - basis: "|000001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -118,7 +118,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|001010>"
+            - basis: "|001111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -130,7 +130,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|001011>"
+            - basis: "|001110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -142,7 +142,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|001000>"
+            - basis: "|001101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -154,7 +154,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|001001>"
+            - basis: "|001100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -166,7 +166,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|001110>"
+            - basis: "|001011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -178,7 +178,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|001111>"
+            - basis: "|001010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -190,7 +190,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|001100>"
+            - basis: "|001001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -202,7 +202,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|001101>"
+            - basis: "|001000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -214,7 +214,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|010001>"
+            - basis: "|010100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -226,7 +226,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|010000>"
+            - basis: "|010101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -238,7 +238,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|010011>"
+            - basis: "|010110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -250,7 +250,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|010010>"
+            - basis: "|010111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -262,7 +262,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|010101>"
+            - basis: "|010000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -274,7 +274,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|010100>"
+            - basis: "|010001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -286,7 +286,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|010111>"
+            - basis: "|010010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -298,7 +298,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|010110>"
+            - basis: "|010011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -310,7 +310,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|011000>"
+            - basis: "|011101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -322,7 +322,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|011001>"
+            - basis: "|011100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -334,7 +334,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|011010>"
+            - basis: "|011111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -346,7 +346,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|011011>"
+            - basis: "|011110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -358,7 +358,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|011100>"
+            - basis: "|011001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -370,7 +370,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|011101>"
+            - basis: "|011000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -382,7 +382,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|011110>"
+            - basis: "|011011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -394,7 +394,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|011111>"
+            - basis: "|011010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -406,7 +406,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|100010>"
+            - basis: "|100111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -418,7 +418,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|100011>"
+            - basis: "|100110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -430,7 +430,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|100000>"
+            - basis: "|100101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -442,7 +442,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|100001>"
+            - basis: "|100100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -454,7 +454,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|100110>"
+            - basis: "|100011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -466,7 +466,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|100111>"
+            - basis: "|100010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -478,7 +478,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|100100>"
+            - basis: "|100001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -490,7 +490,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|100101>"
+            - basis: "|100000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -502,7 +502,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|101011>"
+            - basis: "|101110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -514,7 +514,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|101010>"
+            - basis: "|101111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -526,7 +526,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|101001>"
+            - basis: "|101100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -538,7 +538,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|101000>"
+            - basis: "|101101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -550,7 +550,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|101111>"
+            - basis: "|101010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -562,7 +562,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|101110>"
+            - basis: "|101011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -574,7 +574,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|101101>"
+            - basis: "|101000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -586,7 +586,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|101100>"
+            - basis: "|101001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -598,7 +598,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|110000>"
+            - basis: "|110101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -610,7 +610,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|110001>"
+            - basis: "|110100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -622,7 +622,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|110010>"
+            - basis: "|110111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -634,7 +634,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|110011>"
+            - basis: "|110110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -646,7 +646,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|110100>"
+            - basis: "|110001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -658,7 +658,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|110101>"
+            - basis: "|110000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -670,7 +670,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|110110>"
+            - basis: "|110011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -682,7 +682,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|110111>"
+            - basis: "|110010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -694,7 +694,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|111001>"
+            - basis: "|111100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -706,7 +706,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|111000>"
+            - basis: "|111101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -718,7 +718,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|111011>"
+            - basis: "|111110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -730,7 +730,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|111010>"
+            - basis: "|111111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -742,7 +742,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|111101>"
+            - basis: "|111000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -754,7 +754,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|111100>"
+            - basis: "|111001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -766,7 +766,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|111111>"
+            - basis: "|111010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -778,7 +778,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|111110>"
+            - basis: "|111011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -786,7 +786,7 @@ grading_cases:
 
 # 指定した秘密と鍵から Simon オラクルを作る
 
-q0〜q2 に x、q3〜q5 に y を入力します。左から数えた秘密は s=101、鍵は b=011 です。x0=0 なら c=x、x0=1 なら c=x XOR s とし、x を保持して y を `y XOR c XOR b` に更新してください。
+q0〜q2 に x、q3〜q5 に y を入力します。秘密 s は q0、q1、q2 の順に 101 です。標的に加える鍵マスク b は q3、q4、q5 の順に 110 です。添字は 0 から数え、x0 は q0 にある x の最初のビットを指します。x0=0 なら c=x、x0=1 なら c=x XOR s とし、x を保持して y を `y XOR c XOR b` に更新してください。
 
 量子ビットは 6 本です。番号は 0 から始まり、ケットは左から q0、q1 の順です。補助量子ビットは使いません。全体位相も含め、指定された写像または状態に一致させてください。 測定を使わないでください。
 
@@ -796,4 +796,4 @@ q0〜q2 に x、q3〜q5 に y を入力します。左から数えた秘密は s
 
 出典 simon-oracle · [原文](https://github.com/EstelYang/QCircuitBench/blob/bdeb8c4e7e64935e684cff604d6739415eec8329/Oracle_Construction/Quantum_Logic_Synthesis/simon/simon_description.txt) · [MIT](../../confirmatory-public-metadata/licenses/qcircuit-bench.txt) · Rui Yang and Ziruo Wang
 
-改変版。 本文中の未定義の i を、直前で定義される秘密の最初の 1 の位置として明示した。GitHub で MIT 表示のある公開例を採用し、ZIP 限定のデータを使っていない。 固定化した古典入力と幅は GitHub の n3、s101、k011 の具体例。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。
+改変版。 固定コミットの [公開 QASM 例](https://github.com/EstelYang/QCircuitBench/blob/bdeb8c4e7e64935e684cff604d6739415eec8329/Oracle_Construction/Quantum_Logic_Synthesis/simon/simon_n3/s101/simon_n3_s101_k011.qasm#L3-L13) は引数を q[0] から q[5] の順に渡す。q0 から q3 への CNOT は 2 回で相殺し、q0 から q5 への CNOT が残るため、c の成分は q3 側から (0, x1, x2 XOR x0) となる。原文中の i は、秘密で最初に 1 が現れる添字 0 を指すと判断した。例のファイル名にある k011 は、回路では q3・q4 の X となるため、qni の q3、q4、q5 の順で鍵マスクを 110 に修正した。たとえば |000000> は |000110> に移る。公開 QASM と移植版の本文・採点は全 64 計算基底で、位相も含めて同じ作用になる。

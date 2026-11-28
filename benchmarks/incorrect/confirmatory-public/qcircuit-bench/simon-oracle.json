@@ -12,11 +12,11 @@
     },
     {
       "gate": "X",
-      "targets": [4]
+      "targets": [3]
     },
     {
       "gate": "X",
-      "targets": [5]
+      "targets": [4]
     }
   ]
 }
