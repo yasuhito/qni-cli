@@ -9,7 +9,7 @@
   "category": "preparing-states",
   "categoryLabel": "状態準備",
   "difficulty": "intermediate",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 基底列 (Z,Z,X,X)、ビット列 1001。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 基底列 (Z,Z,X,X)、ビット列 1001。 量子ビットの表示順は qni の q0 左端に統一。全体位相は同一視。",
   "derivation": "1 に対応する位置で X を適用し、X 基底の位置だけ H を後から適用する。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 4,
@@ -41,8 +41,8 @@
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:8b93c149c87e9c41c5bb3d0670882780e5267c96ada8bffa1decd8805eadcbb2",
-      "grading": "sha256:ef243034f933ca15f47285a0b023c0e28ba7e6d105ca491ac1191faf81bfbe4d",
+      "prompt": "sha256:97dd00b7f6e0c79445b62f8230fe28e759800af3c35244a30c8734392d2b4b91",
+      "grading": "sha256:da6374121e33c24d0749248c48c2d34d4071cb7fbb2ffc30d82fb208181f7707",
       "answer": "sha256:bc7be946164ae4b90c092e469d6a172c101270e0b84d3b0ce2ea399c73dcb552",
       "wrong": "sha256:03192e2218709d268813db3a41304dd71033b8f6ccd0773383faaab5015c2d84"
     }

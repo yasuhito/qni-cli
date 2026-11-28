@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/solving-sat/sat-clause",
+  "inputId": "solving_sat__sat_clause",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/solving_sat/sat_clause/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は N=4、節 x₀ ∨ ¬x₁ ∨ x₃。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "本文の述語を真理値表にし、各入力ビットの積の排他的論理和に展開する。真になる積ごとに標的への制御 X を適用する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 5,
+  "columns": 5,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/solving-sat/sat-clause.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/solving-sat/sat-clause.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/solving-sat/sat-clause.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/solving-sat/sat-clause.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 32
+      },
+      "checks": 32,
+      "convertedSha256": "sha256:6a7c01c837ab7222579cc1368bc35b5e95740389a24ab96ff1cb640af466bb72"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 32
+      },
+      "checks": 32,
+      "convertedSha256": "sha256:c2901ca93d5dc3aba1ea5eb62aef01133765872d37431ffc66ef59817ae4a0b0"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:7f7831859021de063e7a0aca1dbe25c072e9dece32c4561c77808c8e5df282d7",
+      "grading": "sha256:0087ab0f85aa3d263dbfb0096e200c2a364c0590612653b50ed7c4146d441ed8",
+      "answer": "sha256:60143c1d959848d5a4c412ec6ceb4f8c7ae7333c7a590052d83cbc47589fe4f7",
+      "wrong": "sha256:a71339f9b7415031c20bcccfec8a4fec3a1e6751ddbdec614ef32a4f13ae5460"
+    }
+  }
+}

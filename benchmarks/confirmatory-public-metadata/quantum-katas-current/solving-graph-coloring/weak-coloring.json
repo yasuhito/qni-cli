@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/solving-graph-coloring/weak-coloring",
+  "inputId": "solving_graph_coloring__weak_coloring",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/solving_graph_coloring/weak_coloring/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 3 頂点の三角形。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "本文の述語を真理値表にし、各入力ビットの積の排他的論理和に展開する。真になる積ごとに標的への制御 X を適用する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 7,
+  "columns": 48,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/solving-graph-coloring/weak-coloring.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/solving-graph-coloring/weak-coloring.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/solving-graph-coloring/weak-coloring.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/solving-graph-coloring/weak-coloring.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 128
+      },
+      "checks": 128,
+      "convertedSha256": "sha256:e7b097ac22e5428b071a3fd08c199338b1ff9921468661fc1ba89a32d2017045"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 64,
+        "failed": 64
+      },
+      "checks": 128,
+      "convertedSha256": "sha256:c0ad8c9f01718ed8f3d4a25478580084d18315e1f692030cae475310b089d19a"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:f8574b39ac0fe126a6ec4f64b42b45726bfa7504278a883d477c40512c2842f4",
+      "grading": "sha256:1e7775c1d78235cc0e36aa2cb7e7214bd728646d05c2cd4af47fe4432be3c423",
+      "answer": "sha256:0d2780e848f3b8078d9c9a5ef02836835399d0ddcd2d90b71ef027ebb578e960",
+      "wrong": "sha256:d143dfdc2bd83acb16c8b233dc5f225c09c7a04bf26731286edcb82b6321bd24"
+    }
+  }
+}

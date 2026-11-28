@@ -9,7 +9,7 @@
   "category": "preparing-states",
   "categoryLabel": "状態準備",
   "difficulty": "beginner",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は同一視。",
   "derivation": "両線を H で等振幅にし、q0 の 1 に π/2、q1 の 1 に π/4 の位相を付ける。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 2,
@@ -41,8 +41,8 @@
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:e6432bdd2372b2411b93c7598785dd5f651d23d21514eb2b9136d8fc3a110cd2",
-      "grading": "sha256:67b268f1fcd37d168cda451ebdbd4837ab223e112adf633defee6155ead63f05",
+      "prompt": "sha256:5e4414e3e10a96cf41ad5502de7ab4c807d85fb2305c595364b528fa5a75173a",
+      "grading": "sha256:7aff00cb57540d04def53e283cfa49ce2e99e1af761b954669f9e5f877ced512",
       "answer": "sha256:20f6e5733fd7677891201bb9304c2dbba4b78f8da6726fb9b0afda47e7e59dc8",
       "wrong": "sha256:5f59a148ea6bf5d1c75288a9e050d8533626c1f458a839a38261fcc6571c3bfd"
     }

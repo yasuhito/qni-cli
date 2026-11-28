@@ -1,0 +1,54 @@
+{
+  "operations": [
+    {
+      "gate": "GlobalPhase",
+      "targets": [0],
+      "angle": "2*pi"
+    },
+    {
+      "gate": "X",
+      "targets": [0]
+    },
+    {
+      "gate": "X",
+      "targets": [1]
+    },
+    {
+      "gate": "X",
+      "targets": [3]
+    },
+    {
+      "gate": "X",
+      "targets": [4]
+    },
+    {
+      "gate": "H",
+      "targets": [4]
+    },
+    {
+      "gate": "MCX",
+      "targets": [4],
+      "controls": [0, 1, 3]
+    },
+    {
+      "gate": "H",
+      "targets": [4]
+    },
+    {
+      "gate": "X",
+      "targets": [4]
+    },
+    {
+      "gate": "X",
+      "targets": [3]
+    },
+    {
+      "gate": "X",
+      "targets": [1]
+    },
+    {
+      "gate": "X",
+      "targets": [0]
+    }
+  ]
+}

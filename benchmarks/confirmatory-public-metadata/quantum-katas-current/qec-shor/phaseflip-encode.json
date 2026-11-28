@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/qec-shor/phaseflip-encode",
+  "inputId": "qec_shor__phaseflip_encode",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/qec_shor/phaseflip_encode/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "multi-qubit-gates",
+  "categoryLabel": "複数量子ビットゲート",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "計算基底の反復符号を作った後、3 線すべてを H で X 基底へ移す。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 3,
+  "columns": 5,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/qec-shor/phaseflip-encode.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/qec-shor/phaseflip-encode.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/qec-shor/phaseflip-encode.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/qec-shor/phaseflip-encode.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 3
+      },
+      "checks": 3,
+      "convertedSha256": "sha256:66882da4d7482f5df31aaa674f1f0d64afcbf392f3e70aac38fedf2ab6ee5bba"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 1,
+        "failed": 2
+      },
+      "checks": 3,
+      "convertedSha256": "sha256:43e4496e03990c2fa171a757d3d1b9c79e08118107c9f818b0529c84edec9900"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:4114f5663612ec741bd52497fcae3877b7ed89dfc57df0f623fbd499d8e3f681",
+      "grading": "sha256:d8b5161bb6e7d79585dc5418bcb98bceb2e3cf03d9ec4c21cec6c10edd405ca2",
+      "answer": "sha256:3f3d60746e54e63a40b8a8e74dad5875f5c2e713174170334a52a82af5123618",
+      "wrong": "sha256:dc9640320cb7bf3398859f7251645fda33a869fda4671bfde049f9b54db1c3a5"
+    }
+  }
+}

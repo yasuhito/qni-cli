@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/solving-graph-coloring/color-equality",
+  "inputId": "solving_graph_coloring__color_equality",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/solving_graph_coloring/color_equality/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 2 頂点、各 2 ビット。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "本文の述語を真理値表にし、各入力ビットの積の排他的論理和に展開する。真になる積ごとに標的への制御 X を適用する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 5,
+  "columns": 9,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/solving-graph-coloring/color-equality.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/solving-graph-coloring/color-equality.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/solving-graph-coloring/color-equality.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/solving-graph-coloring/color-equality.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 32
+      },
+      "checks": 32,
+      "convertedSha256": "sha256:ac4ece23c698485b3ab7be2df9c1f490e75475ebe9b2f564928fde68324089b1"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 32
+      },
+      "checks": 32,
+      "convertedSha256": "sha256:7cd98eed3100ec418b62189732830e1b15913109e848986eb7b87079a6125402"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:4c2b158726de1fa00982cb36335991c134ba7f986c06ee5fc3074f14dfbf6cbc",
+      "grading": "sha256:340f5acd485e620733360339458284465959c7b957db08509e2b74b2ee23642e",
+      "answer": "sha256:ad7a294c321e8187f55145ba2ab83087a36ce4ae839f560e1f4e962c5b917630",
+      "wrong": "sha256:0013a71138323e0b7a1e46a99dae83307d30468d20210829384c0e034867405c"
+    }
+  }
+}

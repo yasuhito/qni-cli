@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quantum-katas-current/teleportation/measurement-free-teleportation",
+  "inputId": "teleportation__measurement_free_teleportation",
+  "source": "https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/teleportation/measurement_free_teleportation/index.md",
+  "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt",
+  "category": "multi-qubit-gates",
+  "categoryLabel": "複数量子ビットゲート",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は同一視。",
+  "derivation": "送信側のベル基底変換を行った後、測定で得るはずだったビットをそのまま量子制御にし、受信側を補正する。各パウリ固有状態の転送を、受信側の期待値で確認する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 3,
+  "columns": 4,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/teleportation/measurement-free-teleportation.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-current/teleportation/measurement-free-teleportation.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-current/teleportation/measurement-free-teleportation.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-current/teleportation/measurement-free-teleportation.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 4
+      },
+      "checks": 4,
+      "convertedSha256": "sha256:c573b0e01cd00b149d4113f670f40c3f59553bbb7b758ca99cfe79c7cd397b5a"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 1,
+        "failed": 3
+      },
+      "checks": 4,
+      "convertedSha256": "sha256:df0f260fd9567812cb4e58cacc519103737385217d3da1f1abb6be3ab38f208c"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:1a7b4b8cb3bad0f95308467a98bd5dc8eba39fccdf992f94b74ce13cf7e56664",
+      "grading": "sha256:52b857bb781d1a0248036e23425a49e61c75290d8af734f6652c3ddd69ca95c7",
+      "answer": "sha256:455b0a3f0456cd3d76c7fbc3a1dfd75f5936852466ee98123709b52254a3b827",
+      "wrong": "sha256:9d60aaf3103e515359ccc9b260eb2fd7b7cd61ebf689e0c9d24489d123563fe0"
+    }
+  }
+}

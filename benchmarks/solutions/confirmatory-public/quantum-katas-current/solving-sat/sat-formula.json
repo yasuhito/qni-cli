@@ -1,0 +1,38 @@
+{
+  "operations": [
+    {
+      "gate": "X",
+      "targets": [4]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [4],
+      "controls": [0]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [4],
+      "controls": [1]
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [4],
+      "controls": [1, 2]
+    },
+    {
+      "gate": "MCX",
+      "targets": [4],
+      "controls": [0, 1, 2]
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [4],
+      "controls": [0, 3]
+    },
+    {
+      "gate": "MCX",
+      "targets": [4],
+      "controls": [0, 1, 3]
+    }
+  ]
+}
