@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quantum-katas-legacy/qft/1-6",
+  "inputId": "QFT/1.6",
+  "source": "https://github.com/microsoft/QuantumKatas/blob/1a4740ff70ceffebde73d1434b2dedbe27643300/QFT/Tasks.qs#L97",
+  "revision": "1a4740ff70ceffebde73d1434b2dedbe27643300",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-legacy.txt",
+  "category": "qft",
+  "categoryLabel": "量子フーリエ変換",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は N=5。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "両端の対と、その内側の対をそれぞれ交換する。中央の線はそのまま残す。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 5,
+  "columns": 2,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-legacy/qft/1-6.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-legacy/qft/1-6.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-legacy/qft/1-6.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-legacy/qft/1-6.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 32
+      },
+      "checks": 32,
+      "convertedSha256": "sha256:3f0cf2bf6652e08e9d0c12053c1f865e7e3c447b79af3c4f5957cf49e2d67946"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 16,
+        "failed": 16
+      },
+      "checks": 32,
+      "convertedSha256": "sha256:2b77b087004ea55913b98689c58fd35d30daf45cd737d36e9ef9ebcc2dc5e21c"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:5093f510e6b0d4cc2f9b327037ec11ab38456c88c1ef53c47ea28a45f1a5735a",
+      "grading": "sha256:3f9d0686b6a0332689e79d1aef6aaa45c1caa5dc42e8352f509154a169237de6",
+      "answer": "sha256:066f3c79ddba8e379dead9411d5eb0895d57cb7a172e4a01de6820616a046fd8",
+      "wrong": "sha256:2d44c5e7a03737ac7fb631d2b8dc2d226d29f32be0b1992ce2fa442dab94d8e6"
+    }
+  }
+}

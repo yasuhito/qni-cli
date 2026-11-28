@@ -1,0 +1,17 @@
+{
+  "operations": [
+    {
+      "gate": "X",
+      "targets": [0]
+    },
+    {
+      "gate": "Y",
+      "targets": [1]
+    },
+    {
+      "gate": "GlobalPhase",
+      "targets": [0],
+      "angle": "2*pi"
+    }
+  ]
+}

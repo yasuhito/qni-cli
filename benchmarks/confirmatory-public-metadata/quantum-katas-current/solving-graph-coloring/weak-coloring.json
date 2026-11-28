@@ -9,11 +9,11 @@
   "category": "reversible-computation",
   "categoryLabel": "可逆計算・オラクル",
   "difficulty": "advanced",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 3 頂点の三角形。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 3 頂点の経路。端点がそれぞれ中央と異なる必要がある全頂点の検査を保ち、中央 1 頂点だけを検査する課題と区別した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
   "derivation": "本文の述語を真理値表にし、各入力ビットの積の排他的論理和に展開する。真になる積ごとに標的への制御 X を適用する。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 7,
-  "columns": 48,
+  "columns": 38,
   "artifacts": {
     "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/solving-graph-coloring/weak-coloring.md",
     "grading": "benchmarks/confirmatory-public/quantum-katas-current/solving-graph-coloring/weak-coloring.md",
@@ -28,7 +28,7 @@
         "passed": 128
       },
       "checks": 128,
-      "convertedSha256": "sha256:e7b097ac22e5428b071a3fd08c199338b1ff9921468661fc1ba89a32d2017045"
+      "convertedSha256": "sha256:f5c12bf8a45ba41fb1c4bd91780b982d662f38f40645a6a3a66ab91877b93c32"
     },
     "wrong": {
       "exit": 1,
@@ -38,14 +38,14 @@
         "failed": 64
       },
       "checks": 128,
-      "convertedSha256": "sha256:c0ad8c9f01718ed8f3d4a25478580084d18315e1f692030cae475310b089d19a"
+      "convertedSha256": "sha256:269c8c4a509d26088a58b1388a2ea014120ac67e92f0586d6d73671539b0ff1c"
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:f8574b39ac0fe126a6ec4f64b42b45726bfa7504278a883d477c40512c2842f4",
-      "grading": "sha256:1e7775c1d78235cc0e36aa2cb7e7214bd728646d05c2cd4af47fe4432be3c423",
-      "answer": "sha256:0d2780e848f3b8078d9c9a5ef02836835399d0ddcd2d90b71ef027ebb578e960",
-      "wrong": "sha256:d143dfdc2bd83acb16c8b233dc5f225c09c7a04bf26731286edcb82b6321bd24"
+      "prompt": "sha256:2575084d4153279c2cedf484842bc50548f511bf58a15d7f5c6f7f973cc50f77",
+      "grading": "sha256:532a6dc6f1e333b0c58c7d0745ad3672e9c86b81ae0baa7f422e118a51bfdd0e",
+      "answer": "sha256:cc5ce0f2b19f510b8425a3968cacb619af705f96ff78910dc20fe94a1bfb17e8",
+      "wrong": "sha256:a3ff7e04a561d96317911cfad3ffb5ac8a9bab061cf39f4352908c8af4c07615"
     }
   }
 }

@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quantum-katas-legacy/deutschjozsaalgorithm/1-7",
+  "inputId": "DeutschJozsaAlgorithm/1.7",
+  "source": "https://github.com/microsoft/QuantumKatas/blob/1a4740ff70ceffebde73d1434b2dedbe27643300/DeutschJozsaAlgorithm/Tasks.qs#L126",
+  "revision": "1a4740ff70ceffebde73d1434b2dedbe27643300",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-legacy.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 検索線 5 本、接頭部 010。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "述語が真になる入力を求め、論理式を排他的論理和で合成して標的へ XOR する。検索線を出力の一部として保持する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 6,
+  "columns": 7,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-legacy/deutschjozsaalgorithm/1-7.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-legacy/deutschjozsaalgorithm/1-7.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-legacy/deutschjozsaalgorithm/1-7.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-legacy/deutschjozsaalgorithm/1-7.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 64
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:9e9424543bd4b4cfc74b1daf17a7573d16f55c579ed43b39834d8092d99a80db"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 32,
+        "failed": 32
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:4a58df14869dc33c806509c23fb2d1c739be9ea856c77ea52a19b9aa476d2b04"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:5f48fdbc3b3a1fccaee692c3826147373d058474a68a5dd5de5d474fdcc7e0d2",
+      "grading": "sha256:a49600f67efb68f8c8adaa7e3f20695e8119e361adab248ced461ab9e9beb687",
+      "answer": "sha256:b1e4d1facf3a35a28df5be747795196dac36a13d49782b137bac356636a8cd2a",
+      "wrong": "sha256:80950f4e5b4755fd0cf386386f4b3a59f2e5196de7786d49ba1abdcef0b2f12b"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-legacy/deutschjozsaalgorithm/1-1",
+  "inputId": "DeutschJozsaAlgorithm/1.1",
+  "source": "https://github.com/microsoft/QuantumKatas/blob/1a4740ff70ceffebde73d1434b2dedbe27643300/DeutschJozsaAlgorithm/Tasks.qs#L40",
+  "revision": "1a4740ff70ceffebde73d1434b2dedbe27643300",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-legacy.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 検索線 3 本、f=0。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "すべての入力でゼロの排他的論理和を取るため、恒等作用になる。",
+  "wrongExplanation": "本来変化しない線を反転する回路。",
+  "qubits": 4,
+  "columns": 0,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-legacy/deutschjozsaalgorithm/1-1.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-legacy/deutschjozsaalgorithm/1-1.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-legacy/deutschjozsaalgorithm/1-1.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-legacy/deutschjozsaalgorithm/1-1.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 16
+      },
+      "checks": 16,
+      "convertedSha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 16
+      },
+      "checks": 16,
+      "convertedSha256": "sha256:dc8cf4bea65c41d5c48ce13c3c0acc8c9cbc456bd18bb3af9a158a8beb67a268"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:d39587477d10679a5f9788770c0f9bc460aa96e67e80a506f0296de941ed0f7d",
+      "grading": "sha256:8d0b605008d99f4efae70837867bca3db2de6cf133a214e08db42807b88fb8d2",
+      "answer": "sha256:52717451535071393f53cfa2141e385baa2b890ddff67bac6584fe61af3e65ec",
+      "wrong": "sha256:edab1a16957393070a80f22a4402b05b42af221968c99bad7f3ad4f5122d7b10"
+    }
+  }
+}

@@ -1,29 +1,9 @@
 {
   "operations": [
     {
-      "gate": "CNOT",
-      "targets": [6],
-      "controls": [1]
-    },
-    {
-      "gate": "Toffoli",
-      "targets": [6],
-      "controls": [0, 1]
-    },
-    {
-      "gate": "CNOT",
-      "targets": [6],
-      "controls": [2]
-    },
-    {
       "gate": "Toffoli",
       "targets": [6],
       "controls": [0, 2]
-    },
-    {
-      "gate": "Toffoli",
-      "targets": [6],
-      "controls": [1, 2]
     },
     {
       "gate": "MCX",
@@ -34,11 +14,6 @@
       "gate": "CNOT",
       "targets": [6],
       "controls": [3]
-    },
-    {
-      "gate": "Toffoli",
-      "targets": [6],
-      "controls": [0, 3]
     },
     {
       "gate": "Toffoli",
@@ -71,11 +46,6 @@
       "controls": [0, 1, 2, 3]
     },
     {
-      "gate": "CNOT",
-      "targets": [6],
-      "controls": [4]
-    },
-    {
       "gate": "Toffoli",
       "targets": [6],
       "controls": [0, 4]
@@ -99,11 +69,6 @@
       "gate": "MCX",
       "targets": [6],
       "controls": [1, 2, 4]
-    },
-    {
-      "gate": "Toffoli",
-      "targets": [6],
-      "controls": [3, 4]
     },
     {
       "gate": "MCX",
@@ -131,11 +96,6 @@
       "controls": [1, 2, 3, 4]
     },
     {
-      "gate": "CNOT",
-      "targets": [6],
-      "controls": [5]
-    },
-    {
       "gate": "Toffoli",
       "targets": [6],
       "controls": [0, 5]
@@ -149,11 +109,6 @@
       "gate": "MCX",
       "targets": [6],
       "controls": [0, 1, 5]
-    },
-    {
-      "gate": "Toffoli",
-      "targets": [6],
-      "controls": [2, 5]
     },
     {
       "gate": "MCX",
@@ -189,11 +144,6 @@
       "gate": "MCX",
       "targets": [6],
       "controls": [0, 2, 3, 5]
-    },
-    {
-      "gate": "Toffoli",
-      "targets": [6],
-      "controls": [4, 5]
     },
     {
       "gate": "MCX",

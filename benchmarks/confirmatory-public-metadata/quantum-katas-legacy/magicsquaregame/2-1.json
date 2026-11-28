@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-legacy/magicsquaregame/2-1",
+  "inputId": "MagicSquareGame/2.1",
+  "source": "https://github.com/microsoft/QuantumKatas/blob/1a4740ff70ceffebde73d1434b2dedbe27643300/MagicSquareGame/Tasks.qs#L109",
+  "revision": "1a4740ff70ceffebde73d1434b2dedbe27643300",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-legacy.txt",
+  "category": "superposition",
+  "categoryLabel": "重ね合わせ",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "交差する対に対して、それぞれ最初の線に H、次に対をつなぐ CNOT を適用する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 4,
+  "columns": 4,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-legacy/magicsquaregame/2-1.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-legacy/magicsquaregame/2-1.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-legacy/magicsquaregame/2-1.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-legacy/magicsquaregame/2-1.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:4e2c4441f9c95d9bc2e8ee533ef1d9dbb158303441352d5e46da251ac46249d4"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:85c210eae24c49d6e31516a5100471ab1fcdc6363b9c15feaab9732b6c877d4c"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:558575566aec877c48a42e67435609a8fd912eae9a26f0416c6e7e2583f4ed4e",
+      "grading": "sha256:f0118e3aa5bcd671967e347f17d00c9b60482ec4aa523403ed07847641cf4970",
+      "answer": "sha256:8e4504766dd534dfbf02f2d90479d7e5f88fbd7a9ab598755c911b718959a2c4",
+      "wrong": "sha256:d55039e0e53d483b8d5188dab3b55f541253be724d9064388e59dade5b5d524e"
+    }
+  }
+}

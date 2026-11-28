@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-legacy/magicsquaregame/2-3",
+  "inputId": "MagicSquareGame/2.3",
+  "source": "https://github.com/microsoft/QuantumKatas/blob/1a4740ff70ceffebde73d1434b2dedbe27643300/MagicSquareGame/Tasks.qs#L140",
+  "revision": "1a4740ff70ceffebde73d1434b2dedbe27643300",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-legacy.txt",
+  "category": "multi-qubit-gates",
+  "categoryLabel": "複数量子ビットゲート",
+  "difficulty": "beginner",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 原題の例 (−1,[X,Y])。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "テンソル積の二因子を対応する線に適用し、全体位相 −1 を与える。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 2,
+  "columns": 3,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-legacy/magicsquaregame/2-3.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-legacy/magicsquaregame/2-3.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-legacy/magicsquaregame/2-3.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-legacy/magicsquaregame/2-3.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:535709718e3e1a1609296acfc12bb01f5b99fed283a15a4176c987e565d675c7"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:53984cc93b12f62803edd9ed93ad97eb48857be7278a4beb69270fcaac6c9297"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:bd530977dd06b9f7ca99b25f77328fe38d77eec9d69655d3bb05c6806bcee004",
+      "grading": "sha256:97b2c1bc43effa485ef2ddccdfc2b29b552afe5818b11f0c72ee6a8b3c244d90",
+      "answer": "sha256:76c9a8157340ddb74cdfc67dde281368e98375f9526d9be113e4197a5a7889bd",
+      "wrong": "sha256:1aa00fd0b88e3ee69fa8d795ad12d00421e30cfd69c7093828010f9c075b8c30"
+    }
+  }
+}

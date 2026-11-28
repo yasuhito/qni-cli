@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quantum-katas-legacy/ripplecarryadder/1-6",
+  "inputId": "RippleCarryAdder/1.6",
+  "source": "https://github.com/microsoft/QuantumKatas/blob/1a4740ff70ceffebde73d1434b2dedbe27643300/RippleCarryAdder/Tasks.qs#L123",
+  "revision": "1a4740ff70ceffebde73d1434b2dedbe27643300",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-legacy.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 2 ビットの入力二つ、和 2 ビット、桁上がり 1 ビット。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "ゼロの出力へ、a と b の各ビットを桁上がり付きで足す。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 7,
+  "columns": 10,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-legacy/ripplecarryadder/1-6.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-legacy/ripplecarryadder/1-6.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-legacy/ripplecarryadder/1-6.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-legacy/ripplecarryadder/1-6.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 16
+      },
+      "checks": 16,
+      "convertedSha256": "sha256:27c8ac19cc52de081c3d72b8aace97fce27599f959c56d53456dd183a15ab4e7"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 8,
+        "failed": 8
+      },
+      "checks": 16,
+      "convertedSha256": "sha256:de20cc26a71a981f933467bc9822bc9da5b935f03917c76d197a6281a51f2441"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:c5891df9d00707ec1ce059266d497a133b2d85eaddab8cf678c58a737002f779",
+      "grading": "sha256:718d80ba65489bc538ef327d3fd5255fea5ac134c811efc5143238b963ccaea5",
+      "answer": "sha256:764e4f19628cff39bef1f89328b1df6cd8ad243542096aab8ac73decb31b9ed5",
+      "wrong": "sha256:57e65c8194e729e10d447af045c894524bcaa5e9626b06dd196c92e542a638fc"
+    }
+  }
+}

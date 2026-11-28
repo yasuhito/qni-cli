@@ -1,6 +1,6 @@
 ---
 id: confirmatory-public/quantum-katas-current/solving-graph-coloring/weak-coloring
-title: 三角形全体の弱彩色を標識する
+title: 経路グラフ全体の弱彩色を標識する
 source: https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/solving_graph_coloring/weak_coloring/index.md
 qubits: 7
 family: reversible-computation
@@ -46,7 +46,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0000011>"
+            - basis: "|0000010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -58,7 +58,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0000010>"
+            - basis: "|0000011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -70,7 +70,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0000101>"
+            - basis: "|0000100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -82,7 +82,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0000100>"
+            - basis: "|0000101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -94,7 +94,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0000111>"
+            - basis: "|0000110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -106,7 +106,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0000110>"
+            - basis: "|0000111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -142,7 +142,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0001011>"
+            - basis: "|0001010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -154,7 +154,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0001010>"
+            - basis: "|0001011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -262,7 +262,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0010101>"
+            - basis: "|0010100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -274,7 +274,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0010100>"
+            - basis: "|0010101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -382,7 +382,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0011111>"
+            - basis: "|0011110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -394,7 +394,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0011110>"
+            - basis: "|0011111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -406,7 +406,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0100001>"
+            - basis: "|0100000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -418,7 +418,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0100000>"
+            - basis: "|0100001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -502,7 +502,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0101001>"
+            - basis: "|0101000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -514,7 +514,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0101000>"
+            - basis: "|0101001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -550,7 +550,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0101101>"
+            - basis: "|0101100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -562,7 +562,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0101100>"
+            - basis: "|0101101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -574,7 +574,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0101111>"
+            - basis: "|0101110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -586,7 +586,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0101110>"
+            - basis: "|0101111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -646,7 +646,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0110101>"
+            - basis: "|0110100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -658,7 +658,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0110100>"
+            - basis: "|0110101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -766,7 +766,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0111111>"
+            - basis: "|0111110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -778,7 +778,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|0111110>"
+            - basis: "|0111111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -790,7 +790,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1000001>"
+            - basis: "|1000000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -802,7 +802,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1000000>"
+            - basis: "|1000001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -910,7 +910,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1001011>"
+            - basis: "|1001010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -922,7 +922,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1001010>"
+            - basis: "|1001011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -982,7 +982,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1010001>"
+            - basis: "|1010000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -994,7 +994,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1010000>"
+            - basis: "|1010001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1006,7 +1006,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1010011>"
+            - basis: "|1010010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1018,7 +1018,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1010010>"
+            - basis: "|1010011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1054,7 +1054,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1010111>"
+            - basis: "|1010110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1066,7 +1066,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1010110>"
+            - basis: "|1010111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1150,7 +1150,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1011111>"
+            - basis: "|1011110>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1162,7 +1162,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1011110>"
+            - basis: "|1011111>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1174,7 +1174,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1100001>"
+            - basis: "|1100000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1186,7 +1186,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1100000>"
+            - basis: "|1100001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1294,7 +1294,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1101011>"
+            - basis: "|1101010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1306,7 +1306,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1101010>"
+            - basis: "|1101011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1414,7 +1414,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1110101>"
+            - basis: "|1110100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1426,7 +1426,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1110100>"
+            - basis: "|1110101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1462,7 +1462,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1111001>"
+            - basis: "|1111000>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1474,7 +1474,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1111000>"
+            - basis: "|1111001>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1486,7 +1486,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1111011>"
+            - basis: "|1111010>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1498,7 +1498,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1111010>"
+            - basis: "|1111011>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1510,7 +1510,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1111101>"
+            - basis: "|1111100>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1522,7 +1522,7 @@ grading_cases:
       items:
         - type: run
           expected:
-            - basis: "|1111100>"
+            - basis: "|1111101>"
               amplitude:
                 real: 1
                 imaginary: 0
@@ -1552,9 +1552,9 @@ grading_cases:
                 imaginary: 0
 ---
 
-# 三角形全体の弱彩色を標識する
+# 経路グラフ全体の弱彩色を標識する
 
-任意の基底入力 `|x₀…x5 y>` に対し、辺 (0,1)、(1,2)、(0,2) を持つ三角形の各頂点に、色が異なる隣接頂点が一つ以上ある。各頂点の色は先頭から 2 ビットずつで表す場合だけ標的 q6 を反転してください。検索線 q0〜q5 を保持し、重ね合わせでも同じ線形写像として作用させてください。
+任意の基底入力 `|x₀…x5 y>` に対し、辺 (0,1)、(1,2) を持つ経路の各頂点に、色が異なる隣接頂点が一つ以上ある。各頂点の色は先頭から 2 ビットずつで表す場合だけ標的 q6 を反転してください。検索線 q0〜q5 を保持し、重ね合わせでも同じ線形写像として作用させてください。
 
 量子ビットは 7 本です。番号は 0 から始まり、ケットは左から q0、q1 の順です。補助量子ビットは使いません。全体位相も含め、指定された写像または状態に一致させてください。 測定を使わないでください。
 
@@ -1564,4 +1564,4 @@ grading_cases:
 
 出典 solving_graph_coloring__weak_coloring · [原文](https://github.com/microsoft/qsharp/blob/0e58afc2fbb3fb8db806412b045acc0c675f8ce3/katas/content/solving_graph_coloring/weak_coloring/index.md) · [MIT](../../../confirmatory-public-metadata/licenses/quantum-katas-current.txt) · Microsoft Corporation
 
-改変版。 入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 3 頂点の三角形。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。
+改変版。 入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 3 頂点の経路。端点がそれぞれ中央と異なる必要がある全頂点の検査を保ち、中央 1 頂点だけを検査する課題と区別した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。

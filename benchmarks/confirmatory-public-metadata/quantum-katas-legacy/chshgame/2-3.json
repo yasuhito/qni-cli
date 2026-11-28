@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-legacy/chshgame/2-3",
+  "inputId": "CHSHGame/2.3",
+  "source": "https://github.com/microsoft/QuantumKatas/blob/1a4740ff70ceffebde73d1434b2dedbe27643300/CHSHGame/Tasks.qs#L102",
+  "revision": "1a4740ff70ceffebde73d1434b2dedbe27643300",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-legacy.txt",
+  "category": "single-qubit-gates",
+  "categoryLabel": "単一量子ビットゲート",
+  "difficulty": "beginner",
+  "changes": "上流の本文の π/8 は状態ベクトルの実振幅平面の回転として明示し、上流の標準解と Tests.qs が要求する Ry(−π/4) とそろえた。 固定化した古典入力と幅は 方向入力を時計回りに固定。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "実振幅平面の回転角は Ry の角度の半分。時計回りの実平面角 −π/8 は Ry(−π/4) になる。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 1,
+  "columns": 1,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-legacy/chshgame/2-3.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-legacy/chshgame/2-3.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-legacy/chshgame/2-3.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-legacy/chshgame/2-3.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:b1abc44c1f5cbf9875e1256098a44f51adfdb43a2a25e6312792f7f116f4935c"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:de47f750cc297b157c0c194f992b8774b06e399ff98e497a6b12f69eaafb533b",
+      "grading": "sha256:5f9678e48b98f0561a5f17ef7d067b35c279a8de995de65aa91dc5314caa8995",
+      "answer": "sha256:fcf6fdd1bfa85c330c09422ed8d4113fda97c4cf8500463d4ee05ae4eef3a642",
+      "wrong": "sha256:52717451535071393f53cfa2141e385baa2b890ddff67bac6584fe61af3e65ec"
+    }
+  }
+}

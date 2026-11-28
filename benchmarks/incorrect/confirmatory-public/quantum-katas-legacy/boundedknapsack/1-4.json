@@ -1,0 +1,14 @@
+{
+  "operations": [
+    {
+      "gate": "Toffoli",
+      "targets": [4],
+      "controls": [2, 3]
+    },
+    {
+      "gate": "MCX",
+      "targets": [4],
+      "controls": [0, 1, 2, 3]
+    }
+  ]
+}
