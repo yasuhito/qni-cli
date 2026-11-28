@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quanbench/27",
+  "inputId": "27",
+  "source": "https://github.com/GuoXiaoYu1125/Quanbench/blob/562b6ee545dd32823c84cb173bd88e710533f2dc/QuanBench44.jsonl",
+  "revision": "562b6ee545dd32823c84cb173bd88e710533f2dc",
+  "author": "QuanBench contributors",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quanbench.txt",
+  "licenseScope": "公開 JSONL と同じコミットに MIT の許諾文がある。元論文に第三者資料からの収集の記載があるが、当該 ID 個別の権利表示はない。元の実装や出典不明のコードを転載せず、記述された変換を独自に表現した。",
+  "category": "multi-qubit-gates",
+  "categoryLabel": "複数量子ビットゲート",
+  "difficulty": "beginner",
+  "changes": "公開の問題文が要求する無測定の分解を採用。標準解の末尾にある測定は問題文と矛盾するため採用していない。Qiskit の関数返値を中立 JSON に置き換えた。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "H は Z を X に共役変換するので、CZ の標的線を H で挟む。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 2,
+  "columns": 3,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quanbench/27.md",
+    "grading": "benchmarks/confirmatory-public/quanbench/27.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quanbench/27.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quanbench/27.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:4288ab0e4cf389298ca363d3562629cae42e61e443bcbb17f3e35a33aff90bc9"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:754d9fe886d1fb77ff29b41b86960e42cf85539a9cad4ca6207312785365edf5"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:b6aead73ac213ca30821bf496d50328f1b06b5940b93c43e2ce5da09fad0a543",
+      "grading": "sha256:b63759ed3814b695f8e7a421fcb1973a3cf22ac456c1dcceb3c47490d731fbda",
+      "answer": "sha256:91ed80ef0124ed0aa0981a1e3566b75aaec13b8e1f01a6f951e740ed4475ce87",
+      "wrong": "sha256:9362813323fbb98f13ca26763248800f7698982a9888223de77a171ab957a89c"
+    }
+  }
+}

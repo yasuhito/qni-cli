@@ -1,0 +1,14 @@
+[
+  {
+    "sourceId": "quanbench",
+    "upstreamId": "42",
+    "source": "https://github.com/GuoXiaoYu1125/Quanbench/blob/562b6ee545dd32823c84cb173bd88e710533f2dc/QuanBench44.jsonl",
+    "revision": "562b6ee545dd32823c84cb173bd88e710533f2dc",
+    "author": "QuanBench contributors",
+    "license": "MIT",
+    "reason": "原題は Rz と √X だけで分解する。凍結した中立語彙に √X がなく、Rx と位相を使う別の分解に置き換えると許可ゲート制約が変わる。",
+    "group": "必須ゲートなし",
+    "category": "single-qubit-gates",
+    "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quanbench.txt"
+  }
+]

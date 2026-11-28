@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/qcircuit-eval/40",
+  "inputId": "40",
+  "source": "https://github.com/conductorquantum/QCircuitEval/blob/9faceffee951b330aec30764068e897c52562a44/src/qceval/assets/core/qiskit.jsonl",
+  "revision": "9faceffee951b330aec30764068e897c52562a44",
+  "author": "QCircuitEval contributors",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qcircuit-eval.txt",
+  "category": "preparing-states",
+  "categoryLabel": "状態準備",
+  "difficulty": "beginner",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 8 角を (π/3,−π/5,π/7,π/11,π/13,−π/4,π/6,π/9) に固定。 量子ビットの表示順は qni の q0 左端に統一。全体位相は同一視。",
+  "derivation": "初期の基底反転の後、指定した回転と結合を順に作用させて、状態ベクトルを求める。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 2,
+  "columns": 10,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qcircuit-eval/40.md",
+    "grading": "benchmarks/confirmatory-public/qcircuit-eval/40.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qcircuit-eval/40.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qcircuit-eval/40.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:41e22d38ef3256b604fa4e1e2d064fb1aa8e112b97e034fee1357bd9a8566d82"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:e358792301d63debd5136a38dbd3c93636b0aaec9452c21b4613fb20642ccb13"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:ba62c8f79a4f33b6b6a366fc95fe01bbc9c0e001def2a03de6bd2e363e86af36",
+      "grading": "sha256:e914351451e0c6fce914fd6f14ea88adc0e493aeac31ca281e0c002fa2b5461e",
+      "answer": "sha256:e5a5426a4cedd053e3edc11cc4e22394722a3b686e5a77650f3aef3298b57330",
+      "wrong": "sha256:ac4db018b8a94ab5cf40353fb006ae28829bb46206d32542d870fcf8812d49f3"
+    }
+  }
+}

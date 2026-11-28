@@ -1,0 +1,9 @@
+{
+  "operations": [
+    {
+      "gate": "Ry",
+      "targets": [2],
+      "angle": "pi"
+    }
+  ]
+}

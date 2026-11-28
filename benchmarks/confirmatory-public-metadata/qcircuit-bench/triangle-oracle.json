@@ -1,0 +1,53 @@
+{
+  "id": "confirmatory-public/qcircuit-bench/triangle-oracle",
+  "inputId": "triangle-oracle",
+  "source": "https://github.com/EstelYang/QCircuitBench/blob/bdeb8c4e7e64935e684cff604d6739415eec8329/Oracle_Construction/Problem_Encoding/grover_triangle/triangle_description.txt",
+  "revision": "bdeb8c4e7e64935e684cff604d6739415eec8329",
+  "author": "Rui Yang and Ziruo Wang",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qcircuit-bench.txt",
+  "sourceInstance": "https://github.com/EstelYang/QCircuitBench/blob/bdeb8c4e7e64935e684cff604d6739415eec8329/Oracle_Construction/Problem_Encoding/grover_triangle/triangle_n5/info_trial1.txt",
+  "licenseScope": "MIT のある GitHub リポジトリに含まれる本文または具体例を使用。別配布の完全版 ZIP にのみある個票は使用していない。",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "GitHub の試行 1 のグラフを採用。原題で任意に使える専用 MCX は、固定語彙で三制御だけに限定できないため許可集合に加えず、原題が許可する標準のビット反転ゲートだけで実装した。出力と入力の約束は保持した。 固定化した古典入力と幅は GitHub にある 5 頂点の試行 1。補助線を 1 本に固定。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "固定グラフの三角形ごとに、その三頂点がすべて選ばれたときだけ標的を反転する。選べる頂点は三個なので、該当する三角形は高々一個。標準ゲートだけで各条件を計算して補助線を戻す。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 7,
+  "columns": 6,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qcircuit-bench/triangle-oracle.md",
+    "grading": "benchmarks/confirmatory-public/qcircuit-bench/triangle-oracle.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qcircuit-bench/triangle-oracle.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qcircuit-bench/triangle-oracle.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 20
+      },
+      "checks": 20,
+      "convertedSha256": "sha256:123ccd5694a025bc50a15f4eadf58201549b35e21bf62cad90a22890728e080f"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 14,
+        "failed": 6
+      },
+      "checks": 20,
+      "convertedSha256": "sha256:648121ae9ed0b07ea6c01b759b9c7867364e2e7f38d5081869fe6e9e85e3b6fe"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:bcec55a81a1cbec1cc28755b89e80fbbfd90ebb9ad8d58524f1985fcac87f692",
+      "grading": "sha256:429fa60253f188e17ba3ab83cb3420a3aa4ae348550c276fb928972514d26c2d",
+      "answer": "sha256:dd33968d8a999da4559b1858cde65a80fbe0eec64fd2ebb995d43b6d749ea87b",
+      "wrong": "sha256:4d9d516f33cdc5a7691b57e6de7a2e8415831ee922fe4b29a9defb42be99278b"
+    }
+  }
+}

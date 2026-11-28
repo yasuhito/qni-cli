@@ -7,7 +7,9 @@
     "author": "Microsoft Corporation",
     "license": "MIT",
     "reason": "古典添字を固定すると、選んだ一線の既存 Z とまったく同じ作用になる。添字ごとに回路を生成する提出は固定 JSON で表現できない。",
-    "group": "固定化で既存と重複"
+    "group": "固定化で既存と重複",
+    "category": "reversible-computation",
+    "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt"
   },
   {
     "sourceId": "quantum-katas-current",
@@ -17,7 +19,9 @@
     "author": "Microsoft Corporation",
     "license": "MIT",
     "reason": "固定メッセージごとの目標は既存のベル状態変換と一致する。全メッセージで演算が変わる元の課題は一つの固定 JSON で表せない。",
-    "group": "固定化で既存と重複"
+    "group": "固定化で既存と重複",
+    "category": "basic-gates",
+    "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt"
   },
   {
     "sourceId": "quantum-katas-current",
@@ -27,7 +31,9 @@
     "author": "Microsoft Corporation",
     "license": "MIT",
     "reason": "古典ビットごとに適用する補正が変わる。同じ JSON で入力に応じた回路生成はできず、固定すると基本パウリ操作の合成だけになる。",
-    "group": "古典引数による回路生成"
+    "group": "古典引数による回路生成",
+    "category": "multi-qubit-gates",
+    "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt"
   },
   {
     "sourceId": "quantum-katas-current",
@@ -37,6 +43,8 @@
     "author": "Microsoft Corporation",
     "license": "MIT",
     "reason": "3 個の古典ビットに応じて補正回路を作る元の課題は、古典入力を持たない固定 JSON では表せない。",
-    "group": "古典引数による回路生成"
+    "group": "古典引数による回路生成",
+    "category": "multi-qubit-gates",
+    "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt"
   }
 ]

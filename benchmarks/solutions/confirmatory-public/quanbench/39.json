@@ -1,0 +1,14 @@
+{
+  "operations": [
+    {
+      "gate": "Rx",
+      "targets": [0],
+      "angle": "pi/3"
+    },
+    {
+      "gate": "Ry",
+      "targets": [0],
+      "angle": "-pi/5"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "operations": [
+    {
+      "gate": "Ry",
+      "targets": [0],
+      "angle": "2*acos(1.5/sqrt(15.25))"
+    },
+    {
+      "gate": "CRy",
+      "targets": [1],
+      "controls": [0],
+      "angle": "2*acos(-2/sqrt(13))"
+    }
+  ]
+}

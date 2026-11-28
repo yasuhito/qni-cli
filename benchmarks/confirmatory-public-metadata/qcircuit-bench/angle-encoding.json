@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/qcircuit-bench/angle-encoding",
+  "inputId": "angle-encoding",
+  "source": "https://github.com/EstelYang/QCircuitBench/blob/bdeb8c4e7e64935e684cff604d6739415eec8329/Algorithm_Design/Variational_Circuits/data_encoding/enc_description_ang",
+  "revision": "bdeb8c4e7e64935e684cff604d6739415eec8329",
+  "author": "Rui Yang and Ziruo Wang",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qcircuit-bench.txt",
+  "licenseScope": "MIT のある GitHub リポジトリに含まれる本文または具体例を使用。別配布の完全版 ZIP にのみある個票は使用していない。",
+  "category": "preparing-states",
+  "categoryLabel": "状態準備",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "各線の回転角は対応する特徴量の 2 倍。角度ゼロの作用は恒等。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 3,
+  "columns": 2,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qcircuit-bench/angle-encoding.md",
+    "grading": "benchmarks/confirmatory-public/qcircuit-bench/angle-encoding.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qcircuit-bench/angle-encoding.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qcircuit-bench/angle-encoding.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:eeab32eaa4a6e03e436d99eea145e9394fe6e30b7caf8775506682cf1814b550"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:1251d0d8dd48e67b7fa13560ec62863a7f6cb6e579e69e9d52387cb2098c18bc"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:1c00b028b195863cc4831b5a3be6e87fc76e202300856eeba19fc8e00bdfe60a",
+      "grading": "sha256:b37787a45aaaea37a627e5aab3535e64fe4557ec8b0d05cce579717b02a93fa7",
+      "answer": "sha256:eade5e1d50767c9d9ee268584eb2074485ecc998543927211e708e12d0119b8d",
+      "wrong": "sha256:fd8cc5070e166873f6fa64a7c46df7a51d999c366d9b69d641ce909a46114818"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/qcircuit-eval/41",
+  "inputId": "41",
+  "source": "https://github.com/conductorquantum/QCircuitEval/blob/9faceffee951b330aec30764068e897c52562a44/src/qceval/assets/core/qiskit.jsonl",
+  "revision": "9faceffee951b330aec30764068e897c52562a44",
+  "author": "QCircuitEval contributors",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qcircuit-eval.txt",
+  "category": "preparing-states",
+  "categoryLabel": "状態準備",
+  "difficulty": "beginner",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 6 角を (π/8,π/3,−π/5,−π/6,π/7,π/4) に固定。 量子ビットの表示順は qni の q0 左端に統一。全体位相は同一視。",
+  "derivation": "指定された一線の回転を各線に独立に適用する。目標は二つの一量子ビット状態のテンソル積。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 2,
+  "columns": 6,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qcircuit-eval/41.md",
+    "grading": "benchmarks/confirmatory-public/qcircuit-eval/41.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qcircuit-eval/41.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qcircuit-eval/41.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:63b8d14511417b675b7c168d5f1412e73cca69c7e02d166b953fdc2055259a8e"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:8e6e21d46f2dab938c91cfa725f7c99fbd39a1f67ff77ee5220721393defbbd2"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:f60840e500336386dcec2cc1600a126cf5a6a2f31b2d24ca8adf2562c10fc0ab",
+      "grading": "sha256:c69777d5453a1741569f5cd9fd3e3f081f1e52b51a5e4d4582c5d1abcd0f8fd0",
+      "answer": "sha256:9c472cfb93abfdc259501d4166d35e65c796ad27df1b5bad781a46dd7e99969e",
+      "wrong": "sha256:eb33093458734b8a5ad7fdd5c981d20ab7844f8c8d00cb16f4190057c8c23b3a"
+    }
+  }
+}

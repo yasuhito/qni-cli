@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/qcircuit-eval/37",
+  "inputId": "37",
+  "source": "https://github.com/conductorquantum/QCircuitEval/blob/9faceffee951b330aec30764068e897c52562a44/src/qceval/assets/core/qiskit.jsonl",
+  "revision": "9faceffee951b330aec30764068e897c52562a44",
+  "author": "QCircuitEval contributors",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qcircuit-eval.txt",
+  "category": "multi-qubit-gates",
+  "categoryLabel": "複数量子ビットゲート",
+  "difficulty": "beginner",
+  "changes": "ネイティブ CH 禁止をそのまま保持し、分解を検査できる具体的な許可集合として Ry と CNOT を指定した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は同一視。",
+  "derivation": "Ry(−π/4) X Ry(π/4) は H。制御が 0 の場合は二つの回転が相殺される。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 2,
+  "columns": 3,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qcircuit-eval/37.md",
+    "grading": "benchmarks/confirmatory-public/qcircuit-eval/37.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qcircuit-eval/37.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qcircuit-eval/37.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:c90d16fdc0287fcacf007c8aea9da559e2487cbd0f1e3b9e76644576e298fff9"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:9b32d3243b917668bdc5f8e24a2cf52a7169f1bb15728f36fea3b41f97a786e9"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:2507b4e9762ca975030cda94d08827f02cc269690a2c9c8bd6cec46fe30686b1",
+      "grading": "sha256:5f1725bd9a248a47e7849bc5678b996f7d14260ce1a698f0e18390ac72958194",
+      "answer": "sha256:0f6deded34917f0651a678f3efe486e108ede4551bbfff7ecfa1bcfdb5aa40a0",
+      "wrong": "sha256:88cca100b8df8aa19b64f3c595d8e8691971e1900ff52120ac956145d2b1dbdc"
+    }
+  }
+}

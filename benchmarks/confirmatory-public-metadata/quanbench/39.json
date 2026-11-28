@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quanbench/39",
+  "inputId": "39",
+  "source": "https://github.com/GuoXiaoYu1125/Quanbench/blob/562b6ee545dd32823c84cb173bd88e710533f2dc/QuanBench44.jsonl",
+  "revision": "562b6ee545dd32823c84cb173bd88e710533f2dc",
+  "author": "QuanBench contributors",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quanbench.txt",
+  "licenseScope": "公開 JSONL と同じコミットに MIT の許諾文がある。元論文に第三者資料からの収集の記載があるが、当該 ID 個別の権利表示はない。元の実装や出典不明のコードを転載せず、記述された変換を独自に表現した。",
+  "category": "preparing-states",
+  "categoryLabel": "状態準備",
+  "difficulty": "beginner",
+  "changes": "SDK の自由角の配列を一つの明記した角度組に固定し、状態準備に必要な二種類の回転とその順序を保った。古典最適化を提出対象に含めない。 固定化した古典入力と幅は 入力角を (π/3,−π/5) に固定。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "X 回転のゼロ列を、続く Y 回転の行列に掛けると目標振幅になる。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 1,
+  "columns": 2,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quanbench/39.md",
+    "grading": "benchmarks/confirmatory-public/quanbench/39.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quanbench/39.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quanbench/39.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:663732081246d9abcec5df4ba2f305877536c6462ed5bba29c1b27a2eb40ccc0"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:f2f1d4e87fd190e7952cef32477f41f7aeefe9d2873ebe02517898bcf23d31cd"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:e4097e60121b0c4164ca6e337c557e939f728bd658b669ae39a3722cfb028051",
+      "grading": "sha256:bc90b0862f799a1e2e7d6d40df49c628e98d2db76d2d1c93bd1fd1759114d0d7",
+      "answer": "sha256:456793546962cb7fa4268e1125c78afcb973e9d42ecd1df58630f47aeb67bdb0",
+      "wrong": "sha256:8245f9eb9e75036352d0c243c931802a3b0bd24bbe3a252202dcaf685419da2c"
+    }
+  }
+}

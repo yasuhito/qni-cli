@@ -7,7 +7,9 @@
     "author": "Microsoft Corporation",
     "license": "MIT",
     "reason": "未知の単一量子ビットユニタリ U と累乗指数を受け取って新しい操作を返す。固定 JSON は操作を入力として受け取ることも、回路を生成して返すこともできない。",
-    "group": "未知回路・高階入力"
+    "group": "未知回路・高階入力",
+    "category": "qft",
+    "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-legacy.txt"
   },
   {
     "sourceId": "quantum-katas-legacy",
@@ -17,6 +19,8 @@
     "author": "Microsoft Corporation",
     "license": "MIT",
     "reason": "指数を固定すると剰余 4 により恒等・既存 QFT・既存の逆 QFT・同じ棚卸しにある 2 の補数のいずれかに縮退する。指数ごとに回路を変える提出を表せない。",
-    "group": "固定化で公開候補と重複"
+    "group": "固定化で公開候補と重複",
+    "category": "qft",
+    "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-legacy.txt"
   }
 ]

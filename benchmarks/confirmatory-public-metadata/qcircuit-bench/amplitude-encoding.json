@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/qcircuit-bench/amplitude-encoding",
+  "inputId": "amplitude-encoding",
+  "source": "https://github.com/EstelYang/QCircuitBench/blob/bdeb8c4e7e64935e684cff604d6739415eec8329/Algorithm_Design/Variational_Circuits/data_encoding/enc_description_amp",
+  "revision": "bdeb8c4e7e64935e684cff604d6739415eec8329",
+  "author": "Rui Yang and Ziruo Wang",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qcircuit-bench.txt",
+  "licenseScope": "MIT のある GitHub リポジトリに含まれる本文または具体例を使用。別配布の完全版 ZIP にのみある個票は使用していない。",
+  "category": "preparing-states",
+  "categoryLabel": "状態準備",
+  "difficulty": "beginner",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "最初の線に 2 つのブロックのノルムを作り、q0=1 のブロックにだけ制御付き Y 回転を適用して負と正の振幅に分配する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 2,
+  "columns": 2,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qcircuit-bench/amplitude-encoding.md",
+    "grading": "benchmarks/confirmatory-public/qcircuit-bench/amplitude-encoding.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qcircuit-bench/amplitude-encoding.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qcircuit-bench/amplitude-encoding.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:6e83cde76b0ca382a91839a896edacb64d52d9c4d3ca77382a6dac0ba71229cc"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:1a2060958c407119d4ef1923863580f7252ade43bd4a14f112ba75af28ac7473"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:cf58870432984b53fb9defc44bf425ba2666fe87b8112b3bf300e6ae8cf77f0b",
+      "grading": "sha256:fc0480a30cd66d7bf6098c8f62e749522fbc0e2047dd5f334c207d8092b7fc17",
+      "answer": "sha256:8108640ae6d738963d35bc55794ea47e5ff7765da18231f5771d9121fd54c93a",
+      "wrong": "sha256:a3299cca9a245b3e8ca1ec851e886fb26ff023e22577423e0cb41b82a4385dd2"
+    }
+  }
+}

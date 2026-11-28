@@ -1,0 +1,53 @@
+{
+  "id": "confirmatory-public/qcircuit-bench/simon-oracle",
+  "inputId": "simon-oracle",
+  "source": "https://github.com/EstelYang/QCircuitBench/blob/bdeb8c4e7e64935e684cff604d6739415eec8329/Oracle_Construction/Quantum_Logic_Synthesis/simon/simon_description.txt",
+  "revision": "bdeb8c4e7e64935e684cff604d6739415eec8329",
+  "author": "Rui Yang and Ziruo Wang",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qcircuit-bench.txt",
+  "sourceInstance": "https://github.com/EstelYang/QCircuitBench/blob/bdeb8c4e7e64935e684cff604d6739415eec8329/Oracle_Construction/Quantum_Logic_Synthesis/simon/simon_n3/s101/simon_n3_s101_k011.qasm",
+  "licenseScope": "MIT のある GitHub リポジトリに含まれる本文または具体例を使用。別配布の完全版 ZIP にのみある個票は使用していない。",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "本文中の未定義の i を、直前で定義される秘密の最初の 1 の位置として明示した。GitHub で MIT 表示のある公開例を採用し、ZIP 限定のデータを使っていない。 固定化した古典入力と幅は GitHub の n3、s101、k011 の具体例。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "c の第 1 ビットは常に 0、第 2 ビットは x1、第 3 ビットは x2 XOR x0。この三成分と鍵を標的へ XOR する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 6,
+  "columns": 5,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qcircuit-bench/simon-oracle.md",
+    "grading": "benchmarks/confirmatory-public/qcircuit-bench/simon-oracle.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qcircuit-bench/simon-oracle.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qcircuit-bench/simon-oracle.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 64
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:85b5defa67bf9bd1561dd8f4ea84e2e7553467949c739228414643f3216f4151"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 32,
+        "failed": 32
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:9f5da0de5c23ff4ceda1ac6cfa03423fa29e1d63c6487f186be93e2b67a503f7"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:1a6f85945b65c70fbce10671a0a448694bcb0a9d2bbb2625cf4a5f6606599de0",
+      "grading": "sha256:9d77bb7942628e37e012493bfd449d4cb69271a395d8df666ff9cf4dc25e4259",
+      "answer": "sha256:e364633c0ad613d4af3aacd99488000aa486aae34536bbc328434c714ef6972f",
+      "wrong": "sha256:0331954b4ad66e3408ab5b7d386180c12329b86e8f2f4f7f0ff72558468b3002"
+    }
+  }
+}

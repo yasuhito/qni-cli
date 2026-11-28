@@ -1,0 +1,52 @@
+{
+  "id": "confirmatory-public/qcircuit-bench/sudoku-oracle",
+  "inputId": "sudoku-oracle",
+  "source": "https://github.com/EstelYang/QCircuitBench/blob/bdeb8c4e7e64935e684cff604d6739415eec8329/Oracle_Construction/Problem_Encoding/grover_sudoku/sudoku_description.txt",
+  "revision": "bdeb8c4e7e64935e684cff604d6739415eec8329",
+  "author": "Rui Yang and Ziruo Wang",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qcircuit-bench.txt",
+  "licenseScope": "MIT のある GitHub リポジトリに含まれる本文または具体例を使用。別配布の完全版 ZIP にのみある個票は使用していない。",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "原題で許されている補助線の本数を 1 に固定。専用の四制御 MCX は固定語彙で制御数を限定できないため許可集合に加えず、原題が許可する標準のビット反転ゲートだけで実装した。 固定化した古典入力と幅は 盤面線 4、標的線 1、補助線 1。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "左上の値を基準にすると二つの不一致と一つの一致で条件が定まる。差分を計算し、三つの条件を補助線でまとめ、標的を反転した後に盤面と補助を戻す。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 6,
+  "columns": 11,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qcircuit-bench/sudoku-oracle.md",
+    "grading": "benchmarks/confirmatory-public/qcircuit-bench/sudoku-oracle.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qcircuit-bench/sudoku-oracle.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qcircuit-bench/sudoku-oracle.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 32
+      },
+      "checks": 32,
+      "convertedSha256": "sha256:c0397a1392635c1daf7717d44206e47b933c4fa82413dfb5310e221c359852e2"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 16,
+        "failed": 16
+      },
+      "checks": 32,
+      "convertedSha256": "sha256:4d0fbbb203168fac95a866dcc87e95d296bef90950cc3153fdc7990624a1d375"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:5e1da3c51a3ac281f44fb7b70806be00aaa4d9b07f6957ac84333b9b61e3a5bd",
+      "grading": "sha256:9f6afc2581d62c493daa6bf8cb87d72a02d167c36ee0d562217284479c6d757e",
+      "answer": "sha256:fb9b928c533bf7f959a27324fa24f3963a14b559086a60b0da0f99bd67905b22",
+      "wrong": "sha256:a6fad3fed5ed221de70c55b5e1e54d4a6bff0fed615e4d084d797bae196646f7"
+    }
+  }
+}

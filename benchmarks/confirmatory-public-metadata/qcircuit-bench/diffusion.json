@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/qcircuit-bench/diffusion",
+  "inputId": "diffusion",
+  "source": "https://github.com/EstelYang/QCircuitBench/blob/bdeb8c4e7e64935e684cff604d6739415eec8329/Oracle_Construction/Quantum_Logic_Synthesis/diffusion_operator/diffusion_description.txt",
+  "revision": "bdeb8c4e7e64935e684cff604d6739415eec8329",
+  "author": "Rui Yang and Ziruo Wang",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qcircuit-bench.txt",
+  "licenseScope": "MIT のある GitHub リポジトリに含まれる本文または具体例を使用。別配布の完全版 ZIP にのみある個票は使用していない。",
+  "category": "superposition",
+  "categoryLabel": "重ね合わせ",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は N=4。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "全線の H で反射軸をゼロ状態に移し、ゼロ以外の基底の符号を反転し、再度 H で一様状態を軸とする基底に戻す。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 4,
+  "columns": 20,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qcircuit-bench/diffusion.md",
+    "grading": "benchmarks/confirmatory-public/qcircuit-bench/diffusion.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qcircuit-bench/diffusion.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qcircuit-bench/diffusion.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 16
+      },
+      "checks": 16,
+      "convertedSha256": "sha256:ac81c1fe3c175f5a08f06e109b2c5901f050199c4ef7252ae3c2890bf4c95814"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 16
+      },
+      "checks": 16,
+      "convertedSha256": "sha256:d3eb32ccea4ff1b7b8bd4f2ae8a550a254fe25b460d9b5306a21803d715ff749"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:a7bad1097440355192977a5d62d6ea3a6d405f737de355661befd91d5fd25d4e",
+      "grading": "sha256:0a0a9473a8389d1bd0909fe35a16dc4fa79b9eb5fc8988e829f03b5b603d4629",
+      "answer": "sha256:62a0792114e74c33db9b36f7a96570dd1b7b73b379e5d210f5e321e627693164",
+      "wrong": "sha256:f8bf7bdc00cdc7843f3f04d43b87b749988cd7bacf9a05a2b9bc1395ecbfb5eb"
+    }
+  }
+}

@@ -5,7 +5,11 @@
     "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
     "category": "reversible-computation",
     "reason": "古典添字を固定すると、選んだ一線から標的への既存 CNOT と同じ作用になる。添字ごとに回路を生成する提出は固定 JSON で表現できない。",
-    "group": "固定化で既存と重複"
+    "group": "固定化で既存と重複",
+    "sourceId": "quantum-katas-current",
+    "author": "Microsoft Corporation",
+    "license": "MIT",
+    "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt"
   },
   {
     "upstreamId": "marking_oracles__contains_substring_p",
@@ -13,7 +17,11 @@
     "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
     "category": "reversible-computation",
     "reason": "開始位置と文字列を固定すると、接頭パターンの標識と線の置換だけで同じ部分列照合になる。",
-    "group": "固定化で公開候補と重複"
+    "group": "固定化で公開候補と重複",
+    "sourceId": "quantum-katas-current",
+    "author": "Microsoft Corporation",
+    "license": "MIT",
+    "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt"
   },
   {
     "upstreamId": "marking_oracles__pattern_match",
@@ -21,6 +29,10 @@
     "revision": "0e58afc2fbb3fb8db806412b045acc0c675f8ce3",
     "category": "reversible-computation",
     "reason": "添字列とパターンを固定すると、接頭パターンの標識と線の置換だけで同じ部分列照合になる。",
-    "group": "固定化で公開候補と重複"
+    "group": "固定化で公開候補と重複",
+    "sourceId": "quantum-katas-current",
+    "author": "Microsoft Corporation",
+    "license": "MIT",
+    "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-current.txt"
   }
 ]
