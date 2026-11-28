@@ -42,8 +42,8 @@
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:15963ed28154fc3a259be5248f28a77c3779aca140c2e160cbd04d42d94b522a",
-      "grading": "sha256:8682dbc92e0f00c5243e7b1f9ec832062bd1069b7f0867386ea1984ae920bb2e",
+      "prompt": "sha256:aa2df59b8150572ea9efeff14611c98f11ded6d0238797a94f64f8dcf95d07a5",
+      "grading": "sha256:f12d7d1c27e0cb3a396c114d89ff9f2ad98dbc3a09c55eaa10808399bd915e1d",
       "answer": "sha256:c3590223f0d04c94b5086a61e9c9e4eed62285892017482041194282745c5338",
       "wrong": "sha256:a28a871697bfd0bcae3fd8e49883370dbda28b2ce2bf075a52e095ae4698d531"
     }

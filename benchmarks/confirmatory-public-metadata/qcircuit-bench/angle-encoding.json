@@ -10,7 +10,7 @@
   "category": "preparing-states",
   "categoryLabel": "状態準備",
   "difficulty": "intermediate",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "原題の OpenQASM 3.0 による回路提出を、規定の中立 JSON に変更した。特徴量 (0, π/4, π/2) と、各線に Ry(2v) を適用する符号化の規則を保った。ケットは q0、q1、q2 の順に表記し、全体位相は厳密に比較する。",
   "derivation": "各線の回転角は対応する特徴量の 2 倍。角度ゼロの作用は恒等。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 3,
@@ -42,8 +42,8 @@
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:1c00b028b195863cc4831b5a3be6e87fc76e202300856eeba19fc8e00bdfe60a",
-      "grading": "sha256:b37787a45aaaea37a627e5aab3535e64fe4557ec8b0d05cce579717b02a93fa7",
+      "prompt": "sha256:e640e17204fa6335956b111f26fe5a7f284066787f60166fc75968a0575ab41b",
+      "grading": "sha256:dd62447964d359951e853246d9e4eac5ecca923cca2cd6a89113e4cc1797161d",
       "answer": "sha256:eade5e1d50767c9d9ee268584eb2074485ecc998543927211e708e12d0119b8d",
       "wrong": "sha256:fd8cc5070e166873f6fa64a7c46df7a51d999c366d9b69d641ce909a46114818"
     }
