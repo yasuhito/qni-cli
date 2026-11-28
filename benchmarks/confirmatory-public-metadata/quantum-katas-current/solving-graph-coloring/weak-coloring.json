@@ -9,7 +9,7 @@
   "category": "reversible-computation",
   "categoryLabel": "可逆計算・オラクル",
   "difficulty": "advanced",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 3 頂点の経路。端点がそれぞれ中央と異なる必要がある全頂点の検査を保ち、中央 1 頂点だけを検査する課題と区別した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "固定版の原文は、各頂点が孤立しているか、異なる色の隣接頂点を持つことを求める。移植は孤立頂点のない経路 0–1–2 に固定し、各端点は中央と異なる色である必要がある。色を割り当てる線と反転条件を別の文で示した。ケットは q0 を左端とし、全体位相まで比較する。",
   "derivation": "本文の述語を真理値表にし、各入力ビットの積の排他的論理和に展開する。真になる積ごとに標的への制御 X を適用する。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 7,
@@ -42,8 +42,8 @@
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:a19c12792839912ff258ad9372b3568c9bc1f1f393942787c2f3bb281b7559c5",
-      "grading": "sha256:455e26cf3b84717b35cddf3b7e2acb3fe2e63c340a196055e4592c61732993aa",
+      "prompt": "sha256:bf88af9b0bfc72467ca70e4b8090206e0e51955d3dab25d6154b815956de6c8b",
+      "grading": "sha256:de882b208afe6410af34c670e56c449529a6eac7286c5761b5801936dd60c811",
       "answer": "sha256:cc5ce0f2b19f510b8425a3968cacb619af705f96ff78910dc20fe94a1bfb17e8",
       "wrong": "sha256:a3ff7e04a561d96317911cfad3ffb5ac8a9bab061cf39f4352908c8af4c07615"
     }

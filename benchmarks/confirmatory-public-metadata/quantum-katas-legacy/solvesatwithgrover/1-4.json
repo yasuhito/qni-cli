@@ -9,7 +9,7 @@
   "category": "reversible-computation",
   "categoryLabel": "可逆計算・オラクル",
   "difficulty": "advanced",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は N=5。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "原題 86〜94 行の交互ビット列を検索線 5 本に固定し、検査する隣接 4 組と、検索線とは別の標的 q5 を本文に明記した。 提出は中立 JSON とし、ケットは q0 を左端として全体位相まで比較する。",
   "derivation": "述語が真になる入力を求め、論理式を排他的論理和で合成して標的へ XOR する。検索線を出力の一部として保持する。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 6,
@@ -42,8 +42,8 @@
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:af767dcfd93d342cf45ee0a0e68d3482dd788bdc8e719d5c7bf9194b7636a3da",
-      "grading": "sha256:4b0145c67a6d954f7792f9cb1ce2c9bbc8ec4a676308434170f49a3bec65aec2",
+      "prompt": "sha256:ddb557cb98d2867530a1848d7f465517cc1ff275d0cbef55a3e9e05cd65d014b",
+      "grading": "sha256:f1e002e34b492ec5db82379dc313eb7c19f5b763750db0c861bc89bf8df22443",
       "answer": "sha256:35909908d629ae355869b0dc990f1506d83c77cd1b4eca43fe91480eee72ec68",
       "wrong": "sha256:f6f07e98e30d146d5db280623ad4ea4982794679ca84f4ed563ec39ebd811393"
     }

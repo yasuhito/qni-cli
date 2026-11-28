@@ -9,7 +9,7 @@
   "category": "reversible-computation",
   "categoryLabel": "可逆計算・オラクル",
   "difficulty": "intermediate",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "原題 83〜90 行が許す任意の量子入力を本文に明記した。整数 a、b による説明は計算基底上の作用を定義し、その線形拡張を任意入力に適用する。 提出は中立 JSON とし、ケットは q0 を左端として全体位相まで比較する。",
   "derivation": "和の下位ビットは排他的論理和、桁上がりは論理積。二つの出力線へ個別に書く。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 4,
@@ -42,8 +42,8 @@
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:8af659cc3062ad306503b25402200c57fad85835b1cd6f07664f900baf8ccd9b",
-      "grading": "sha256:2d306d24c0689aa42f4b63f1350466b9ed782db72d6226a105b46270df73e0a8",
+      "prompt": "sha256:cbab6580fc29681ea28d2b94d50fd53b27de2370459f430a72e31ff0fcfd91e1",
+      "grading": "sha256:706a67b43c376f7de19dd9b84c785608a883137cfc251c318d9bb5ff13a61aaf",
       "answer": "sha256:68a1438471e0e1e79ef84270f43f920786e8787a53a39d84e57ccbcf8e4ebad9",
       "wrong": "sha256:7f89c1c3eb5fbeec43078a40904a512c9ebd7fc18ea94dbdee5338fcc73caae0"
     }

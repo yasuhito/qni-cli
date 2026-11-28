@@ -9,7 +9,7 @@
   "category": "superposition",
   "categoryLabel": "重ね合わせ",
   "difficulty": "intermediate",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 検索線 3 本。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "原題 172〜179 行の入力状態の式を検索線 3 本に適用した。検索線の各基底振幅が正の +1/√8 であることと、応答線のマイナス状態の符号を本文に明記した。 提出は中立 JSON とし、ケットは q0 を左端として全体位相まで比較する。",
   "derivation": "検索線を H で一様にし、応答線を X と H でマイナス状態にする。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 4,
@@ -41,8 +41,8 @@
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:ee24688a47535a1ece59fe1d8184116026eb49d7c4ac2b71e662ad6629af231a",
-      "grading": "sha256:a089d54689e05f8e72bd975722e42b6d4a4d40549671a97ca35b6daec7fd2308",
+      "prompt": "sha256:c69b03f8593b984f5c7edc3421ebe35e419b02ede9a59213f5638a74c3656089",
+      "grading": "sha256:a90d5f4fd8fb0b25f2b9c87efc7f0949581330a4c3754cbaac48da5fc959ecd0",
       "answer": "sha256:adffd412f5ee89316febb9bd2df11f910ffc1694bd41d68be1bdda7faec24b18",
       "wrong": "sha256:1181855bea0990287729783314a2541fdce0a46d883a2f583ee73182d9d675f5"
     }
