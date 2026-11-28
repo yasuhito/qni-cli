@@ -9,7 +9,7 @@
   "category": "single-qubit-gates",
   "categoryLabel": "単一量子ビットゲート",
   "difficulty": "beginner",
-  "changes": "上流の本文の π/8 は状態ベクトルの実振幅平面の回転として明示し、上流の標準解と Tests.qs が要求する Ry(−π/4) とそろえた。 固定化した古典入力と幅は 方向入力を時計回りに固定。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "上流のテストと参照解で、時計回りの指定が Ry(−π/4) になることを確認した。移植版は時計回りに固定し、原題の π/8 を実振幅平面の回転角として明記した。q0 のゼロ入力は cos(π/8)|0> − sin(π/8)|1> に移る。全体位相は厳密に比較する。",
   "derivation": "実振幅平面の回転角は Ry の角度の半分。時計回りの実平面角 −π/8 は Ry(−π/4) になる。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 1,
@@ -46,5 +46,21 @@
       "answer": "sha256:fcf6fdd1bfa85c330c09422ed8d4113fda97c4cf8500463d4ee05ae4eef3a642",
       "wrong": "sha256:52717451535071393f53cfa2141e385baa2b890ddff67bac6584fe61af3e65ec"
     }
-  }
+  },
+  "sourceEvidence": [
+    {
+      "source": "https://github.com/microsoft/QuantumKatas/blob/1a4740ff70ceffebde73d1434b2dedbe27643300/CHSHGame/Tests.qs#L111-L116",
+      "firstLine": 111,
+      "lastLine": 116,
+      "fileSha256": "sha256:b5a4120a15f8f6c74ed59033a3e9be47338848fc28d3e3c8f8b986ac2d9e7fde",
+      "finding": "課題 2.3 のテストは clockwise=true を Ry(−2π/8)、false を Ry(+2π/8) と照合する。"
+    },
+    {
+      "source": "https://github.com/microsoft/QuantumKatas/blob/1a4740ff70ceffebde73d1434b2dedbe27643300/CHSHGame/ReferenceImplementation.qs#L60-L64",
+      "firstLine": 60,
+      "lastLine": 64,
+      "fileSha256": "sha256:c12df3215ff498c7dc7672b0d855b616ee54f65bfe4289d7b6d57e4a35c4252d",
+      "finding": "課題 2.3 の参照解は角度を 2π/8 とし、clockwise=true のとき負の符号を選ぶ。"
+    }
+  ]
 }

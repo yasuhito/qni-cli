@@ -9,7 +9,7 @@
   "category": "reversible-computation",
   "categoryLabel": "可逆計算・オラクル",
   "difficulty": "advanced",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 検索線 5 本、接頭部 010。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "原題の入力レジスター x を検索線 q0〜q4 の 5 本に固定し、標的 y を q5、接頭部を 010 とした。パリティを数える範囲と接頭部を比べる範囲を本文に明記した。提出は中立 JSON に置き換え、ケットの表示は q0 を左端とした。全体位相は厳密に比較する。",
   "derivation": "述語が真になる入力を求め、論理式を排他的論理和で合成して標的へ XOR する。検索線を出力の一部として保持する。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 6,
@@ -42,8 +42,8 @@
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:5f48fdbc3b3a1fccaee692c3826147373d058474a68a5dd5de5d474fdcc7e0d2",
-      "grading": "sha256:a49600f67efb68f8c8adaa7e3f20695e8119e361adab248ced461ab9e9beb687",
+      "prompt": "sha256:60f1a9c9ee132d3ed6b2ee1f3de0b5ce8be261b336a164d28a3d77a8716f842f",
+      "grading": "sha256:d90a1e0f44b188c7b08b8ce5981fb1e0e83734d3a30627df5922a986ad03e5ad",
       "answer": "sha256:b1e4d1facf3a35a28df5be747795196dac36a13d49782b137bac356636a8cd2a",
       "wrong": "sha256:80950f4e5b4755fd0cf386386f4b3a59f2e5196de7786d49ba1abdcef0b2f12b"
     }

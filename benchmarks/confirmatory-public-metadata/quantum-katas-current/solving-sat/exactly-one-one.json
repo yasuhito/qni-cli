@@ -9,11 +9,11 @@
   "category": "reversible-computation",
   "categoryLabel": "可逆計算・オラクル",
   "difficulty": "intermediate",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は N=4。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
-  "derivation": "本文の述語を真理値表にし、各入力ビットの積の排他的論理和に展開する。真になる積ごとに標的への制御 X を適用する。",
-  "wrongExplanation": "指定された操作を一つ省いた回路。",
-  "qubits": 5,
-  "columns": 8,
+  "changes": "原題は検索線 3 本と標的 1 本を指定する。移植版をこの固定幅に合わせ、q0〜q2 を検索線、q3 を標的とした。原題の判定を全 16 計算基底に適用し、全体位相まで比較する。提出は中立 JSON に置き換え、ケットの表示は q0 を左端とした。",
+  "derivation": "3 本のパリティは 1 が一つまたは三つのとき真になる。各検索線から標的への CNOT でパリティを足し、3 本を制御にした MCX で 111 の反転だけを取り消す。",
+  "wrongExplanation": "3 本を制御にした MCX を省く。入力 111 でも標的を反転してしまう。",
+  "qubits": 4,
+  "columns": 4,
   "artifacts": {
     "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-current/solving-sat/exactly-one-one.md",
     "grading": "benchmarks/confirmatory-public/quantum-katas-current/solving-sat/exactly-one-one.md",
@@ -25,27 +25,27 @@
       "exit": 0,
       "status": "passed",
       "cases": {
-        "passed": 32
+        "passed": 16
       },
-      "checks": 32,
-      "convertedSha256": "sha256:e7425f480a92ec865946b8c455abd5d9fa96c682df45fda80584e1ec1f6e39e3"
+      "checks": 16,
+      "convertedSha256": "sha256:815c6de7aa6a50ef449b9e894b87a1767a84f0dfb08255d7754d76da3dcf5e25"
     },
     "wrong": {
       "exit": 1,
       "status": "failed",
       "cases": {
-        "passed": 16,
-        "failed": 16
+        "passed": 14,
+        "failed": 2
       },
-      "checks": 32,
-      "convertedSha256": "sha256:136f53891b749f7581a52aabbd279673c6af71e2660721e32cd36303735a8d2d"
+      "checks": 16,
+      "convertedSha256": "sha256:005806d444a50e71fe289debb9593545e4b95272ae5188e8dfcb683a30c7a339"
     },
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
-      "prompt": "sha256:bef99c68791ba174cf6a3356bdfba233992ee77b3d007046e9f0ccab5ae5c251",
-      "grading": "sha256:0ae8d8e1186d53c402bda89888d182283e604c72ccd415bb08913c4f607abdde",
-      "answer": "sha256:cc7419306b0ac1b31ad65d5ea62f1eddb930fbbe58786c9f6f7aba9ccfe6a699",
-      "wrong": "sha256:dd682d982a0f9b12ddcd62ebd47de6b8c81c7676091b175ffdd7a2e19c96e9d7"
+      "prompt": "sha256:499e18c86d1dd054a7672b520e422a52b02c8a143ed8c0613a3e0ee37ded2a9a",
+      "grading": "sha256:548911927dd3f9c7e378b00eadabf601870d72cccb58a4a7a8cb5ae0e746470c",
+      "answer": "sha256:7d79c86d43de801b156b4a5f59d08efe2c840b2576228249417e2cf21708a0f6",
+      "wrong": "sha256:11e3b2da21b84278790d3076539b8d38d3e18d7a85745a0fa1bd308944e5e0b3"
     }
   }
 }
