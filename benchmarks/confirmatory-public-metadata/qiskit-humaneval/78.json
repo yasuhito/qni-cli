@@ -10,7 +10,7 @@
   "category": "qft",
   "categoryLabel": "量子フーリエ変換",
   "difficulty": "intermediate",
-  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 幅 4。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "changes": "原題は Qiskit の QFT で終端の交換を省き、その逆変換を返す。幅 4 に固定し、Qiskit の線 (3−j) を qni の線 qj に対応させる全線の改番を行った。Qiskit の q0 は基底番号の最下位、移植版の q0 は最上位なので、この改番により同じ基底番号を対応させる。Qiskit の実際の逆 QFT と、改番した参照解および全 16 基底の採点値が一致することを確認した。逆作用 F†R を保ち、提出形式を中立 JSON に変更した。全体位相まで比較する。",
   "derivation": "正方向の交換なし QFT の列を逆順に置き、制御位相の角度を反転する。採点値は F†R の定義から求めた。",
   "wrongExplanation": "指定された操作を一つ省いた回路。",
   "qubits": 4,
@@ -43,9 +43,29 @@
     "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
     "inputHashes": {
       "prompt": "sha256:c8ce3c1ed3608f689e2ecea1d114de92bcc9e30002669fe566d62ed6ad2a5fae",
-      "grading": "sha256:016d6a275ab7f35475b7c39dcfe6e801c646611231b5809b828e7ab83fa23d5b",
+      "grading": "sha256:3e5659dd66c6ddbcbd086b623ca44f55b003fc3bcd48c108595242f5d35daeaf",
       "answer": "sha256:07458dd9053c4951b01e06a1bb2bb8e80ef6210aa85a984ccb23d3d974cf10da",
       "wrong": "sha256:b97ac17f524a5001b3ac8a7b9568ee0bf2dafa103955bd6ab51f24954016e9e0"
+    }
+  },
+  "sourceEvidence": {
+    "datasetItem": "qiskitHumanEval/78",
+    "datasetSha256": "sha256:631f212e0130627f39fab788d1e02d15ff1de5ef9e0e7acfd6079b8498399b06",
+    "qiskitBasisOrder": "https://quantum.cloud.ibm.com/docs/en/api/qiskit/2.2/circuit",
+    "qiskitVersion": "2.2.3",
+    "wireMapping": {
+      "qiskit3": "q0",
+      "qiskit2": "q1",
+      "qiskit1": "q2",
+      "qiskit0": "q3"
+    },
+    "matrixComparison": {
+      "rows": 16,
+      "columns": 16,
+      "tolerance": 1e-12,
+      "maxDifferenceGrading": 3.7830966782820685e-15,
+      "maxDifferenceReferenceRenumbered": 0,
+      "maxDifferenceSameName": 0.49039264020161505
     }
   }
 }
