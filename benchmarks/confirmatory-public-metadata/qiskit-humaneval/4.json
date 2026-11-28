@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/qiskit-humaneval/4",
+  "inputId": "qiskitHumanEval/4",
+  "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+  "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+  "author": "Qiskit HumanEval contributors",
+  "license": "Apache-2.0",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qiskit-humaneval.txt",
+  "licenseScope": "Apache-2.0 の全文を保持。固定コミットには配布用 NOTICE がなく、当該 JSON ファイルの項目にも個別の通知がない。採点用 Markdown と課題台帳で改変を明示した。",
+  "category": "basic-gates",
+  "categoryLabel": "基本ゲート",
+  "difficulty": "beginner",
+  "changes": "Qiskit の行列表記を q0 左端の基底表へ変換し、任意の密行列をゲートへ変換する SDK 呼び出しの代わりに同じユニタリを要求した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は同一視。",
+  "derivation": "実質的に q1 を最下位とする法 4 の 1 加算。上位への桁上がりを先に作る。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 2,
+  "columns": 2,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qiskit-humaneval/4.md",
+    "grading": "benchmarks/confirmatory-public/qiskit-humaneval/4.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qiskit-humaneval/4.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qiskit-humaneval/4.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:4d2a7258bc9e35c4db06b1312f0358efe615d323b0d19f97c5637b89da0e7fb0"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:c6c6902243f366cf6d097a0f9f16628a699ad7b8a8b1e53eb67127c6e3bedc30"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:cfdf5b086eb50512df620d288b34597d5872c0e552a9d29e77513971b40bc3cf",
+      "grading": "sha256:10852efeccd4e03b38f24a80ac4245d68f20425f81cb743ba020902c68f6b704",
+      "answer": "sha256:16cf05b6f855411793df8428827da7cfb2beff9103ecc25ef3c2009790bce4c1",
+      "wrong": "sha256:0da132edfbe966ddd7ef662255f0b83c18a1b4961975f76add75f35396ec083d"
+    }
+  }
+}

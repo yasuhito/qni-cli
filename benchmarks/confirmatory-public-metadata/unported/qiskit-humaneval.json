@@ -1,0 +1,62 @@
+[
+  {
+    "sourceId": "qiskit-humaneval",
+    "upstreamId": "qiskitHumanEval/7",
+    "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+    "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+    "author": "Qiskit HumanEval contributors",
+    "license": "Apache-2.0",
+    "reason": "未束縛の角度パラメーター theta を持つゲートを返すこと自体が目的であり、数値角しか持たない JSON に固定すると目的が失われる。",
+    "group": "角度パラメーター"
+  },
+  {
+    "sourceId": "qiskit-humaneval",
+    "upstreamId": "qiskitHumanEval/38",
+    "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+    "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+    "author": "Qiskit HumanEval contributors",
+    "license": "Apache-2.0",
+    "reason": "上流は H・CRz・H・CRy の四命令を位置ごとに照合する。凍結採点器は指定ユニタリを比較できるが、角度を共有する未束縛パラメーターと厳密な命令列をそのまま検査できない。",
+    "group": "命令列・構造の照合"
+  },
+  {
+    "sourceId": "qiskit-humaneval",
+    "upstreamId": "qiskitHumanEval/69",
+    "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+    "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+    "author": "Qiskit HumanEval contributors",
+    "license": "Apache-2.0",
+    "reason": "上流は H 2 個、CS 1 個、CS† 1 個、深さ 4 を要求する。等価な制御位相は表現できても、凍結採点器にゲート数・深さの構造制約がない。",
+    "group": "命令列・構造の照合"
+  },
+  {
+    "sourceId": "qiskit-humaneval",
+    "upstreamId": "qiskitHumanEval/70",
+    "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+    "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+    "author": "Qiskit HumanEval contributors",
+    "license": "Apache-2.0",
+    "reason": "上流は H 2 個、CSWAP と CS† を各 1 個、深さ 4 として検査する。凍結採点器は語彙を絞ってもこの構造を保証できない。",
+    "group": "命令列・構造の照合"
+  },
+  {
+    "sourceId": "qiskit-humaneval",
+    "upstreamId": "qiskitHumanEval/71",
+    "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+    "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+    "author": "Qiskit HumanEval contributors",
+    "license": "Apache-2.0",
+    "reason": "原題は H・制御付き √X・H の列で、制御付き √X を凍結語彙が扱わない。",
+    "group": "必須ゲートなし"
+  },
+  {
+    "sourceId": "qiskit-humaneval",
+    "upstreamId": "qiskitHumanEval/118",
+    "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+    "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+    "author": "Qiskit HumanEval contributors",
+    "license": "Apache-2.0",
+    "reason": "公開テストは C3SXGate がネイティブ命令として一つあることを要求する。凍結語彙に三重制御 √X がない。",
+    "group": "必須ゲートなし"
+  }
+]

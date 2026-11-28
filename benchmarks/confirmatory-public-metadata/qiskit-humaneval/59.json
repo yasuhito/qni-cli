@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/qiskit-humaneval/59",
+  "inputId": "qiskitHumanEval/59",
+  "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+  "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+  "author": "Qiskit HumanEval contributors",
+  "license": "Apache-2.0",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qiskit-humaneval.txt",
+  "licenseScope": "Apache-2.0 の全文を保持。固定コミットには配布用 NOTICE がなく、当該 JSON ファイルの項目にも個別の通知がない。採点用 Markdown と課題台帳で改変を明示した。",
+  "category": "basic-gates",
+  "categoryLabel": "基本ゲート",
+  "difficulty": "beginner",
+  "changes": "本文の H・CNOT 限定と CZ の厳密な作用を保持した。公開の SDK テストにあるゲートの個数は本文の制約に含まれないため、中立 JSON では同じ作用を持つ列も許可する。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "CNOT の標的作用 X を H で共役変換して Z にする。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 2,
+  "columns": 3,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qiskit-humaneval/59.md",
+    "grading": "benchmarks/confirmatory-public/qiskit-humaneval/59.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qiskit-humaneval/59.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qiskit-humaneval/59.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:ff36e59b17c6b62f9177a263b6398c68fbfa7e000c30967614d88b56b9df8db2"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:398de636744e94bdb1057b2547103fe3351077c8b292d7946c232d1c210cf01b"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:251db9893782257f51c2f65eeff07ee2672a472970ba015b379d741ef191350d",
+      "grading": "sha256:2024154c86057ce6557c2c5b94c4b101d5ef3f96c67b5223d7ddf7fb1d358018",
+      "answer": "sha256:17c9432877085adf147d794c45f67c46891ab053a858ccc88bf2883766118ce8",
+      "wrong": "sha256:2c0273cbfe56400fae970525d8844a4e84c4993c0a98eb961f78fe47e4f51f76"
+    }
+  }
+}

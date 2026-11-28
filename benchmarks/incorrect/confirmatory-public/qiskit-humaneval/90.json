@@ -1,0 +1,19 @@
+{
+  "operations": [
+    {
+      "gate": "Ry",
+      "targets": [2],
+      "angle": "pi/4"
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [2],
+      "controls": [0, 3]
+    },
+    {
+      "gate": "Ry",
+      "targets": [2],
+      "angle": "-pi/4"
+    }
+  ]
+}

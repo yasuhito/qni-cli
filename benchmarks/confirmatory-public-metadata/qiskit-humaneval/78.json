@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/qiskit-humaneval/78",
+  "inputId": "qiskitHumanEval/78",
+  "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+  "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+  "author": "Qiskit HumanEval contributors",
+  "license": "Apache-2.0",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qiskit-humaneval.txt",
+  "licenseScope": "Apache-2.0 の全文を保持。固定コミットには配布用 NOTICE がなく、当該 JSON ファイルの項目にも個別の通知がない。採点用 Markdown と課題台帳で改変を明示した。",
+  "category": "qft",
+  "categoryLabel": "量子フーリエ変換",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 幅 4。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "正方向の交換なし QFT の列を逆順に置き、制御位相の角度を反転する。採点値は F†R の定義から求めた。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 4,
+  "columns": 10,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qiskit-humaneval/78.md",
+    "grading": "benchmarks/confirmatory-public/qiskit-humaneval/78.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qiskit-humaneval/78.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qiskit-humaneval/78.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 16
+      },
+      "checks": 16,
+      "convertedSha256": "sha256:097892185734c77296025caa28bfa68bdf488c22fa6f8065eccc3835aebef854"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 16
+      },
+      "checks": 16,
+      "convertedSha256": "sha256:cdeeaf21e7a16e907c1aae8929855ada436a915233a981b4310c1a1dda8309d8"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:0db8a65d496e6a1e238fc1f0380ea379dfae94430477a09155f0a661f1344915",
+      "grading": "sha256:df5abedc9386a9111ef5b21b8290f43482851a7654c97d673082d6651da10507",
+      "answer": "sha256:07458dd9053c4951b01e06a1bb2bb8e80ef6210aa85a984ccb23d3d974cf10da",
+      "wrong": "sha256:b97ac17f524a5001b3ac8a7b9568ee0bf2dafa103955bd6ab51f24954016e9e0"
+    }
+  }
+}

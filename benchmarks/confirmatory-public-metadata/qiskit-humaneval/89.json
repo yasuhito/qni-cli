@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/qiskit-humaneval/89",
+  "inputId": "qiskitHumanEval/89",
+  "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+  "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+  "author": "Qiskit HumanEval contributors",
+  "license": "Apache-2.0",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qiskit-humaneval.txt",
+  "licenseScope": "Apache-2.0 の全文を保持。固定コミットには配布用 NOTICE がなく、当該 JSON ファイルの項目にも個別の通知がない。採点用 Markdown と課題台帳で改変を明示した。",
+  "category": "multi-qubit-gates",
+  "categoryLabel": "複数量子ビットゲート",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は同一視。",
+  "derivation": "H は Y 軸回転で X を共役したもの。X の部分だけを二重制御すると、制御オフで外側の回転が相殺する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 3,
+  "columns": 3,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qiskit-humaneval/89.md",
+    "grading": "benchmarks/confirmatory-public/qiskit-humaneval/89.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qiskit-humaneval/89.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qiskit-humaneval/89.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:6da5c778facebf5577f1b396139a5c29998cab71d1c180e0a2ee2ddb5e2ab28f"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:aa491f45924b0593eb13d2fad0daedc19f4f11148b37a017b8d800c63881ecbd"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:23c66b40c7366f8e93b0907f3f790e536892c2fa331bffcc6ada02c060e9a20d",
+      "grading": "sha256:b5e91771fd5670e8d523afb8df516975826063e3843f8df4dcdb50e3004bca73",
+      "answer": "sha256:c8ab52f587d59d8ea528b81f98ea4cd2f99af134c33f0ba1bc4b73f404896880",
+      "wrong": "sha256:093366bb3e07b88b00a2936e8eece50e71c9acd80abb0ca3b34340f6d56b1661"
+    }
+  }
+}

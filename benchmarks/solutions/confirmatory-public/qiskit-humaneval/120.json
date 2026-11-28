@@ -1,0 +1,94 @@
+{
+  "operations": [
+    {
+      "gate": "GlobalPhase",
+      "targets": [0],
+      "angle": "-22*pi/128"
+    },
+    {
+      "gate": "Rz",
+      "targets": [2],
+      "angle": "-18*pi/128"
+    },
+    {
+      "gate": "Rz",
+      "targets": [1],
+      "angle": "-6*pi/128"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [2],
+      "controls": [1]
+    },
+    {
+      "gate": "Rz",
+      "targets": [2],
+      "angle": "-26*pi/128"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [2],
+      "controls": [1]
+    },
+    {
+      "gate": "Rz",
+      "targets": [0],
+      "angle": "6*pi/128"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [2],
+      "controls": [0]
+    },
+    {
+      "gate": "Rz",
+      "targets": [2],
+      "angle": "58*pi/128"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [2],
+      "controls": [0]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [1],
+      "controls": [0]
+    },
+    {
+      "gate": "Rz",
+      "targets": [1],
+      "angle": "-18*pi/128"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [1],
+      "controls": [0]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [2],
+      "controls": [0]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [2],
+      "controls": [1]
+    },
+    {
+      "gate": "Rz",
+      "targets": [2],
+      "angle": "26*pi/128"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [2],
+      "controls": [1]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [2],
+      "controls": [0]
+    }
+  ]
+}

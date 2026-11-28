@@ -1,0 +1,14 @@
+{
+  "operations": [
+    {
+      "gate": "X",
+      "targets": [0]
+    },
+    {
+      "gate": "CRy",
+      "targets": [2],
+      "controls": [1],
+      "angle": "0.063661977236758135*pi"
+    }
+  ]
+}

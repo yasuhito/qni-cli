@@ -1,0 +1,52 @@
+{
+  "id": "confirmatory-public/qiskit-humaneval/116",
+  "inputId": "qiskitHumanEval/116",
+  "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+  "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+  "author": "Qiskit HumanEval contributors",
+  "license": "Apache-2.0",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qiskit-humaneval.txt",
+  "licenseScope": "Apache-2.0 の全文を保持。固定コミットには配布用 NOTICE がなく、当該 JSON ファイルの項目にも個別の通知がない。採点用 Markdown と課題台帳で改変を明示した。",
+  "category": "multi-qubit-gates",
+  "categoryLabel": "複数量子ビットゲート",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は パウリ積 YIZ、時間 π/7。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "Y を Z 基底に移し、q0 と q2 のパリティを一線の位相へ集約してから基底を元に戻す。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 3,
+  "columns": 7,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qiskit-humaneval/116.md",
+    "grading": "benchmarks/confirmatory-public/qiskit-humaneval/116.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qiskit-humaneval/116.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qiskit-humaneval/116.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 8
+      },
+      "checks": 8,
+      "convertedSha256": "sha256:78875fdb6b97cab40a90f08de6374542b097dc87093b38978f41e63884098c70"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 4,
+        "failed": 4
+      },
+      "checks": 8,
+      "convertedSha256": "sha256:fa0a9b13a28eaefbee06128c3df561d38dbff3a2a21a352f67c1a7d127107415"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:588ad991edf5e2c27024c08411e284f5f2acae891495b24536ee9e8c15e51b1a",
+      "grading": "sha256:f0d171dfae99385b4acc65a0bfc5d0478b47e5c5d0ce4ec328e83f8d7e12e489",
+      "answer": "sha256:0ff43f496e543bbb8a7850826d31dde4840b2ac76b5fd7e893119398fa8ac8c6",
+      "wrong": "sha256:27cf8ff7d7b39b7f5db493fa41e78ed770f14078eb33209ef1ed0e20ee7f052b"
+    }
+  }
+}

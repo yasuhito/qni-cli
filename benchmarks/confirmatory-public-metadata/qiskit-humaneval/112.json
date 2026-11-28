@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/qiskit-humaneval/112",
+  "inputId": "qiskitHumanEval/112",
+  "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+  "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+  "author": "Qiskit HumanEval contributors",
+  "license": "Apache-2.0",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qiskit-humaneval.txt",
+  "licenseScope": "Apache-2.0 の全文を保持。固定コミットには配布用 NOTICE がなく、当該 JSON ファイルの項目にも個別の通知がない。採点用 Markdown と課題台帳で改変を明示した。",
+  "category": "multi-qubit-gates",
+  "categoryLabel": "複数量子ビットゲート",
+  "difficulty": "beginner",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は パウリ列 (XX,YZ,ZI)、時間 (π/7,π/5,−π/11)、反復 2。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "各項は一つのパウリ積なので、同じ項の半時間発展を二回行うと全時間と等価。基底変換と CNOT で積を一線の Z 回転にまとめる。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 2,
+  "columns": 15,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qiskit-humaneval/112.md",
+    "grading": "benchmarks/confirmatory-public/qiskit-humaneval/112.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qiskit-humaneval/112.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qiskit-humaneval/112.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 4
+      },
+      "checks": 4,
+      "convertedSha256": "sha256:0940963ade369f53d298f1ef57d87001da73f645c7e3456cb4a401910023e3fa"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 4
+      },
+      "checks": 4,
+      "convertedSha256": "sha256:6846788271eb27f34730ee08ce6ac5df59bd676f7d84ed84dd9a1f583fd70dbe"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:60be41e9fbe051d6eee624d68a56c9bca4e26bf1fb38068946c352cd81ee13d2",
+      "grading": "sha256:c9e785e9de46191a97935a04ca9fa2f9be0eacc899c05644e8ca9af5a11b5d73",
+      "answer": "sha256:124d8be74b8e14e8ed7fcda1a775936c506bd32de7ce0730ed78543a894186ed",
+      "wrong": "sha256:cbec189bb1cdb04b6974e4a2cb291eb0fdd9b62b127811f4831c9d2334e489a8"
+    }
+  }
+}

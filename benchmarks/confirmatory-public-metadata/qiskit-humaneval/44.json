@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/qiskit-humaneval/44",
+  "inputId": "qiskitHumanEval/44",
+  "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+  "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+  "author": "Qiskit HumanEval contributors",
+  "license": "Apache-2.0",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qiskit-humaneval.txt",
+  "licenseScope": "Apache-2.0 の全文を保持。固定コミットには配布用 NOTICE がなく、当該 JSON ファイルの項目にも個別の通知がない。採点用 Markdown と課題台帳で改変を明示した。",
+  "category": "multi-qubit-gates",
+  "categoryLabel": "複数量子ビットゲート",
+  "difficulty": "intermediate",
+  "changes": "公開標準解およびテストのテンソル因子の順序を本文で明示し、q0 左端へ書き直した。0.2 ラジアンは中立角度文法で π の係数として表した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は同一視。",
+  "derivation": "公開の Qiskit 検査は二線回路を左のテンソル因子に置く。qni の番号では独立な X は q0、制御回転は q1 と q2 に置かれる。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 3,
+  "columns": 2,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qiskit-humaneval/44.md",
+    "grading": "benchmarks/confirmatory-public/qiskit-humaneval/44.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qiskit-humaneval/44.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qiskit-humaneval/44.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:3c50f12964658b5b26e01b2551dd83083cff8f0b1e34c15136e21c3865eb6bdf"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:a6608b47591e285e7df42c165bfd4aafbcb14b989317cd509aa7426c8e3ac150"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:9f7da29a7d5088dfc6f6e0919603678adc91bad7baa6b63e8eb7a3b00918a391",
+      "grading": "sha256:2b06030d1b465f9ce4296b008c97e5dbca7dae45735506889a94279f2e6573a0",
+      "answer": "sha256:39b6e2b65185ea41661548857081c19a26c7bb0daec6976e9d997e4dc0282ab8",
+      "wrong": "sha256:cef590c84af9efad02b13daa71dd3ae81b2eeec9f68ce894a31c40843712a8fc"
+    }
+  }
+}

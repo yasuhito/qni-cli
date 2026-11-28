@@ -1,0 +1,18 @@
+{
+  "operations": [
+    {
+      "gate": "Phase",
+      "targets": [4],
+      "angle": "-pi/2"
+    },
+    {
+      "gate": "MCX",
+      "targets": [4],
+      "controls": [0, 1, 2, 3]
+    },
+    {
+      "gate": "S",
+      "targets": [4]
+    }
+  ]
+}

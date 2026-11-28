@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/qiskit-humaneval/147",
+  "inputId": "qiskitHumanEval/147",
+  "source": "https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/dataset/dataset_qiskit_test_human_eval.json",
+  "revision": "555f329651209e6eb108787cff30626a03a4cadf",
+  "author": "Qiskit HumanEval contributors",
+  "license": "Apache-2.0",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/qiskit-humaneval.txt",
+  "licenseScope": "Apache-2.0 の全文を保持。固定コミットには配布用 NOTICE がなく、当該 JSON ファイルの項目にも個別の通知がない。採点用 Markdown と課題台帳で改変を明示した。",
+  "category": "multi-qubit-gates",
+  "categoryLabel": "複数量子ビットゲート",
+  "difficulty": "intermediate",
+  "changes": "任意の前置回路を渡す SDK 形式を、前置回路が作りうる任意入力に対する追加演算の採点へ移した。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "S X S† は Y。X だけを四制御すれば、制御オフでは S† と S が相殺される。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 5,
+  "columns": 3,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/qiskit-humaneval/147.md",
+    "grading": "benchmarks/confirmatory-public/qiskit-humaneval/147.md",
+    "answer": "benchmarks/solutions/confirmatory-public/qiskit-humaneval/147.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/qiskit-humaneval/147.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:1afb0f86b48f65240fae402af99fda4391eeb19d0123729b3317bafb8eae8514"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 1
+      },
+      "checks": 1,
+      "convertedSha256": "sha256:fe2df01a89cf479963f08f592cc615ac8cb1c191e6c79861ce81987315f090ba"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:b724e413ded1baadec22f42b2410385d63479f106824d6a23a8c0af0166e4880",
+      "grading": "sha256:68efacc5d1b2aa65eee304d399984b0e8ebf3d1c247ff14d63f7f98039546c4d",
+      "answer": "sha256:5df394d50af111eb6deaacd17d864ad7f2c1a98c48813136fa83718be7a9d9d0",
+      "wrong": "sha256:24f3f393dfb1574ac653c7cda9b6813b8f0e39e7d13779abe82680d70fa91c08"
+    }
+  }
+}
