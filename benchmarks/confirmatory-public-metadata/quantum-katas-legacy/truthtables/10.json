@@ -1,0 +1,50 @@
+{
+  "id": "confirmatory-public/quantum-katas-legacy/truthtables/10",
+  "inputId": "TruthTables/10",
+  "source": "https://github.com/microsoft/QuantumKatas/blob/1a4740ff70ceffebde73d1434b2dedbe27643300/TruthTables/Tasks.qs#L159",
+  "revision": "1a4740ff70ceffebde73d1434b2dedbe27643300",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-legacy.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "intermediate",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 4 ビットの真理値表。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "述語が真になる入力を求め、論理式を排他的論理和で合成して標的へ XOR する。検索線を出力の一部として保持する。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 5,
+  "columns": 10,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-legacy/truthtables/10.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-legacy/truthtables/10.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-legacy/truthtables/10.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-legacy/truthtables/10.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 32
+      },
+      "checks": 32,
+      "convertedSha256": "sha256:7637c979ee1469977214a0f62c2908a4725555c6bf47ee8c87432e638a3e6cd7"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "failed": 32
+      },
+      "checks": 32,
+      "convertedSha256": "sha256:90dd3b5c68a78a54de5580a9b00a121ab3b2815d8308d62388298ca0c1403f9d"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:c8f8a4542b9dbc3f4597a9506feac550095314f31fe0e2ad9ef4ace9632a710b",
+      "grading": "sha256:7ce0f8ecdb668aa0e8557972366066386340e4b837460c8665c962f4b9031ff7",
+      "answer": "sha256:621eaf8225e4aaeed38300cd6dc604d18b1b1bd79b82afb368df73b105e00acd",
+      "wrong": "sha256:40491274cf6e0c0d6b9ba788433ef5b6f17af930ea881b79461eecd0c020b70f"
+    }
+  }
+}

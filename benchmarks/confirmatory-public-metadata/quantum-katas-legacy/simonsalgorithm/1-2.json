@@ -1,0 +1,51 @@
+{
+  "id": "confirmatory-public/quantum-katas-legacy/simonsalgorithm/1-2",
+  "inputId": "SimonsAlgorithm/1.2",
+  "source": "https://github.com/microsoft/QuantumKatas/blob/1a4740ff70ceffebde73d1434b2dedbe27643300/SimonsAlgorithm/Tasks.qs#L39",
+  "revision": "1a4740ff70ceffebde73d1434b2dedbe27643300",
+  "author": "Microsoft Corporation",
+  "license": "MIT",
+  "licenseFile": "benchmarks/confirmatory-public-metadata/licenses/quantum-katas-legacy.txt",
+  "category": "reversible-computation",
+  "categoryLabel": "可逆計算・オラクル",
+  "difficulty": "advanced",
+  "changes": "入出力の仕様を日本語で書き直し、SDK の関数と回路 API を規定の中立 JSON に移した。 固定化した古典入力と幅は 入力と標的は各 3 ビット。 量子ビットの表示順は qni の q0 左端に統一。全体位相は厳密比較。",
+  "derivation": "一つ右の出力線にだけ、対応する入力値を CNOT で加える。",
+  "wrongExplanation": "指定された操作を一つ省いた回路。",
+  "qubits": 6,
+  "columns": 2,
+  "artifacts": {
+    "prompt": "benchmarks/confirmatory-public-prompts/quantum-katas-legacy/simonsalgorithm/1-2.md",
+    "grading": "benchmarks/confirmatory-public/quantum-katas-legacy/simonsalgorithm/1-2.md",
+    "answer": "benchmarks/solutions/confirmatory-public/quantum-katas-legacy/simonsalgorithm/1-2.json",
+    "wrong": "benchmarks/incorrect/confirmatory-public/quantum-katas-legacy/simonsalgorithm/1-2.json"
+  },
+  "verification": {
+    "answer": {
+      "exit": 0,
+      "status": "passed",
+      "cases": {
+        "passed": 64
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:62cb082e864643a9fdb99d9ab895dac6bd71ddea9320ff7c9ba78c0b15747549"
+    },
+    "wrong": {
+      "exit": 1,
+      "status": "failed",
+      "cases": {
+        "passed": 32,
+        "failed": 32
+      },
+      "checks": 64,
+      "convertedSha256": "sha256:2449c87c2e715614b5e7d1ccdca3eb8d2bccd933eddac5f740ec4bd513567af8"
+    },
+    "engineCommit": "7a90879b57761aca6304427262a049c69d39f53f",
+    "inputHashes": {
+      "prompt": "sha256:3fc80248e67278c0675abbf0affa991ee409aa20d1843b5f3ef8f8f9fae1dd9e",
+      "grading": "sha256:e7b4e4c379f83a2798fe1d20bd7d7ce06c14d83e9bed2387f2f002d62bc4fc81",
+      "answer": "sha256:cb6e5f569c8013ac9146c3e939f5fe6d948b83ba6cfdcefadc242956c51b13df",
+      "wrong": "sha256:8943a19b373e2d80ea0e075487ed495a6eb738f79702eaa1272fdf2c4214b7a0"
+    }
+  }
+}
