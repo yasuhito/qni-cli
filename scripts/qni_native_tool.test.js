@@ -602,7 +602,25 @@ runtimeTest(
     const w = workspace();
     const a = workerArgs(
       w,
-      "import os,resource,json\npid=os.fork()\nif pid==0:\n resource.setrlimit(resource.RLIMIT_CPU,(1,2))\n while True: pass\n_,status,usage=os.wait4(pid,0)\nprint(json.dumps({'exit':os.waitstatus_to_exitcode(status),'cpu':usage.ru_utime+usage.ru_stime}),flush=True)\n"
+      `import ctypes, json, os, resource
+
+pid = os.fork()
+if pid == 0:
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    # A piped core handler can still be invoked when RLIMIT_CORE is zero.
+    PR_SET_DUMPABLE = 4
+    if ctypes.CDLL(None, use_errno=True).prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "PR_SET_DUMPABLE failed")
+    resource.setrlimit(resource.RLIMIT_CPU, (1, 2))
+    while True:
+        pass
+
+_, status, usage = os.wait4(pid, 0)
+print(json.dumps({
+    "exit": os.waitstatus_to_exitcode(status),
+    "cpu": usage.ru_utime + usage.ru_stime,
+}), flush=True)
+`
     );
     const r = await old.boundedProcess("/usr/bin/bwrap", a, {
       env: {},
