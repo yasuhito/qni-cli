@@ -1,6 +1,7 @@
 import { runAddCommand } from './commands/add_command';
 import { runBenchmarkCommand } from './commands/benchmark_command';
 import { runBlochCommand } from './commands/bloch_command';
+import { runCheckCommand } from './commands/check_command';
 import { runClearCommand } from './commands/clear_command';
 import { runExportCommand } from './commands/export_command';
 import { runGateCommand } from './commands/gate_command';
@@ -41,6 +42,7 @@ const TYPESCRIPT_ROUTES = new Map<string, CommandHandler>([
   ['add', runAddCommand],
   ['benchmark', runBenchmarkCommand],
   ['bloch', runBlochCommand],
+  ['check', runCheckCommand],
   ['clear', runClearCommand],
   ['export', runExportCommand],
   ['expect', runExpectCommand],
