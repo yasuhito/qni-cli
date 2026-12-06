@@ -1,0 +1,7 @@
+{
+  "operations": [
+    {"gate": "H", "targets": [1]},
+    {"gate": "Rz", "targets": [1], "angle": "2*pi/5"},
+    {"gate": "H", "targets": [1]}
+  ]
+}

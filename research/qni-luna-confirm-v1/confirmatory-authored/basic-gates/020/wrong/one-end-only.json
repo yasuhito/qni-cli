@@ -1,0 +1,13 @@
+{
+  "operations": [
+    {
+      "gate": "CH",
+      "targets": [
+        1
+      ],
+      "controls": [
+        2
+      ]
+    }
+  ]
+}

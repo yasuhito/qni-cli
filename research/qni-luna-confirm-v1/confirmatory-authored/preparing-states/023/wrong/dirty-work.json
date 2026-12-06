@@ -1,0 +1,13 @@
+{"operations": [
+  {"gate": "H", "targets": [0]},
+  {"gate": "Ry", "targets": [1], "angle": "pi/3"},
+  {"gate": "Ry", "targets": [2], "angle": "2*asin(1/sqrt(5))"},
+  {"gate": "H", "targets": [3]},
+  {"gate": "ControlledPhase", "targets": [3], "controls": [0], "angle": "pi/2"},
+  {"gate": "ControlledPhase", "targets": [2], "controls": [1], "angle": "-pi/4"},
+  {"gate": "Toffoli", "targets": [4], "controls": [0, 1]},
+  {"gate": "ControlledPhase", "targets": [2], "controls": [4], "angle": "3*pi/4"},
+  {"gate": "Toffoli", "targets": [4], "controls": [0, 1]},
+  {"gate": "Toffoli", "targets": [4], "controls": [0, 2]},
+  {"gate": "ControlledPhase", "targets": [3], "controls": [4], "angle": "-pi/2"}
+]}

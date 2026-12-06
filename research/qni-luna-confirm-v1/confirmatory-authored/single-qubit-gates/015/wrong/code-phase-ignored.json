@@ -1,0 +1,16 @@
+{
+  "operations": [
+    {"gate": "X", "targets": [1]},
+    {"gate": "X", "targets": [3]},
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "CNOT", "targets": [3], "controls": [0]},
+    {"gate": "CNOT", "targets": [4], "controls": [0]},
+    {"gate": "Ry", "targets": [0], "angle": "2*atan(2/3)"},
+    {"gate": "Rz", "targets": [0], "angle": "pi/3"},
+    {"gate": "CNOT", "targets": [4], "controls": [0]},
+    {"gate": "CNOT", "targets": [3], "controls": [0]},
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "X", "targets": [3]},
+    {"gate": "X", "targets": [1]}
+  ]
+}

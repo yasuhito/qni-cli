@@ -1,0 +1,7 @@
+{
+  "operations": [
+    {"gate": "H", "targets": [3]},
+    {"gate": "MCX", "targets": [3], "controls": [0, 1, 2]},
+    {"gate": "H", "targets": [3]}
+  ]
+}

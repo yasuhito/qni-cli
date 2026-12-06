@@ -1,0 +1,14 @@
+{
+  "operations": [
+    {"gate": "CRx", "targets": [3], "angle": "pi/7", "controls": [0]},
+    {"gate": "CRz", "targets": [3], "angle": "pi", "controls": [1]},
+    {"gate": "CRx", "targets": [3], "angle": "-(pi/7)", "controls": [0]},
+    {"gate": "CRz", "targets": [3], "angle": "-(pi)", "controls": [1]},
+    {"gate": "CRz", "targets": [3], "angle": "pi/2", "controls": [2]},
+    {"gate": "CRz", "targets": [3], "angle": "-(-(pi))", "controls": [1]},
+    {"gate": "CRx", "targets": [3], "angle": "-(-(pi/7))", "controls": [0]},
+    {"gate": "CRz", "targets": [3], "angle": "-(pi)", "controls": [1]},
+    {"gate": "CRx", "targets": [3], "angle": "-(pi/7)", "controls": [0]},
+    {"gate": "CRz", "targets": [3], "angle": "-(pi/2)", "controls": [2]}
+  ]
+}

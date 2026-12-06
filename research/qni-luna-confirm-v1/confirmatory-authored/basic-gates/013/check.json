@@ -1,0 +1,1 @@
+{"id":"confirmatory-authored/basic-gates/013","graderSha256":"07b559f8a7d948f9579346d5f14dc31828efeead6af81dddbbe91b51c04b51ca","reference":"passed","rejected":[{"name":"permutation-only.json","status":"failed"},{"name":"z-on-flipped-wire.json","status":"failed"}]}

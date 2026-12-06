@@ -1,0 +1,12 @@
+{
+  "operations": [
+    {"gate": "Ry", "targets": [3], "angle": "pi/12"},
+    {"gate": "CNOT", "targets": [3], "controls": [0]},
+    {"gate": "CNOT", "targets": [3], "controls": [1]},
+    {"gate": "CNOT", "targets": [3], "controls": [2]},
+    {"gate": "Ry", "targets": [3], "angle": "-pi/4"},
+    {"gate": "CNOT", "targets": [3], "controls": [2]},
+    {"gate": "CNOT", "targets": [3], "controls": [1]},
+    {"gate": "CNOT", "targets": [3], "controls": [0]}
+  ]
+}

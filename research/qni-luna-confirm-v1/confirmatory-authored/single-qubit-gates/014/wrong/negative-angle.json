@@ -1,0 +1,6 @@
+{
+  "operations": [
+    {"gate": "CRx", "targets": [2], "controls": [0], "angle": "-2*pi/3"},
+    {"gate": "CRx", "targets": [2], "controls": [1], "angle": "-pi/2"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "primary": {
+    "tasks": 360,
+    "sha256": "f9636bfe626e5f4b4c99517949b8d4bc4102b3d470ff8bb1559475560980418e"
+  },
+  "secondary": {
+    "tasks": 192,
+    "sha256": "3954c5ebfaf1365c67ba585e272f0e09e56dbecad0680bec2f70fcd9973b3f9f"
+  },
+  "all": {
+    "tasks": 552,
+    "sha256": "2d856cacfdb381903418a84d6fc475a12877e875823447e7c050c65cc0647a8b"
+  }
+}

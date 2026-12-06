@@ -1,0 +1,5 @@
+{
+  "operations": [
+    {"gate": "CZ", "targets": [2], "controls": [0]}
+  ]
+}

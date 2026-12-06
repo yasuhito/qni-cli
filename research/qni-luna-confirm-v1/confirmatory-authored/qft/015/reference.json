@@ -1,0 +1,27 @@
+{
+  "operations": [
+    {"gate": "H", "targets": [1]},
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "ControlledPhase", "targets": [2], "controls": [1], "angle": "2*pi/3"},
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "ControlledPhase", "targets": [2], "controls": [0], "angle": "-2*pi/3"},
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "ControlledPhase", "targets": [3], "controls": [1], "angle": "pi/3"},
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "ControlledPhase", "targets": [3], "controls": [0], "angle": "-pi/3"},
+    {"gate": "CNOT", "targets": [2], "controls": [3]},
+    {"gate": "CNOT", "targets": [3], "controls": [2]},
+    {"gate": "CH", "targets": [3], "controls": [2]},
+    {"gate": "X", "targets": [3]},
+    {"gate": "CZ", "targets": [2], "controls": [3]},
+    {"gate": "CRy", "targets": [2], "controls": [3], "angle": "2*acos(1/sqrt(3))"},
+    {"gate": "X", "targets": [3]},
+    {"gate": "ControlledPhase", "targets": [3], "controls": [2], "angle": "pi/2"},
+    {"gate": "H", "targets": [3]},
+    {"gate": "Toffoli", "targets": [3], "controls": [0, 2]},
+    {"gate": "H", "targets": [3]},
+    {"gate": "CH", "targets": [3], "controls": [2]},
+    {"gate": "CNOT", "targets": [3], "controls": [2]},
+    {"gate": "CNOT", "targets": [2], "controls": [3]}
+  ]
+}

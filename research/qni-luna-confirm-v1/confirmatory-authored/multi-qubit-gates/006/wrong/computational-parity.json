@@ -1,0 +1,10 @@
+{
+  "operations": [
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "X", "targets": [1]},
+    {"gate": "CRy", "targets": [2], "controls": [1], "angle": "pi/5"},
+    {"gate": "X", "targets": [1]},
+    {"gate": "CRz", "targets": [2], "controls": [1], "angle": "-pi/3"},
+    {"gate": "CNOT", "targets": [1], "controls": [0]}
+  ]
+}

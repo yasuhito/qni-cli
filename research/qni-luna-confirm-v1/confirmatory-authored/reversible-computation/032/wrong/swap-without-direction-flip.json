@@ -1,0 +1,8 @@
+{
+  "operations": [
+    {"gate": "X", "targets": [2]},
+    {"gate": "CSWAP", "controls": [2], "targets": [0, 3]},
+    {"gate": "X", "targets": [2]},
+    {"gate": "CSWAP", "controls": [2], "targets": [1, 3]}
+  ]
+}

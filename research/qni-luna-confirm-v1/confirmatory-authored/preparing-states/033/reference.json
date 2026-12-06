@@ -1,0 +1,5 @@
+{"operations": [
+  {"gate": "SWAP", "targets": [0, 1]},
+  {"gate": "H", "targets": [1]},
+  {"gate": "Z", "targets": [1]}
+]}

@@ -1,0 +1,1 @@
+{"id":"confirmatory-authored/single-qubit-gates/027","graderSha256":"07b559f8a7d948f9579346d5f14dc31828efeead6af81dddbbe91b51c04b51ca","reference":"passed","rejected":[{"name":"unrotated-axis.json","status":"failed"}]}

@@ -1,0 +1,8 @@
+{
+  "operations": [
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "CH", "targets": [2], "controls": [1]},
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "CZ", "targets": [2], "controls": [0]}
+  ]
+}

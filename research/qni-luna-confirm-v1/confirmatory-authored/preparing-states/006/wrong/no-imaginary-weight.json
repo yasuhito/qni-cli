@@ -1,0 +1,11 @@
+{
+  "operations": [
+    {"gate": "Ry", "targets": [0], "angle": "2*asin(1/2)"},
+    {"gate": "H", "targets": [1]},
+    {"gate": "H", "targets": [2]},
+    {"gate": "CZ", "targets": [2], "controls": [0]},
+    {"gate": "CZ", "targets": [2], "controls": [1]},
+    {"gate": "H", "targets": [2]},
+    {"gate": "Z", "targets": [0]}
+  ]
+}

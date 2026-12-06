@@ -1,0 +1,22 @@
+{
+  "operations": [
+    {"gate": "H", "targets": [4]},
+    {"gate": "H", "targets": [5]},
+    {"gate": "H", "targets": [6]},
+    {"gate": "Phase", "targets": [4], "angle": "pi"},
+    {"gate": "Phase", "targets": [5], "angle": "pi/2"},
+    {"gate": "Phase", "targets": [6], "angle": "pi/4"},
+    {"gate": "MCX", "targets": [4], "controls": [0, 2]},
+    {"gate": "MCX", "targets": [4], "controls": [1, 2, 5]},
+    {"gate": "MCX", "targets": [5], "controls": [1, 2]},
+    {"gate": "MCX", "targets": [4], "controls": [1, 3, 5, 6]},
+    {"gate": "MCX", "targets": [5], "controls": [1, 3, 6]},
+    {"gate": "MCX", "targets": [6], "controls": [1, 3]},
+    {"gate": "Phase", "targets": [6], "angle": "-(pi/4)"},
+    {"gate": "Phase", "targets": [5], "angle": "-(pi/2)"},
+    {"gate": "Phase", "targets": [4], "angle": "-(pi)"},
+    {"gate": "H", "targets": [6]},
+    {"gate": "H", "targets": [5]},
+    {"gate": "H", "targets": [4]}
+  ]
+}

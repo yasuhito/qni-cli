@@ -1,0 +1,1 @@
+{"id":"confirmatory-authored/basic-gates/007","graderSha256":"07b559f8a7d948f9579346d5f14dc31828efeead6af81dddbbe91b51c04b51ca","reference":"passed","rejected":[{"name":"positive-controls.json","status":"failed"},{"name":"x-instead-of-y.json","status":"failed"}]}

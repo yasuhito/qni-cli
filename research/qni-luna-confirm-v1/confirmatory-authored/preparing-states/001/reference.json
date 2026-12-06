@@ -1,0 +1,6 @@
+{
+  "operations": [
+    {"gate": "Ry", "targets": [0], "angle": "2*asin(1/3)"},
+    {"gate": "S", "targets": [0]}
+  ]
+}

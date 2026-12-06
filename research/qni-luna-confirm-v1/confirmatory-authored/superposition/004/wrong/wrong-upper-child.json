@@ -1,0 +1,29 @@
+{
+  "operations": [
+    {"gate": "Ry", "targets": [0], "angle": "2*asin(sqrt(7/16))"},
+    {"gate": "X", "targets": [0]},
+    {"gate": "CRy", "targets": [1], "angle": "2*asin(sqrt(7/10))", "controls": [0]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "CRy", "targets": [1], "angle": "2*asin(sqrt(1/6))", "controls": [0]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "X", "targets": [1]},
+    {"gate": "CRy", "targets": [2], "angle": "asin(sqrt(2/3))", "controls": [0]},
+    {"gate": "CNOT", "targets": [2], "controls": [1]},
+    {"gate": "CRy", "targets": [2], "angle": "-asin(sqrt(2/3))", "controls": [0]},
+    {"gate": "CNOT", "targets": [2], "controls": [1]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "X", "targets": [1]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "CRy", "targets": [2], "angle": "asin(sqrt(4/7))", "controls": [0]},
+    {"gate": "CNOT", "targets": [2], "controls": [1]},
+    {"gate": "CRy", "targets": [2], "angle": "-asin(sqrt(4/7))", "controls": [0]},
+    {"gate": "CNOT", "targets": [2], "controls": [1]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "X", "targets": [1]},
+    {"gate": "CRy", "targets": [2], "angle": "asin(sqrt(2/5))", "controls": [0]},
+    {"gate": "CNOT", "targets": [2], "controls": [1]},
+    {"gate": "CRy", "targets": [2], "angle": "-asin(sqrt(2/5))", "controls": [0]},
+    {"gate": "CNOT", "targets": [2], "controls": [1]},
+    {"gate": "X", "targets": [1]}
+  ]
+}

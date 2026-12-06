@@ -1,0 +1,10 @@
+{
+  "operations": [
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "Rx", "targets": [0], "angle": "2*asin(1/sqrt(5))"},
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "CNOT", "targets": [2], "controls": [1]},
+    {"gate": "Rx", "targets": [1], "angle": "pi/3"},
+    {"gate": "CNOT", "targets": [2], "controls": [1]}
+  ]
+}

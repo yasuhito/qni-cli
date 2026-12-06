@@ -1,0 +1,22 @@
+{
+  "operations": [
+    {"gate": "Ry", "targets": [0], "angle": "2*asin(1/sqrt(3))"},
+    {"gate": "X", "targets": [0]},
+    {"gate": "CH", "targets": [1], "controls": [0]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "X", "targets": [2]},
+    {"gate": "CNOT", "targets": [2], "controls": [0]},
+    {"gate": "CNOT", "targets": [2], "controls": [1]},
+    {"gate": "H", "targets": [6]},
+    {"gate": "S", "targets": [6]},
+    {"gate": "Z", "targets": [0]},
+    {"gate": "X", "targets": [6]},
+    {"gate": "Toffoli", "targets": [4], "controls": [0, 6]},
+    {"gate": "Toffoli", "targets": [5], "controls": [1, 6]},
+    {"gate": "Toffoli", "targets": [3], "controls": [2, 6]},
+    {"gate": "X", "targets": [6]},
+    {"gate": "Toffoli", "targets": [5], "controls": [0, 6]},
+    {"gate": "Toffoli", "targets": [3], "controls": [1, 6]},
+    {"gate": "Toffoli", "targets": [4], "controls": [2, 6]}
+  ]
+}

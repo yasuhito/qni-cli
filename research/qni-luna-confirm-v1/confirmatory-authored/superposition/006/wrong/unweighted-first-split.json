@@ -1,0 +1,15 @@
+{
+  "operations": [
+    {"gate": "Ry", "targets": [0], "angle": "pi/2"},
+    {"gate": "X", "targets": [0]},
+    {"gate": "CRy", "targets": [1], "angle": "2*asin(sqrt(2/5))", "controls": [0]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "X", "targets": [1]},
+    {"gate": "CRy", "targets": [2], "angle": "2*asin(1/sqrt(3))", "controls": [1]},
+    {"gate": "X", "targets": [1]},
+    {"gate": "X", "targets": [2]},
+    {"gate": "CRy", "targets": [3], "angle": "pi/2", "controls": [2]},
+    {"gate": "X", "targets": [2]},
+    {"gate": "CZ", "targets": [3], "controls": [0]}
+  ]
+}

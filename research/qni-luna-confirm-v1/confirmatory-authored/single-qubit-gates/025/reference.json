@@ -1,0 +1,6 @@
+{
+  "operations": [
+    {"gate": "Rz", "targets": [0], "angle": "-pi/2"},
+    {"gate": "GlobalPhase", "targets": [0], "angle": "pi/2"}
+  ]
+}

@@ -1,0 +1,9 @@
+{"operations": [
+  {"gate": "H", "targets": [0]},
+  {"gate": "Ry", "targets": [1], "angle": "2*asin(1/sqrt(5))"},
+  {"gate": "X", "targets": [2]},
+  {"gate": "H", "targets": [2]},
+  {"gate": "Toffoli", "targets": [2], "controls": [0, 1]},
+  {"gate": "H", "targets": [2]},
+  {"gate": "X", "targets": [2]}
+]}

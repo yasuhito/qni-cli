@@ -1,0 +1,11 @@
+{
+  "operations": [
+    {"gate": "CNOT", "targets": [2], "controls": [0]},
+    {"gate": "CNOT", "targets": [3], "controls": [1]},
+    {"gate": "Toffoli", "targets": [2], "controls": [1, 3]},
+    {"gate": "SWAP", "targets": [0, 1]},
+    {"gate": "H", "targets": [1]},
+    {"gate": "ControlledPhase", "targets": [0], "controls": [1], "angle": "-pi/2"},
+    {"gate": "H", "targets": [0]}
+  ]
+}

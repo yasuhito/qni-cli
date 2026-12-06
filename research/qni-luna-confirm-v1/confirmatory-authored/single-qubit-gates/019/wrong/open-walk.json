@@ -1,0 +1,19 @@
+{
+  "operations": [
+    {"gate": "Ry", "targets": [3], "angle": "1*pi/18"},
+    {"gate": "CNOT", "targets": [3], "controls": [2]},
+    {"gate": "Ry", "targets": [3], "angle": "2*pi/18"},
+    {"gate": "CNOT", "targets": [3], "controls": [1]},
+    {"gate": "Ry", "targets": [3], "angle": "-1*pi/18"},
+    {"gate": "CNOT", "targets": [3], "controls": [2]},
+    {"gate": "Ry", "targets": [3], "angle": "3*pi/18"},
+    {"gate": "CNOT", "targets": [3], "controls": [0]},
+    {"gate": "Ry", "targets": [3], "angle": "-2*pi/18"},
+    {"gate": "CNOT", "targets": [3], "controls": [2]},
+    {"gate": "Ry", "targets": [3], "angle": "1*pi/18"},
+    {"gate": "CNOT", "targets": [3], "controls": [1]},
+    {"gate": "Ry", "targets": [3], "angle": "2*pi/18"},
+    {"gate": "CNOT", "targets": [3], "controls": [2]},
+    {"gate": "Ry", "targets": [3], "angle": "-1*pi/18"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "operations": [
+    {"gate": "CZ", "targets": [2], "controls": [0]},
+    {"gate": "H", "targets": [1]},
+    {"gate": "H", "targets": [3]},
+    {"gate": "CZ", "targets": [3], "controls": [1]},
+    {"gate": "CZ", "targets": [1], "controls": [0]},
+    {"gate": "CZ", "targets": [3], "controls": [4]},
+    {"gate": "SWAP", "targets": [0, 3]},
+    {"gate": "SWAP", "targets": [1, 4]},
+    {"gate": "SWAP", "targets": [2, 3]},
+    {"gate": "SWAP", "targets": [3, 4]}
+  ]
+}

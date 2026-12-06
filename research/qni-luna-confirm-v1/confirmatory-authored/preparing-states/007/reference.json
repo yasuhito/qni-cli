@@ -1,0 +1,13 @@
+{
+  "operations": [
+    {"gate": "Ry", "targets": [0], "angle": "2*asin(sqrt(2/5))"},
+    {"gate": "H", "targets": [1]},
+    {"gate": "Z", "targets": [1]},
+    {"gate": "CNOT", "targets": [2], "controls": [1]},
+    {"gate": "X", "targets": [3]},
+    {"gate": "CSWAP", "targets": [1, 3], "controls": [0]},
+    {"gate": "CSWAP", "targets": [2, 4], "controls": [0]},
+    {"gate": "T", "targets": [0]},
+    {"gate": "ControlledPhase", "targets": [4], "controls": [0], "angle": "pi/2"}
+  ]
+}
