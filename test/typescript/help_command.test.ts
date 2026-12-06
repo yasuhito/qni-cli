@@ -8,6 +8,7 @@ const TEMP_DIR_OPTIONS = { prefix: 'qni-cli-help-' };
 const HELP_TEXT = `qni commands:
   qni add       # Add a gate to the circuit
   qni bloch     # Render the current 1-qubit state on the Bloch sphere
+  qni check     # Compare the circuit output with a target state
   qni clear     # Delete the current circuit file
   qni expect    # Show expectation values of Pauli strings
   qni export    # Export the circuit as SVG, quantikz LaTeX, or PNG

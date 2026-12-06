@@ -165,6 +165,13 @@ export class Simulator {
     return this.stateVector().exportPayload();
   }
 
+  numericAmplitudes(initial?: readonly Complex[]): readonly Complex[] {
+    if (initial !== undefined && initial.length !== stateVectorSize(this.data.qubits)) {
+      throw new SimulatorError('input width must match the circuit');
+    }
+    return this.stateVector(initial).copyAmplitudes();
+  }
+
   validateStateVectorInput(): void {
     try {
       validateQubitCount(this.data.qubits);
@@ -179,13 +186,13 @@ export class Simulator {
     }
   }
 
-  private stateVector(): StateVector {
+  private stateVector(initial?: readonly Complex[]): StateVector {
     try {
       validateNumericQubitCount(this.data.qubits);
 
       return this.data.cols.reduce(
         (current, col) => new StepOperation(col, this.gateOperatorFor.bind(this)).apply(current),
-        this.startingStateVector()
+        initial === undefined ? this.startingStateVector() : new StateVector(this.data.qubits, initial)
       );
     } catch (error) {
       if (
@@ -414,6 +421,10 @@ class StateVector {
       })),
       qubits: this.qubits
     };
+  }
+
+  copyAmplitudes(): readonly Complex[] {
+    return [...this.amplitudes];
   }
 
   private applyGateLayout(layout: SingleQubitGateLayout): StateVector {
