@@ -4,6 +4,7 @@ import {
   parseKetCoefficient,
 } from "../check_ket";
 import { CircuitFileError, currentCircuitFile } from "../circuit_file";
+import { CircuitOperationError } from "../circuit_operation";
 import { Complex } from "../complex";
 import type { CommandHandlerContext } from "../dispatcher";
 import {
@@ -88,7 +89,10 @@ export function runCheckCommand(
 
 function classifyError(error: unknown): CheckInputError {
   if (error instanceof CheckInputError) return error;
-  if (error instanceof CircuitFileError) {
+  if (
+    error instanceof CircuitFileError ||
+    error instanceof CircuitOperationError
+  ) {
     if (error.message === "circuit.json does not exist")
       return new CheckInputError(
         "missing_circuit",

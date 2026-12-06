@@ -11,6 +11,22 @@
     もし "qni check state --target '|0>' --json" を実行
     ならば 照合結果の code は "unsupported_circuit"
 
+  シナリオ: 不正な回路記号を入力エラーに分類する
+    前提 次の circuit.json がある:
+      """
+      {"qubits":1,"cols":[["X>"]]}
+      """
+    もし "qni check state --target '|0>' --json" を実行
+    ならば 照合結果の code は "invalid_circuit"
+
+  シナリオ: 不正な回路記号は終了コード2で返す
+    前提 次の circuit.json がある:
+      """
+      {"qubits":1,"cols":[["X>"]]}
+      """
+    もし "qni check state --target '|0>'" を実行
+    ならば 終了コードは 2
+
   シナリオ: 全体位相だけの違いを許容する
     前提 空の 1 量子ビット回路がある
     もし "qni check state --target '-i|0>' --json" を実行
