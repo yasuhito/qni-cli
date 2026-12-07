@@ -14,7 +14,7 @@ const candidate = "two-stage-check-required-v2";
 const digest = (value) =>
   crypto.createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
-async function probe() {
+async function probe(efforts = ["low"]) {
   const scratch = fs.mkdtempSync(
     path.join(os.tmpdir(), "qni-confirm-offline-")
   );
@@ -79,6 +79,11 @@ async function probe() {
       return fixture;
     };
     const plan = JSON.parse(fs.readFileSync(planDir + "/plan.json"));
+    const scheduled = new Set(
+      JSON.parse(fs.readFileSync(planDir + "/schedule.json")).map(
+        (pair) => pair.id
+      )
+    );
     const tool = JSON.parse(fs.readFileSync(planDir + "/qni-tool.json"));
     const extension = fs
       .readFileSync(
@@ -114,44 +119,52 @@ async function probe() {
     };
     const normalize = ({ prompt_cache_key, ...body }) => digest(body);
     const checks = [];
-    for (const { taskId } of plan.tasks) {
-      payloads = [];
-      const rep = 0,
-        effort = "low";
-      const common = { taskId, rep, effort, outRoot: scratch, planDir, fake };
-      const baseline = await runDevCell({ ...common, arm: "no-tools" });
-      const assisted = await runDevCell({
-        ...common,
-        arm: "qni-assisted",
-        variant: candidate,
-      });
-      assert.equal(baseline.failure, null);
-      assert.equal(assisted.failure, null);
-      assert.equal(payloads.length, 3, taskId);
-      const [control, first, second] = payloads;
-      assert.equal(normalize(control), normalize(first), taskId);
-      assert.equal(first.tools, undefined);
-      assert(!first.input.some((item) => item.type === "additional_tools"));
-      assert.equal(first.prompt_cache_key, second.prompt_cache_key);
-      const declarations = second.input.filter(
-        (item) => item.type === "additional_tools"
-      );
-      assert.deepEqual(
-        declarations.flatMap((item) =>
-          item.tools.map(({ name, description, parameters }) => ({
-            name,
-            description,
-            parameters,
-          }))
-        ),
-        [{ ...tool, description: tool.description + "\n" + extension }]
-      );
-      assert.equal(
-        second.input.findLast((item) => item.role === "user").content[0].text,
-        nextText
-      );
-      checks.push([taskId, normalize(first)]);
-    }
+    for (const { taskId } of plan.tasks.filter((task) =>
+      scheduled.has(task.taskId)
+    ))
+      for (const effort of efforts) {
+        payloads = [];
+        const common = {
+          taskId,
+          rep: 0,
+          effort,
+          outRoot: scratch,
+          planDir,
+          fake,
+        };
+        const baseline = await runDevCell({ ...common, arm: "no-tools" });
+        const assisted = await runDevCell({
+          ...common,
+          arm: "qni-assisted",
+          variant: candidate,
+        });
+        assert.equal(baseline.failure, null);
+        assert.equal(assisted.failure, null);
+        assert.equal(payloads.length, 3, taskId);
+        const [control, first, second] = payloads;
+        assert.equal(normalize(control), normalize(first), taskId);
+        assert.equal(first.tools, undefined);
+        assert(!first.input.some((item) => item.type === "additional_tools"));
+        assert.equal(first.prompt_cache_key, second.prompt_cache_key);
+        const declarations = second.input.filter(
+          (item) => item.type === "additional_tools"
+        );
+        assert.deepEqual(
+          declarations.flatMap((item) =>
+            item.tools.map(({ name, description, parameters }) => ({
+              name,
+              description,
+              parameters,
+            }))
+          ),
+          [{ ...tool, description: tool.description + "\n" + extension }]
+        );
+        assert.equal(
+          second.input.findLast((item) => item.role === "user").content[0].text,
+          nextText
+        );
+        checks.push([taskId, effort, normalize(first)]);
+      }
     console.log(
       JSON.stringify({
         matched: checks.length,

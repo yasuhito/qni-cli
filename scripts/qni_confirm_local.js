@@ -14,6 +14,10 @@ const repo = path.resolve(__dirname, "..");
 const anchor = "7a90879b57761aca6304427262a049c69d39f53f";
 const v2 = "two-stage-check-required-v2";
 const seed = "qni-luna-confirm-local-20261129-v1";
+const highSeed = "qni-luna-high-effort-local-v1";
+const evidenceHome = "/home/yasuhito/.local/share/qni-evidence";
+const highRoot = path.join(evidenceHome, "luna-high-effort-local-v1");
+const lowerRoot = path.join(evidenceHome, "luna-confirm-local-20261129-v1");
 const infrastructure = new Set([
   "auth_error",
   "identity_error",
@@ -29,13 +33,19 @@ const jsonLines = (file) =>
 const slug = (s) => s.replaceAll("/", "__");
 const variant = (arm) => (arm === "no-tools" ? "baseline" : v2);
 
-function pairs(tasks) {
+function pairs(tasks, study = "lower") {
+  assert(study === "lower" || study === "high");
+  const efforts =
+    study === "high" ? ["high", "xhigh", "max"] : ["off", "low", "medium"];
+  const scheduleSeed = study === "high" ? highSeed : seed;
   const planned = [];
   for (const { id, group } of tasks) {
-    for (const effort of ["off", "low", "medium"]) {
+    if (study === "high" && group === "secondary") continue;
+    for (const effort of efforts) {
       const first =
-        parseInt(sha([seed, id, effort].join("\n")).slice(0, 2), 16) % 2;
-      for (let rep = 0; rep < 4; rep++) {
+        parseInt(sha([scheduleSeed, id, effort].join("\n")).slice(0, 2), 16) %
+        2;
+      for (let rep = 0; rep < (study === "high" ? 2 : 4); rep++) {
         const arms = ["no-tools", "qni-assisted"];
         if ((first + rep) % 2) arms.reverse();
         planned.push({
@@ -44,7 +54,7 @@ function pairs(tasks) {
           effort,
           rep,
           arms,
-          key: sha([seed, id, effort, rep].join("\n")),
+          key: sha([scheduleSeed, id, effort, rep].join("\n")),
         });
       }
     }
@@ -251,7 +261,10 @@ function cellArgs(root, cell, probe = false) {
     path.join(__dirname, "qni_confirm_local_cell.js"),
     JSON.stringify(
       probe
-        ? { probe: true }
+        ? {
+            probe: true,
+            ...(root === highRoot ? { efforts: ["high", "xhigh", "max"] } : {}),
+          }
         : {
             arm: cell.arm,
             effort: cell.effort,
@@ -293,6 +306,8 @@ function verifyRelease(root) {
   assert.equal(treeHash(repo), seal.tree, "frozen release drift");
   const plan = read(path.join(repo, "confirm-plan", "plan.json"));
   verifyPins(plan);
+  if (root === highRoot)
+    assert.equal(sha(fs.readFileSync(process.execPath)), seal.node);
   assert.equal(
     sha(fs.readFileSync(path.join(repo, "confirm-plan", "schedule.json"))),
     seal.schedule
@@ -479,6 +494,60 @@ function prepare(root, manifest, dist, checkV1, checkV2, analysisRuntime) {
       path.join(release, dest),
     ]);
   preparePlan(manifest, release);
+  sealRelease(root, release);
+}
+
+function prepareHigh(root) {
+  assert.equal(root, highRoot);
+  const original = path.join(lowerRoot, "release");
+  const previousSeal = read(path.join(lowerRoot, "seal.json"));
+  const schedulePath = path.join(original, "confirm-plan/schedule.json");
+  assert.equal(sha(fs.readFileSync(schedulePath)), previousSeal.schedule);
+  const oldSchedule = read(schedulePath);
+  const tasks = [
+    ...new Map(
+      oldSchedule.map(({ id, group }) => [id, { id, group }])
+    ).values(),
+  ];
+  const schedule = pairs(tasks, "high");
+  assert.equal(schedule.length, 2160);
+  fs.mkdirSync(root, { mode: 0o700 });
+  fs.mkdirSync(path.join(root, "cells"), { mode: 0o700 });
+  const release = path.join(root, "release");
+  execFileSync("cp", ["-a", "--reflink=auto", "--", original, release]);
+  const lateCache = path.join(
+    release,
+    "analysis-runtime/lib/python3.13/site-packages/pandas/core/reshape/__pycache__/reshape.cpython-313.pyc"
+  );
+  if (treeHash(release) !== previousSeal.tree) {
+    // A read-only inspection of the previous results generated this Python cache after the freeze.
+    fs.unlinkSync(lateCache);
+    assert.equal(
+      treeHash(release),
+      previousSeal.tree,
+      "previous release drift"
+    );
+  }
+  for (const name of [
+    "qni_confirm_local.js",
+    "qni_confirm_local_cell.js",
+    "qni_confirm_local_probe.js",
+    "qni_confirm_high_notify.js",
+    "qni_confirm_high_analyze.py",
+    "qni_confirm_high_plot.py",
+  ])
+    fs.copyFileSync(
+      path.join(__dirname, name),
+      path.join(release, "scripts", name)
+    );
+  fs.writeFileSync(
+    path.join(release, "confirm-plan/schedule.json"),
+    JSON.stringify(schedule) + "\n"
+  );
+  sealRelease(root, release, true);
+}
+
+function sealRelease(root, release, high = false) {
   const seal = {
     tree: treeHash(release),
     scripts: treeHash(path.join(release, "scripts")),
@@ -497,6 +566,18 @@ function prepare(root, manifest, dist, checkV1, checkV2, analysisRuntime) {
     analysisPython: sha(
       fs.readFileSync(path.join(release, "analysis-runtime/bin/python"))
     ),
+    ...(high
+      ? {
+          node: sha(fs.readFileSync(process.execPath)),
+          analyzer: sha(
+            fs.readFileSync(
+              path.join(release, "scripts/qni_confirm_high_analyze.py")
+            )
+          ),
+          grader: treeHash(path.join(release, "dist/evaluation_runner")),
+          tasks: treeHash(path.join(release, "benchmarks/quantum-katas")),
+        }
+      : {}),
   };
   writeNewJson(path.join(root, "seal.json"), seal);
   console.log(JSON.stringify(seal));
@@ -506,19 +587,41 @@ async function main([command, directory, ...rest]) {
   const root = assertDevDestination(directory);
   assert(root !== DEV_ROOT && !root.startsWith(DEV_ROOT + path.sep));
   assert(
-    root.startsWith(
-      "/home/yasuhito/.local/share/qni-evidence/luna-confirm-local-"
-    ),
+    root === highRoot ||
+      root.startsWith(
+        "/home/yasuhito/.local/share/qni-evidence/luna-confirm-local-"
+      ),
     "dedicated evidence root required"
   );
   process.umask(0o077);
-  if (command === "prepare") return prepare(root, ...rest);
+  if (command === "prepare-high") return prepareHigh(root, ...rest);
+  if (command === "prepare") {
+    assert.notEqual(root, highRoot);
+    return prepare(root, ...rest);
+  }
   if (command === "monitor") {
     const schedulePath = path.join(repo, "confirm-plan/schedule.json");
     const registration = read(path.join(root, "registration.json"));
     const seal = fs.readFileSync(path.join(root, "seal.json"));
     assert.equal(sha(seal), registration.sealSha256);
     assert.equal(sha(fs.readFileSync(schedulePath)), JSON.parse(seal).schedule);
+    if (root === highRoot) {
+      assert.equal(path.join(root, "release"), repo);
+      return require("./qni_confirm_high_notify").monitor(
+        root,
+        registration,
+        () => progress(root, read(schedulePath)),
+        (args) =>
+          execFileSync(
+            registration.orca,
+            ["orchestration", ...args, "--from", registration.worker],
+            {
+              encoding: "utf8",
+              timeout: 30000,
+            }
+          )
+      );
+    }
     return require("./qni_confirm_local_monitor").monitor(
       root,
       registration,
@@ -540,13 +643,36 @@ async function main([command, directory, ...rest]) {
   }
   if (command === "status")
     return console.log(JSON.stringify(progress(root, schedule)));
-  assert.equal(command, "run");
   const registration = read(path.join(root, "registration.json"));
   assert.equal(
     sha(fs.readFileSync(path.join(root, "seal.json"))),
     registration.sealSha256
   );
   assert.match(registration.commit, /^[a-f0-9]{40}$/);
+  if (root === highRoot) {
+    assert.equal(registration.study, "luna-high-effort-local-v1");
+    if (command === "plot-data") {
+      const python = path.join(repo, "analysis-runtime/bin/python");
+      assert.equal(
+        sha(fs.readFileSync(python)),
+        read(path.join(root, "seal.json")).analysisPython
+      );
+      return execFileSync(
+        python,
+        [path.join(__dirname, "qni_confirm_high_analyze.py"), root, lowerRoot],
+        {
+          env: {
+            ...closedEnv(),
+            PYTHONDONTWRITEBYTECODE: "1",
+            OPENBLAS_NUM_THREADS: "1",
+            OMP_NUM_THREADS: "1",
+          },
+          stdio: "inherit",
+        }
+      );
+    }
+  }
+  assert.equal(command, "run");
   const started = path.join(root, "started.json");
   if (!fs.existsSync(started))
     writeNewJson(started, { at: new Date().toISOString() });
