@@ -122,6 +122,15 @@ function fakeSdk({ responses, responsesByPrompt, onTool, onPrompt }) {
               stopReason: response.stopReason ?? "stop",
               usage: response.usage,
             };
+            for (const content of response.updates ?? []) {
+              if (abort) break;
+              for (const fn of subscribers)
+                fn({
+                  type: "message_update",
+                  message: { ...message, content },
+                });
+            }
+            if (abort) break;
             const event = { type: "message_end", message };
             for (const fn of subscribers) fn(event);
             for (const fn of agentSubscribers) fn(event);
@@ -180,6 +189,115 @@ const base = (dir, over = {}) => ({
   outRoot: dir,
   planDir,
   ...over,
+});
+
+function recordLimitPlan(dir) {
+  const planDir = path.join(dir, "plan");
+  fs.mkdirSync(planDir);
+  const sha = (bytes) =>
+    crypto.createHash("sha256").update(bytes).digest("hex");
+  const user = "Return the Y gate.";
+  fs.writeFileSync(path.join(planDir, "user.txt"), user);
+  fs.writeFileSync(path.join(planDir, "system.txt"), "Return the circuit.");
+  fs.writeFileSync(path.join(planDir, "qni-tool.json"), '{"name":"qni"}');
+  fs.writeFileSync(
+    path.join(planDir, "plan.json"),
+    JSON.stringify({
+      caps: { ledgerBytes: 20 * 1024 * 1024 },
+      cells: [
+        {
+          arm: "no-tools",
+          declaredTools: [],
+          model: model.id,
+          provider: model.provider,
+        },
+        {
+          arm: "qni-assisted",
+          declaredTools: ["qni"],
+          model: model.id,
+          provider: model.provider,
+        },
+      ],
+      tasks: [
+        {
+          taskId: TASK,
+          availableGates: ["Y"],
+          systemFile: "system.txt",
+          armUserFiles: { "no-tools": "user.txt" },
+          userSha256ByArm: { "no-tools": sha(user) },
+          taskFileSha256: sha(
+            fs.readFileSync(
+              path.join(__dirname, "../benchmarks/quantum-katas", TASK + ".md")
+            )
+          ),
+        },
+      ],
+    })
+  );
+  return planDir;
+}
+
+function oversizedTurn(answer) {
+  const thought = { type: "thinking", thinking: "x".repeat(120_000) };
+  return {
+    content: [thought, ...text(answer)],
+    updates: Array(176).fill([thought]),
+    usage: { input: 100, output: 400, cacheRead: 0, cacheWrite: 0 },
+  };
+}
+
+test("the record-limit-safe runner grades after over 20 MiB of updates", async (t) => {
+  const { runDevCell } = require("./qni_dev_cell_bounded");
+  const dir = tmp(t);
+  const r = await runDevCell({
+    ...base(dir, {
+      arm: "no-tools",
+      effort: "max",
+      planDir: recordLimitPlan(dir),
+    }),
+    fake: fake({
+      sdk: fakeSdk({
+        responses: [oversizedTurn(Y_CIRCUIT)],
+      }),
+      grade: undefined,
+    }),
+  });
+  assert.equal(r.answerKind, "correct");
+  assert.equal(r.finalText, Y_CIRCUIT);
+  const cell = path.join(
+    dir,
+    "baseline/rep0/cells/no-tools-max-single-qubit-gates__y-gate"
+  );
+  assert(fs.statSync(path.join(cell, "events.jsonl")).size < 4096);
+  assert.equal(
+    JSON.parse(fs.readFileSync(path.join(cell, "recording.json"))).policy,
+    "grading-events-v1"
+  );
+});
+
+test("both v2 submissions are graded after oversized streams", async (t) => {
+  const { runDevCell } = require("./qni_dev_cell_bounded");
+  const dir = tmp(t);
+  const r = await runDevCell({
+    ...base(dir, {
+      planDir: recordLimitPlan(dir),
+      variant: "two-stage-check-required-v2",
+    }),
+    fake: fake({
+      sdk: fakeSdk({
+        responsesByPrompt: [
+          [oversizedTurn(EMPTY_CIRCUIT)],
+          [oversizedTurn(Y_CIRCUIT)],
+        ],
+      }),
+      grade: undefined,
+      variantOptions: { checkV2DistSha256: "0".repeat(64) },
+    }),
+  });
+  assert.equal(r.stages.selected, 2);
+  assert.equal(r.stages.first.answerKind, "incorrect");
+  assert.equal(r.stages.second.answerKind, "correct");
+  assert.equal(r.observedReportedTotals.output, 800);
 });
 
 test(

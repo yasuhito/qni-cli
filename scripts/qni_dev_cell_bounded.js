@@ -1,0 +1,140 @@
+// Development entry point for the frozen cell driver with a compact grading ledger.
+const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+const { compileFunction, constants } = require("node:vm");
+const paired = require("./qni_paired_cell");
+const { writeNewJson } = require("./qni_durable_json");
+
+const frozenPath = require.resolve("./qni_dev_cell");
+const sha256 = (input) => createHash("sha256").update(input).digest("hex");
+
+function createGradingLedger(artifacts, stop) {
+  const file = path.join(artifacts, "events.jsonl");
+  let latest,
+    latestWithUsage,
+    failed = false;
+
+  function append(event) {
+    if (failed) return;
+    try {
+      fs.appendFileSync(file, JSON.stringify(event) + "\n", {
+        mode: 0o600,
+        flush: true,
+      });
+    } catch {
+      failed = true;
+      stop("ledger_error");
+    }
+  }
+
+  function flushSnapshots() {
+    // Accounting needs the last known usage and the last observed snapshot,
+    // which can differ when the last snapshot has missing usage.
+    if (latestWithUsage && latestWithUsage !== latest) append(latestWithUsage);
+    if (latest) append(latest);
+    latest = latestWithUsage = undefined;
+  }
+
+  function save(event) {
+    const { type, message } = event;
+    if (type === "message_start" || type === "message_update") {
+      if (message?.role !== "assistant") return;
+      if (
+        latest &&
+        (latest.turn !== event.turn ||
+          latest.requestAdmitted !== event.requestAdmitted)
+      ) {
+        flushSnapshots();
+      }
+      latest = { ...event, message: { ...message, content: [] } };
+      if (message.usage) latestWithUsage = latest;
+      return;
+    }
+    if (type === "message_end" && message?.role === "assistant") {
+      flushSnapshots();
+      append({
+        ...event,
+        message: {
+          ...message,
+          content: message.content?.filter((part) => part.type !== "thinking"),
+        },
+      });
+    } else if (
+      (type === "message_end" && message?.role === "toolResult") ||
+      ["request", "tool_attempt", "tool_result"].includes(type)
+    ) {
+      append(event);
+    }
+  }
+
+  return { save, flushSnapshots };
+}
+
+async function runDevCell(options) {
+  const source = fs.readFileSync(frozenPath, "utf8");
+  const frozenDriverSha256 = sha256(source);
+  assert.equal(
+    frozenDriverSha256,
+    "1cef675651c3393c4e14d350d0b3a22904814c7cd0a3147847d1cd7e71beb536",
+    "review the recording adapter against the changed cell driver"
+  );
+  const recording = {
+    policy: "grading-events-v1",
+    driverSha256: sha256(fs.readFileSync(__filename)),
+    frozenDriverSha256,
+    frozenPairedSha256: paired.sourceSha(),
+    transcriptCompacted: true,
+  };
+  let ledger;
+  const adaptedPaired = {
+    ...paired,
+    createLedger(artifacts, stop) {
+      writeNewJson(path.join(artifacts, "recording.json"), recording);
+      ledger = createGradingLedger(artifacts, stop);
+      return ledger.save;
+    },
+    recoverEvents(artifacts) {
+      ledger.flushSnapshots();
+      return paired.recoverEvents(artifacts);
+    },
+  };
+
+  // Resolve the frozen driver's CommonJS imports locally. Only this invocation
+  // sees the ledger adapter, including if both entry points are loaded together.
+  // Use a separate evidence root rather than mixing this policy with old runs.
+  const frozen = { exports: {} };
+  compileFunction(
+    source.replace(
+      "/qni-evidence/dev-loop-20261123",
+      "/qni-evidence/dev-record-limit-v1"
+    ),
+    ["require", "module", "__dirname", "__filename"],
+    {
+      filename: frozenPath,
+      importModuleDynamically: constants.USE_MAIN_CONTEXT_DEFAULT_LOADER,
+    }
+  )(
+    (id) => (id === "./qni_paired_cell" ? adaptedPaired : require(id)),
+    frozen,
+    __dirname,
+    frozenPath
+  );
+  return frozen.exports.runDevCell(options);
+}
+
+if (require.main === module) {
+  (async () => {
+    assert.equal(process.argv.length, 3);
+    const { kind, failure, elapsedMs } = await runDevCell(
+      JSON.parse(process.argv[2])
+    );
+    console.log(JSON.stringify({ kind, failure, ms: elapsedMs }));
+  })().catch(() => {
+    console.error("Bounded dev cell refused; sensitive error text omitted.");
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { runDevCell };
