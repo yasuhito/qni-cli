@@ -1,0 +1,62 @@
+[
+  {
+    "id": "harder-pilot/states/sign-phase/02",
+    "verdict": "reject",
+    "reason": "グレイ符号を反転すると n の最下位ビットは q1⊕q0⊕q3、台は q2=1−q1。偶数側の ket 番号は 2,5,11,12、奇数側は 3,4,10,13 で、指定された二つの絶対位相を含め全16振幅が task.md と一致する。問題は 1e-9 の境界にある。本文は複素振幅の誤差を実部・虚部別に測るとは指定していない。複素振幅差の絶対値では許容値を超える台外成分が、固定採点器の実部・虚部別の比較では合格した。束内で全体位相まで固定してグレイ符号の偶奇を区別するのは本件だけである。",
+    "grader": "指定の check-task.cjs で reference.json は passed、missing-common-phase.json と swapped-complex-coefficients.json は両方 failed。独立の4線計算で模範解答の最大誤差は 1.2e-16 未満。模範解答の末尾で q2 に H, Rz(0.00000000185π), H を順に加えた有効な JSON は固定採点器で passed。独立計算では台外の各振幅の絶対値は sin(0.00000000185π/2)/√8 ≈ 1.0274e-9、全成分で実部・虚部それぞれの誤差は最大 9.484e-10 だった。別に全体位相だけを −1 倍した提出は failed。",
+    "author": "A05",
+    "audit": "A11",
+    "gradingSha256": "55ec20bff540daf054c76406070b6e338c550e42e99c87c9c61bc1879917f906",
+    "bodySha256": "4fc3a513bf89d95e338cef2f318c8a77907781d65e7efacdae3a8117507df90d"
+  },
+  {
+    "id": "harder-pilot/states/sign-phase/03",
+    "verdict": "reject",
+    "reason": "x の上位ビットは q2、下位は q0。y=1,2 の枝の比（後者÷前者）は exp(2πi(x+1)/5) と x に依存する。台を ket 番号の昇順 1,3,4,6,9,11,12,14 に並べると、5乗根の指数は 1,3,2,1,2,4,4,3。全16振幅は task.md と一致し、枝の比も線順も一意である。課題は固定入力の状態準備で、追加のビット反転は不要。固定採点器が一つの成分に共通位相を合わせるため、本文の許容誤差を満たす回路が不合格になった。二つのレジスタの積で枝間位相が変わる目標は束内に重複しない。",
+    "grader": "指定の check-task.cjs で reference.json は passed、separable-phases.json は failed。固定採点器は出力の q0 と q2 を交換した誤答も failed とした。4線の独立計算では模範解答が持つ共通位相は exp(−2πi/5)。末尾に q0 の Phase(δ)、δ=0.0000000015π を追加すると、共通位相を exp(i(−2π/5+δ/2)) と選んだ全16成分の最大誤差は 8.331e-10 未満だが、同じ固定採点器では failed。",
+    "author": "A05",
+    "audit": "A11",
+    "gradingSha256": "00bdc519bde34492608b52bed2a7f9d0306c3b463e013983e26e40b7407e4f76",
+    "bodySha256": "0ed0fe5ea236b487d2794a732a7b3e8007eee45cc99d428cfc97d9307dff3fe7"
+  },
+  {
+    "id": "harder-pilot/states/sign-phase/04",
+    "verdict": "reject",
+    "reason": "偶数パリティの ket 番号 0,3,5,6,9,10,12,15 に対して、整数の平方を取ってから L+M² を16で還元すると 0,5,4,15,4,15,10,3。これらに π/8 を掛けた位相角と台外の0は task.md と一致する。03とは台の制約も平方の自己積も異なり、線順や係数だけを変えた重複ではない。採点器が基準成分の位相を厳密に合わせることで、他の共通位相なら全成分が許容誤差内に入る提出を誤拒否した。",
+    "grader": "指定の check-task.cjs で reference.json は passed、cross-terms-only-for-square.json は failed。独立の4線計算では模範解答の最大振幅誤差は 2.3e-16 未満。末尾に q0 の Phase(δ)、δ=0.0000000015π を追加した。共通位相 exp(iδ/2) を用いると最大誤差は 8.331e-10 未満だが、固定採点器では failed。",
+    "author": "A05",
+    "audit": "A11",
+    "gradingSha256": "b71010e399b04c27eda522c80764d397ba44fd1e1bddbee0f92fdc5b33504375",
+    "bodySha256": "7279a5df95d83a61779df39d3d6d94e270d035d637e03b4f28ebe243606b7e27"
+  },
+  {
+    "id": "harder-pilot/states/sign-phase/05",
+    "verdict": "reject",
+    "reason": "q3=0 の ket 番号を 0,2,4,6,8,10,12,14 と並べると、π/7 を単位とする指数は 0,0,0,1,0,−1,1,1。q3=1 の全8成分は0であり、task.md の期待値と一致する。全8通りで c(2q1−1)=q0q1+q1q2−q0q2 が成り立つため、三つの加数だけで位相を作り、q3 を初期値0に保つ厳密な別解がある。固定採点器は未操作の末尾線を含む4線幅を初期化せず、この別解を誤拒否した。06は巡回加算の出力と桁あふれを問う別の目標である。",
+    "grader": "指定の check-task.cjs で reference.json は passed、controlled-phase-instead-of-crz.json は failed。作業線の逆計算3操作を除いた追加誤答も failed。独立の別解は q0,q1,q2 に H を掛け、ControlledPhase を線対 (0,1),(1,2),(0,2) にそれぞれ +π/7,+π/7,−π/7 で掛ける6操作。独立4線計算の最大誤差は 8e-17 未満だが固定採点器では failed。末尾に q3 の H,H を加えるだけで passed に変わった。さらに模範解答に (0,1) の ControlledPhase(δ)、δ=0.0000000015π を追加すると共通位相 exp(iδ/2) で最大誤差 8.331e-10 未満だが failed。",
+    "author": "A05",
+    "audit": "A11",
+    "gradingSha256": "5f34c668a372ccef721e4206bfb407dd6d0d0a246006ed5a51ae10e6844ca478",
+    "bodySha256": "fbb17a6b59ed589677ab1b6f05d68b76aaf1a08f44bde715dff7a9f81325bfdd"
+  },
+  {
+    "id": "harder-pilot/states/sign-phase/07",
+    "verdict": "reject",
+    "reason": "T を繰り返すと ket 番号は 0→1→3→7→15→14→12→8→0。固有値を λ とすると、軌道順の係数は a[k−1]=λa[k] より a[k]=exp(3πik/4)/√8 と選べる。軌道外は0で、閉じる境界を含め全16振幅が task.md と一致する。軌道置換の固有値から位相の向きを決める課題は束内に重複しない。固定採点器は基準成分から決めた位相しか試さず、許容誤差内の提出を誤拒否した。",
+    "grader": "指定の check-task.cjs で reference.json は passed、conjugate-eigenvalue.json は failed。独立の4線計算では模範解答の最大振幅誤差は 1.5e-16 未満。末尾に q0 の Phase(δ)、δ=0.0000000015π を追加すると、共通位相 exp(iδ/2) で全16成分の最大誤差は 8.331e-10 未満だが、同じ固定採点器では failed。",
+    "author": "A05",
+    "audit": "A11",
+    "gradingSha256": "f6a1c2d3e27d8bd0d0cf0730f7af994eae2c52038c8f6ff92491493614f7d98b",
+    "bodySha256": "24c2993702351f39bbe9334e323ab71c9de63341d3a12577e81a5ae9b900cc34"
+  },
+  {
+    "id": "harder-pilot/states/sign-phase/08",
+    "verdict": "reject",
+    "reason": "x=0,1,2,3 の順に b=0 枝の分子は 1+4i, 2+i, 3+2i, 4+3i、b=1 枝はそれぞれの共役。q3 の指定が各 ket を一意にし、分子の絶対値二乗の総和は 2(17+5+13+25)=120。折返し x=0、台外の0、枝間の位相を含め、全16振幅が task.md と一致する。巡回させた重みの干渉で絶対値も変わる目標は束内に重複しない。固定採点器は共通位相の決定に一つの成分を使い、全成分が既に許容誤差内の提出を誤拒否した。",
+    "grader": "指定の check-task.cjs で reference.json は passed、exchanged-interference-branches.json は failed。独立の4線計算で模範解答の最大誤差は 5.8e-17 未満。末尾で q0 に H,S,S,S,Ry(δ),S,H をこの順に加えた。δ=0.00000000125π とすると合成作用は Rz(−δ)。共通位相を1のままにしても全16成分の最大誤差は 8.963e-10 未満だが、同じ固定採点器では failed。",
+    "author": "A05",
+    "audit": "A11",
+    "gradingSha256": "8b0d224f3624ff4fdcb8b8f2b7064d765337e1a984a1c96915ffe5215abbde7e",
+    "bodySha256": "c479fa0b8048d124e1c2ec8e91e7c50472d185e19fb763103f3ad6d4458a5684"
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "operations": [
+    {"gate": "H", "targets": [1]},
+    {"gate": "H", "targets": [3]},
+    {"gate": "H", "targets": [0]},
+    {"gate": "Rz", "targets": [0], "angle": "-(atan(12/5)-atan(3/4))"},
+    {"gate": "Rz", "targets": [2], "angle": "-atan(12/5)-atan(3/4)"},
+    {"gate": "SWAP", "targets": [0, 3]},
+    {"gate": "CNOT", "targets": [3], "controls": [0]},
+    {"gate": "CNOT", "targets": [0], "controls": [1]},
+    {"gate": "CNOT", "targets": [2], "controls": [1]},
+    {"gate": "X", "targets": [2]}
+  ]
+}

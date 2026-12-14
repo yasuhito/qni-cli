@@ -1,0 +1,16 @@
+{
+  "operations": [
+    {"gate": "Ry", "targets": [2], "angle": "2*atan(5/sqrt(5))"},
+    {"gate": "Ry", "targets": [1], "angle": "2*atan(2)"},
+    {"gate": "CRy", "targets": [1], "controls": [2], "angle": "2*atan(4/3)-2*atan(2)"},
+    {"gate": "H", "targets": [0]},
+    {"gate": "Toffoli", "targets": [2], "controls": [0, 1]},
+    {"gate": "CNOT", "targets": [1], "controls": [0]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "S", "targets": [0]},
+    {"gate": "H", "targets": [0]},
+    {"gate": "X", "targets": [3]},
+    {"gate": "CNOT", "targets": [3], "controls": [0]},
+    {"gate": "CNOT", "targets": [3], "controls": [2]}
+  ]
+}

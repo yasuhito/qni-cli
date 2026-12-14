@@ -1,0 +1,16 @@
+{
+  "operations": [
+    {"gate": "H", "targets": [0]},
+    {"gate": "H", "targets": [3]},
+    {"gate": "H", "targets": [1]},
+    {"gate": "CNOT", "targets": [2], "controls": [3]},
+    {"gate": "X", "targets": [1]},
+    {"gate": "Toffoli", "targets": [2], "controls": [1, 0]},
+    {"gate": "X", "targets": [1]},
+    {"gate": "Z", "targets": [0]},
+    {"gate": "CZ", "targets": [0], "controls": [1]},
+    {"gate": "CZ", "targets": [3], "controls": [1]},
+    {"gate": "Phase", "targets": [3], "angle": "pi/2"},
+    {"gate": "H", "targets": [1]}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "operations": [
+    {"gate": "Ry", "targets": [3], "angle": "2*atan(sqrt(5/8))"},
+    {"gate": "Ry", "targets": [0], "angle": "pi/2"},
+    {"gate": "CRy", "targets": [0], "controls": [3], "angle": "2*atan(2)-pi/2"},
+    {"gate": "H", "targets": [1]},
+    {"gate": "Phase", "targets": [3], "angle": "-pi/2"},
+    {"gate": "Phase", "targets": [1], "angle": "-pi/2"},
+    {"gate": "ControlledPhase", "targets": [1], "controls": [3], "angle": "pi/2"},
+    {"gate": "Z", "targets": [0]},
+    {"gate": "H", "targets": [3]},
+    {"gate": "CNOT", "targets": [2], "controls": [0]},
+    {"gate": "CNOT", "targets": [2], "controls": [3]}
+  ]
+}

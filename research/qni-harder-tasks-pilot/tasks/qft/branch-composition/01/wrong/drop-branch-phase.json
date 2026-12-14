@@ -1,0 +1,22 @@
+{
+  "operations": [
+    {"gate": "Phase", "targets": [3], "angle": "-3*pi/4"},
+    {"gate": "Phase", "targets": [0], "angle": "pi/2"},
+    {"gate": "Phase", "targets": [1], "angle": "pi"},
+    {"gate": "ControlledPhase", "targets": [3], "controls": [2], "angle": "pi/2"},
+    {"gate": "ControlledPhase", "targets": [0], "controls": [2], "angle": "pi"},
+    {"gate": "H", "targets": [1]},
+    {"gate": "ControlledPhase", "targets": [1], "controls": [0], "angle": "pi/2"},
+    {"gate": "ControlledPhase", "targets": [1], "controls": [3], "angle": "pi/4"},
+    {"gate": "H", "targets": [0]},
+    {"gate": "ControlledPhase", "targets": [0], "controls": [3], "angle": "pi/2"},
+    {"gate": "H", "targets": [3]},
+    {"gate": "SWAP", "targets": [1, 0]},
+    {"gate": "CNOT", "targets": [0], "controls": [2]},
+    {"gate": "CNOT", "targets": [1], "controls": [2]},
+    {"gate": "CNOT", "targets": [3], "controls": [2]},
+    {"gate": "MCX", "targets": [3], "controls": [2, 0, 1]},
+    {"gate": "MCX", "targets": [1], "controls": [2, 0]},
+    {"gate": "CNOT", "targets": [0], "controls": [2]}
+  ]
+}
