@@ -305,7 +305,7 @@ test("the bounded runner records the trial budgets and presents the same initial
   const dir = tmp(t);
   const planDir = recordLimitPlan(dir);
   const hashes = [];
-  for (const wallMs of [300000, 450000, 1800000]) {
+  for (const wallMs of [300000, 450000, 1320000, 1800000]) {
     const outRoot = path.join(dir, String(wallMs));
     for (const [arm, variant] of [
       ["no-tools", "baseline"],
@@ -716,6 +716,30 @@ test("both prompts share the 64-request limit", { skip }, async (t) => {
   assert.equal(result.modelRequests, 64);
   assert.equal(result.stages.first.modelRequests, 1);
   assert.equal(result.stages.second.modelRequests, 63);
+  assert.equal(result.stages.second.failure, "turn_limit");
+  assert.equal(result.stages.selected, 1);
+});
+
+test("the bounded 128-request limit is shared between stages", async (t) => {
+  const { runDevCell } = require("./qni_dev_cell_bounded");
+  const result = await runDevCell({
+    ...base(tmp(t), { variant: "two-stage-v1" }),
+    limits: { wallMs: 1320000, modelRequests: 128 },
+    fake: fake({
+      sdk: fakeSdk({
+        responsesByPrompt: [
+          [{ content: text(EMPTY_CIRCUIT) }],
+          Array.from({ length: 128 }, (_, index) => ({
+            content: call("budget-" + index, ["view"]),
+            stopReason: "toolUse",
+          })),
+        ],
+      }),
+    }),
+  });
+  assert.equal(result.modelRequests, 128);
+  assert.equal(result.stages.first.modelRequests, 1);
+  assert.equal(result.stages.second.modelRequests, 127);
   assert.equal(result.stages.second.failure, "turn_limit");
   assert.equal(result.stages.selected, 1);
 });

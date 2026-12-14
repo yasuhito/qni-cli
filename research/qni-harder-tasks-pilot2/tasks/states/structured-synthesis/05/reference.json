@@ -1,0 +1,16 @@
+{
+  "operations": [
+    {"gate": "Ry", "targets": [0], "angle": "2*atan(2/3)"},
+    {"gate": "Phase", "targets": [0], "angle": "atan(4/3)"},
+    {"gate": "CNOT", "targets": [3], "controls": [0]},
+    {"gate": "Ry", "targets": [1], "angle": "2*atan(1/2)"},
+    {"gate": "CRy", "targets": [1], "controls": [0], "angle": "pi/2-2*atan(1/2)"},
+    {"gate": "CNOT", "targets": [0], "controls": [1]},
+    {"gate": "S", "targets": [0]},
+    {"gate": "ControlledPhase", "targets": [1], "controls": [0], "angle": "-pi/2"},
+    {"gate": "Ry", "targets": [2], "angle": "2*atan(2)"},
+    {"gate": "CRy", "targets": [2], "controls": [3], "angle": "-pi/2-2*atan(2)"},
+    {"gate": "H", "targets": [3]},
+    {"gate": "S", "targets": [3]}
+  ]
+}

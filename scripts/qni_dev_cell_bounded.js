@@ -8,7 +8,28 @@ const paired = require("./qni_paired_cell");
 const { writeNewJson } = require("./qni_durable_json");
 
 const frozenPath = require.resolve("./qni_dev_cell");
+const extensionPath = require.resolve("./qni_paired_extension");
 const sha256 = (input) => createHash("sha256").update(input).digest("hex");
+
+function loadPairedExtension(modelRequests) {
+  if (modelRequests === 64) return require("./qni_paired_extension");
+  assert.equal(modelRequests, 128);
+  const source = fs.readFileSync(extensionPath, "utf8");
+  assert.equal(
+    sha256(source),
+    "6bb6036225398fa0ddc274288d97e37334b122ee7a9b885aced2da858c21e2e3",
+    "review the request budget against the changed paired extension"
+  );
+  const ceiling = "requests === (nativeAssistance ? 64 : 6)";
+  assert.equal(source.split(ceiling).length, 2);
+  const extension = { exports: {} };
+  compileFunction(
+    source.replace(ceiling, "requests === (nativeAssistance ? 128 : 6)"),
+    ["require", "module"],
+    { filename: extensionPath }
+  )(require, extension);
+  return extension.exports;
+}
 
 function createGradingLedger(artifacts, stop) {
   const file = path.join(artifacts, "events.jsonl");
@@ -81,8 +102,10 @@ async function runDevCell(options) {
     "review the recording adapter against the changed cell driver"
   );
   const wallMs = options.limits?.wallMs ?? 300000;
+  const modelRequests = options.limits?.modelRequests ?? 64;
+  const extension = loadPairedExtension(modelRequests);
   let evaluationSource = source;
-  if ([450000, 1800000].includes(wallMs)) {
+  if ([450000, 1320000, 1800000].includes(wallMs)) {
     // Extend only the wall-time ceiling. The shared deadline calculation,
     // startup budget and tool limits still come from the pinned driver.
     const ceiling = "wallMs > 0 && wallMs <= 300000";
@@ -110,6 +133,8 @@ async function runDevCell(options) {
     frozenPairedSha256: paired.sourceSha(),
     transcriptCompacted: true,
     wallMs,
+    modelRequests,
+    pairedExtensionSha256: sha256(fs.readFileSync(extensionPath)),
     sharedPromptWorkspace: options.sharedPromptWorkspace === true,
   };
   let ledger;
@@ -141,7 +166,11 @@ async function runDevCell(options) {
       importModuleDynamically: constants.USE_MAIN_CONTEXT_DEFAULT_LOADER,
     }
   )(
-    (id) => (id === "./qni_paired_cell" ? adaptedPaired : require(id)),
+    (id) => {
+      if (id === "./qni_paired_cell") return adaptedPaired;
+      if (id === "./qni_paired_extension") return extension;
+      return require(id);
+    },
     frozen,
     __dirname,
     frozenPath

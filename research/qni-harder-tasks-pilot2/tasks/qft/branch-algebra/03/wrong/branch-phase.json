@@ -1,0 +1,28 @@
+{
+  "operations": [
+    {"gate": "MCX", "targets": [2], "controls": [0, 1]},
+    {"gate": "ControlledPhase", "targets": [4], "controls": [2], "angle": "pi/2"},
+    {"gate": "ControlledPhase", "targets": [3], "controls": [2], "angle": "pi"},
+    {"gate": "ControlledPhase", "targets": [4], "controls": [1], "angle": "pi"},
+    {"gate": "ControlledPhase", "targets": [2], "controls": [0], "angle": "pi/2"},
+    {"gate": "ControlledPhase", "targets": [1], "controls": [0], "angle": "pi"},
+    {"gate": "Phase", "targets": [4], "angle": "pi/2"},
+    {"gate": "ControlledPhase", "targets": [4], "controls": [0], "angle": "pi"},
+    {"gate": "Phase", "targets": [3], "angle": "pi"},
+    {"gate": "Phase", "targets": [0], "angle": "pi/2"},
+    {"gate": "MCX", "targets": [1], "controls": [0, 2]},
+    {"gate": "CNOT", "targets": [3], "controls": [4]},
+    {"gate": "MCX", "targets": [3], "controls": [0, 4]},
+    {"gate": "CNOT", "targets": [3], "controls": [2]},
+    {"gate": "H", "targets": [1]},
+    {"gate": "ControlledPhase", "targets": [2], "controls": [1], "angle": "pi/2"},
+    {"gate": "H", "targets": [2]},
+    {"gate": "SWAP", "targets": [1, 2]},
+    {"gate": "H", "targets": [3]},
+    {"gate": "ControlledPhase", "targets": [4], "controls": [3], "angle": "pi/2"},
+    {"gate": "H", "targets": [4]},
+    {"gate": "SWAP", "targets": [3, 4]},
+    {"gate": "CSWAP", "targets": [2, 3], "controls": [0]},
+    {"gate": "Phase", "targets": [0], "angle": "pi/2"}
+  ]
+}
