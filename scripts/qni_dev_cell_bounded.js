@@ -82,14 +82,14 @@ async function runDevCell(options) {
   );
   const wallMs = options.limits?.wallMs ?? 300000;
   let evaluationSource = source;
-  if (wallMs === 450000) {
+  if ([450000, 1800000].includes(wallMs)) {
     // Extend only the wall-time ceiling. The shared deadline calculation,
     // startup budget and tool limits still come from the pinned driver.
     const ceiling = "wallMs > 0 && wallMs <= 300000";
     assert.equal(source.split(ceiling).length, 2);
     evaluationSource = source.replace(
       ceiling,
-      "wallMs > 0 && wallMs <= 450000"
+      "wallMs > 0 && wallMs <= " + wallMs
     );
   }
   if (options.sharedPromptWorkspace === true) {

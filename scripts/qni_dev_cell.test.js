@@ -300,12 +300,12 @@ test("both v2 submissions are graded after oversized streams", async (t) => {
   assert.equal(r.observedReportedTotals.output, 800);
 });
 
-test("the bounded runner records both budgets and presents the same initial system prompt", async (t) => {
+test("the bounded runner records the trial budgets and presents the same initial system prompt", async (t) => {
   const { runDevCell } = require("./qni_dev_cell_bounded");
   const dir = tmp(t);
   const planDir = recordLimitPlan(dir);
   const hashes = [];
-  for (const wallMs of [300000, 450000]) {
+  for (const wallMs of [300000, 450000, 1800000]) {
     const outRoot = path.join(dir, String(wallMs));
     for (const [arm, variant] of [
       ["no-tools", "baseline"],
