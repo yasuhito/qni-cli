@@ -1,0 +1,8 @@
+{
+  "operations": [
+    {"gate": "Toffoli", "targets": [2], "controls": [0, 1]},
+    {"gate": "Toffoli", "targets": [5], "controls": [2, 3]},
+    {"gate": "Toffoli", "targets": [2], "controls": [0, 1]},
+    {"gate": "Toffoli", "targets": [5], "controls": [2, 3]}
+  ]
+}

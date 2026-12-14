@@ -1,0 +1,19 @@
+{
+  "operations": [
+    {"gate": "MCX", "targets": [0], "controls": [6, 1]},
+    {"gate": "MCX", "targets": [0], "controls": [6, 2, 1]},
+    {"gate": "MCX", "targets": [1], "controls": [6, 2]},
+    {"gate": "MCX", "targets": [0], "controls": [6, 3, 2, 1]},
+    {"gate": "MCX", "targets": [1], "controls": [6, 3, 2]},
+    {"gate": "MCX", "targets": [2], "controls": [6, 3]},
+    {"gate": "MCX", "targets": [0], "controls": [6, 4, 3, 2, 1]},
+    {"gate": "MCX", "targets": [1], "controls": [6, 4, 3, 2]},
+    {"gate": "MCX", "targets": [2], "controls": [6, 4, 3]},
+    {"gate": "MCX", "targets": [3], "controls": [6, 4]},
+    {"gate": "MCX", "targets": [0], "controls": [5, 3]},
+    {"gate": "X", "targets": [1]},
+    {"gate": "MCX", "targets": [0], "controls": [5, 4, 1]},
+    {"gate": "X", "targets": [1]},
+    {"gate": "MCX", "targets": [1], "controls": [5, 4]}
+  ]
+}

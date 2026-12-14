@@ -24,7 +24,7 @@ const model = {
 };
 // Fake SDK: scripted assistant turns, optional tool calls through the real extension tool.
 function fakeSdk({ responses, responsesByPrompt, onTool, onPrompt }) {
-  let tool, options, beforeAgentStart;
+  let tool, options, beforeAgentStart, providerStreamEvent;
   const subscribers = [],
     agentSubscribers = [];
   class Loader {
@@ -35,8 +35,11 @@ function fakeSdk({ responses, responsesByPrompt, onTool, onPrompt }) {
     async reload() {
       options.extensionFactories[0]({
         on(name, handler) {
-          assert.equal(name, "before_agent_start");
-          beforeAgentStart = handler;
+          if (name === "provider_stream_event") providerStreamEvent = handler;
+          else {
+            assert.equal(name, "before_agent_start");
+            beforeAgentStart = handler;
+          }
         },
         registerTool(t) {
           tool = t;
@@ -121,6 +124,7 @@ function fakeSdk({ responses, responsesByPrompt, onTool, onPrompt }) {
               content: response.content,
               stopReason: response.stopReason ?? "stop",
               usage: response.usage,
+              errorMessage: response.errorMessage,
             };
             for (const content of response.updates ?? []) {
               if (abort) break;
@@ -131,6 +135,8 @@ function fakeSdk({ responses, responsesByPrompt, onTool, onPrompt }) {
                 });
             }
             if (abort) break;
+            if (response.providerFrame)
+              await providerStreamEvent?.({ data: response.providerFrame });
             const event = { type: "message_end", message };
             for (const fn of subscribers) fn(event);
             for (const fn of agentSubscribers) fn(event);
@@ -305,7 +311,7 @@ test("the bounded runner records the trial budgets and presents the same initial
   const dir = tmp(t);
   const planDir = recordLimitPlan(dir);
   const hashes = [];
-  for (const wallMs of [300000, 450000, 1320000, 1800000]) {
+  for (const wallMs of [300000, 450000, 1320000, 1800000, 2400000]) {
     const outRoot = path.join(dir, String(wallMs));
     for (const [arm, variant] of [
       ["no-tools", "baseline"],
@@ -720,28 +726,114 @@ test("both prompts share the 64-request limit", { skip }, async (t) => {
   assert.equal(result.stages.selected, 1);
 });
 
-test("the bounded 128-request limit is shared between stages", async (t) => {
+test("the bounded request limits are shared between stages", async (t) => {
+  const { runDevCell } = require("./qni_dev_cell_bounded");
+  for (const [wallMs, modelRequests, toolAttempts] of [
+    [1320000, 128, 128],
+    [2400000, 192, 256],
+  ]) {
+    const result = await runDevCell({
+      ...base(tmp(t), { variant: "two-stage-v1" }),
+      limits: { wallMs, modelRequests, toolAttempts },
+      fake: fake({
+        sdk: fakeSdk({
+          responsesByPrompt: [
+            [{ content: text(EMPTY_CIRCUIT) }],
+            Array.from({ length: modelRequests }, (_, index) => ({
+              content: call("budget-" + index, ["view"]),
+              stopReason: "toolUse",
+            })),
+          ],
+        }),
+      }),
+    });
+    assert.equal(result.modelRequests, modelRequests);
+    assert.equal(result.stages.first.modelRequests, 1);
+    assert.equal(result.stages.second.modelRequests, modelRequests - 1);
+    assert.equal(result.stages.second.failure, "turn_limit");
+    assert.equal(result.stages.selected, 1);
+  }
+});
+
+test("the bounded tool limit counts proposed calls even before execution", async (t) => {
   const { runDevCell } = require("./qni_dev_cell_bounded");
   const result = await runDevCell({
     ...base(tmp(t), { variant: "two-stage-v1" }),
-    limits: { wallMs: 1320000, modelRequests: 128 },
+    limits: { wallMs: 2400000, modelRequests: 192, toolAttempts: 256 },
     fake: fake({
       sdk: fakeSdk({
         responsesByPrompt: [
           [{ content: text(EMPTY_CIRCUIT) }],
-          Array.from({ length: 128 }, (_, index) => ({
-            content: call("budget-" + index, ["view"]),
-            stopReason: "toolUse",
-          })),
+          [
+            ...Array.from({ length: 128 }, (_, index) => ({
+              content: [
+                ...call("a-" + index, ["view"]),
+                ...call("b-" + index, ["view"]),
+              ],
+              stopReason: "toolUse",
+            })),
+            { content: call("excess", ["view"]), stopReason: "toolUse" },
+          ],
         ],
       }),
     }),
   });
-  assert.equal(result.modelRequests, 128);
-  assert.equal(result.stages.first.modelRequests, 1);
-  assert.equal(result.stages.second.modelRequests, 127);
-  assert.equal(result.stages.second.failure, "turn_limit");
+  assert.equal(result.modelRequests, 130);
+  assert.equal(result.stages.first.toolAttempts, 0);
+  assert.equal(result.stages.second.toolAttempts, 257);
+  assert.equal(result.stages.second.failure, "tool_budget");
   assert.equal(result.stages.selected, 1);
+});
+
+test("the bounded ledger projects transport diagnostics without error text", async (t) => {
+  const { runDevCell } = require("./qni_dev_cell_bounded");
+  const outRoot = tmp(t);
+  const result = await runDevCell({
+    ...base(outRoot, { arm: "no-tools", variant: "baseline", effort: "high" }),
+    observeTransport: true,
+    fake: fake({
+      sdk: fakeSdk({
+        responses: [
+          {
+            content: [],
+            stopReason: "error",
+            errorMessage: "private-transport-fixture",
+            providerFrame: {
+              type: "response.failed",
+              response: {
+                error: {
+                  code: "deadline_exceeded",
+                  message: "private-provider-frame",
+                },
+              },
+            },
+          },
+        ],
+      }),
+    }),
+  });
+  assert.equal(result.kind, "transport_error");
+  const ledger = fs.readFileSync(
+    path.join(
+      outRoot,
+      "baseline/rep0/cells/no-tools-high-single-qubit-gates__y-gate/events.jsonl"
+    ),
+    "utf8"
+  );
+  assert(!ledger.includes("private-transport-fixture"));
+  assert(!ledger.includes("private-provider-frame"));
+  const ending = ledger
+    .trim()
+    .split("\n")
+    .map(JSON.parse)
+    .find(({ transport }) => transport);
+  assert.deepEqual(ending.transport, {
+    providerFailure: {
+      request: 1,
+      event: "response.failed",
+      code: "deadline_exceeded",
+    },
+  });
 });
 
 test(
