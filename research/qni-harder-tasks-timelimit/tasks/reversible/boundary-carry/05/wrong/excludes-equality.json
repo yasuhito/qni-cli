@@ -1,0 +1,15 @@
+{
+  "operations": [
+    {"gate":"X","targets":[1]},
+    {"gate":"Toffoli","controls":[3,1],"targets":[5]},
+    {"gate":"X","targets":[1]},
+    {"gate":"X","targets":[0]},
+    {"gate":"Toffoli","controls":[2,0],"targets":[4]},
+    {"gate":"Toffoli","controls":[5,0],"targets":[4]},
+    {"gate":"X","targets":[0]},
+    {"gate":"Toffoli","controls":[2,5],"targets":[4]},
+    {"gate":"X","targets":[1]},
+    {"gate":"Toffoli","controls":[3,1],"targets":[5]},
+    {"gate":"X","targets":[1]}
+  ]
+}

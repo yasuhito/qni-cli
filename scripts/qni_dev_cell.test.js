@@ -300,6 +300,44 @@ test("both v2 submissions are graded after oversized streams", async (t) => {
   assert.equal(r.observedReportedTotals.output, 800);
 });
 
+test("the bounded runner records both budgets and presents the same initial system prompt", async (t) => {
+  const { runDevCell } = require("./qni_dev_cell_bounded");
+  const dir = tmp(t);
+  const planDir = recordLimitPlan(dir);
+  const hashes = [];
+  for (const wallMs of [300000, 450000]) {
+    const outRoot = path.join(dir, String(wallMs));
+    for (const [arm, variant] of [
+      ["no-tools", "baseline"],
+      ["qni-assisted", "two-stage-check-required-v2"],
+    ]) {
+      const answer = { content: text(Y_CIRCUIT) };
+      const r = await runDevCell({
+        ...base(outRoot, { arm, variant, effort: "max", planDir }),
+        limits: { wallMs },
+        sharedPromptWorkspace: true,
+        fake: fake({
+          sdk: fakeSdk({ responsesByPrompt: [[answer], [answer]] }),
+          grade: undefined,
+          variantOptions: { checkV2DistSha256: "0".repeat(64) },
+        }),
+      });
+      assert.equal(r.answerKind, "correct");
+      const cell = path.join(
+        outRoot,
+        `${variant}/rep0/cells/${arm}-max-single-qubit-gates__y-gate`
+      );
+      assert.equal(
+        JSON.parse(fs.readFileSync(path.join(cell, "recording.json"))).wallMs,
+        wallMs
+      );
+      const claim = JSON.parse(fs.readFileSync(path.join(cell, "claim.json")));
+      hashes.push(claim.cell.effectivePiSystemSha256);
+    }
+  }
+  assert.equal(new Set(hashes).size, 1);
+});
+
 test(
   "a qni cell grades, verifies and records the variant hash",
   { skip },

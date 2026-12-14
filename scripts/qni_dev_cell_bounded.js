@@ -80,12 +80,37 @@ async function runDevCell(options) {
     "1cef675651c3393c4e14d350d0b3a22904814c7cd0a3147847d1cd7e71beb536",
     "review the recording adapter against the changed cell driver"
   );
+  const wallMs = options.limits?.wallMs ?? 300000;
+  let evaluationSource = source;
+  if (wallMs === 450000) {
+    // Extend only the wall-time ceiling. The shared deadline calculation,
+    // startup budget and tool limits still come from the pinned driver.
+    const ceiling = "wallMs > 0 && wallMs <= 300000";
+    assert.equal(source.split(ceiling).length, 2);
+    evaluationSource = source.replace(
+      ceiling,
+      "wallMs > 0 && wallMs <= 450000"
+    );
+  }
+  if (options.sharedPromptWorkspace === true) {
+    // The two budgets use sibling evidence directories and the same displayed
+    // cwd. The actual workspace still belongs to the individual cell.
+    const workspaceDeclaration =
+      /const promptWorkspace =\n[\s\S]*?\n      : workspace;/;
+    assert.match(evaluationSource, workspaceDeclaration);
+    evaluationSource = evaluationSource.replace(
+      workspaceDeclaration,
+      'const promptWorkspace = path.join(path.dirname(dest), "prompt-workspaces", effort + "-" + slug(taskId));'
+    );
+  }
   const recording = {
     policy: "grading-events-v1",
     driverSha256: sha256(fs.readFileSync(__filename)),
     frozenDriverSha256,
     frozenPairedSha256: paired.sourceSha(),
     transcriptCompacted: true,
+    wallMs,
+    sharedPromptWorkspace: options.sharedPromptWorkspace === true,
   };
   let ledger;
   const adaptedPaired = {
@@ -106,7 +131,7 @@ async function runDevCell(options) {
   // Use a separate evidence root rather than mixing this policy with old runs.
   const frozen = { exports: {} };
   compileFunction(
-    source.replace(
+    evaluationSource.replace(
       "/qni-evidence/dev-loop-20261123",
       "/qni-evidence/dev-record-limit-v1"
     ),

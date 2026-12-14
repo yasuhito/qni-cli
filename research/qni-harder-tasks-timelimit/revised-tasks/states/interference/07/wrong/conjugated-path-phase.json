@@ -1,0 +1,16 @@
+{
+  "operations": [
+    {"gate": "H", "targets": [0]},
+    {"gate": "Ry", "targets": [1], "angle": "2*atan(2)"},
+    {"gate": "Ry", "targets": [2], "angle": "2*atan(2)"},
+    {"gate": "CNOT", "targets": [3], "controls": [1]},
+    {"gate": "CNOT", "targets": [3], "controls": [2]},
+    {"gate": "CSWAP", "targets": [1, 2], "controls": [0]},
+    {"gate": "Phase", "targets": [1], "angle": "-pi/2"},
+    {"gate": "X", "targets": [1]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "CSWAP", "targets": [1, 2], "controls": [0]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "H", "targets": [0]}
+  ]
+}
