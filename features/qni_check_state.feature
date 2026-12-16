@@ -1,5 +1,15 @@
 # language: ja
 機能: 回路の出力と目標状態を照合する
+  シナリオ: 16量子ビットの目標を参照回路で指定する
+    前提 空の 16 量子ビット回路がある
+    もし "qni check state --target-circuit '{\"qubits\":16,\"cols\":[]}' --json" を実行
+    ならば 照合結果の status は "match"
+
+  シナリオ: 16量子ビットの目標を疎なケットで指定する
+    前提 空の 16 量子ビット回路がある
+    もし "qni check state --target '|0000000000000000>' --json" を実行
+    ならば 照合結果の status は "match"
+
   シナリオ: 全体位相だけの違いを許容する
     前提 空の 1 量子ビット回路がある
     もし "qni check state --target '-i|0>' --json" を実行

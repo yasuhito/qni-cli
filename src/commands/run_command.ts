@@ -1,9 +1,6 @@
 import { currentCircuitFile } from '../circuit_file';
 import type { CommandHandlerContext } from '../dispatcher';
-import {
-  formatMeasurementDistribution,
-  sampleMeasurementDistribution
-} from '../measurement_distribution';
+import { formatMeasurementDistribution, sampleMeasurementDistribution } from '../measurement_distribution';
 import { generateSeed, validateSeed } from '../random_seed';
 import { circuitContainsMeasurements, Simulator } from '../simulator';
 import {
@@ -17,6 +14,7 @@ const MAX_SAFE_RESOURCE_FALLBACK_QUBITS = 17;
 
 const HELP_TEXT = `Usage:
   qni run [--symbolic] [--basis=BASIS] [--latex]
+  qni run --summary
   qni run [--shots N] [--seed N] [--json]
 
 Overview:
@@ -24,6 +22,7 @@ Overview:
   Circuit diagrams list q0, q1, and later qubits from top to bottom, with steps from left to right.
   State-vector and ket bit strings list q0, q1, and later qubits from left to right.
   Without --symbolic, output is numeric amplitudes in the computational basis.
+  --summary shows up to 16 nonzero amplitudes, largest first, with basis labels.
   A circuit containing Measure is run once and prints qN=0 or qN=1 for each measured qubit.
   Use --shots to run a measurement circuit independently from its initial state and print a joint distribution.
   Use --seed to reproduce the same joint distribution. Without it, qni generates a seed and includes it in the output.
@@ -64,6 +63,7 @@ interface RunOptions {
   shots: number;
   shotsSpecified: boolean;
   symbolic: boolean;
+  summary?: boolean;
 }
 
 export function runRunCommand(argv: string[], context: CommandHandlerContext): number {
@@ -81,6 +81,26 @@ export function runRunCommand(argv: string[], context: CommandHandlerContext): n
 
     const containsMeasurements = circuitContainsMeasurements(circuit);
     const distributionRequested = options.shotsSpecified || options.seed !== undefined || options.json;
+    if (options.summary) {
+      if (containsMeasurements || distributionRequested || options.symbolic || options.latex) {
+        throw new Error('--summary requires a numeric circuit without measurements');
+      }
+      const amplitudes = new Simulator(circuit).numericAmplitudes();
+      const entries = amplitudes.flatMap((amplitude, index) => {
+        const weight = amplitude.absSquared();
+        return weight > 0 ? [{ amplitude, index, weight }] : [];
+      });
+      entries.sort((a, b) => b.weight - a.weight);
+      const lines = entries.slice(0, 16).map(({ amplitude, index }) => {
+        const bits = index.toString(2).padStart(circuit.qubits, '0');
+        const coefficient =
+          amplitude.imaginary === 0 ? String(amplitude.real) : `(${amplitude.real},${amplitude.imaginary})`;
+        return `|${bits}> ${coefficient}`;
+      });
+      if (entries.length > 16) lines.push(`${entries.length - 16} more nonzero amplitudes`);
+      process.stdout.write(lines.join('\n') + '\n');
+      return 0;
+    }
 
     if (options.latex && distributionRequested) {
       throw new Error('--latex cannot be used with --shots, --seed, or --json');
@@ -155,11 +175,23 @@ function renderDistribution(circuit: Parameters<typeof sampleMeasurementDistribu
 }
 
 function parseRunOptions(argv: readonly string[]): RunOptions {
-  const options: RunOptions = { json: false, latex: false, shots: 1, shotsSpecified: false, symbolic: false };
+  const options: RunOptions = {
+    json: false,
+    latex: false,
+    shots: 1,
+    shotsSpecified: false,
+    symbolic: false
+  };
   let index = 1;
 
   while (index < argv.length) {
     const argument = argv[index];
+
+    if (argument === '--summary') {
+      options.summary = true;
+      index += 1;
+      continue;
+    }
 
     if (argument === '--symbolic') {
       options.symbolic = true;

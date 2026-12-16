@@ -4,6 +4,25 @@ qni-cli の利用者として
 空回路と固定 1 量子ビットゲートの数値状態ベクトルを確認するために
 qni run の標準出力を責務別に検証したい。
 
+## Scenario: 16量子ビットの状態を基底名付きで要約する
+
+- Given 空の 16 量子ビット回路がある
+- When "qni run --summary" を実行
+- Then 標準出力:
+
+  ```text
+  |0000000000000000> 1
+  ```
+
+## Scenario: 16量子ビットの回路図を区間指定で表示する
+
+- Given "qni add H --qubit 15 --step 0" を実行
+- When "qni view --steps 0:1" を実行
+- Then 標準出力に次を含む:
+
+  ```text
+  Steps 0:1 of 1
+  ```
 
 ## Scenario: qni run コマンドは成功
 

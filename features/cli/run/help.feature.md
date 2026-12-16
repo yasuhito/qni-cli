@@ -17,6 +17,7 @@ qni run のヘルプで利用できるオプションを確認したい。
   ```text
   Usage:
     qni run [--symbolic] [--basis=BASIS] [--latex]
+    qni run --summary
     qni run [--shots N] [--seed N] [--json]
 
   Overview:
@@ -24,6 +25,7 @@ qni run のヘルプで利用できるオプションを確認したい。
     Circuit diagrams list q0, q1, and later qubits from top to bottom, with steps from left to right.
     State-vector and ket bit strings list q0, q1, and later qubits from left to right.
     Without --symbolic, output is numeric amplitudes in the computational basis.
+    --summary shows up to 16 nonzero amplitudes, largest first, with basis labels.
     A circuit containing Measure is run once and prints qN=0 or qN=1 for each measured qubit.
     Use --shots to run a measurement circuit independently from its initial state and print a joint distribution.
     Use --seed to reproduce the same joint distribution. Without it, qni generates a seed and includes it in the output.

@@ -1,10 +1,23 @@
+import { createHash } from "node:crypto";
 import type { CircuitData } from "../circuit_file";
+import { Complex } from "../complex";
 import { parseInitialState } from "../initial_state";
 import { circuitContainsMeasurements, Simulator } from "../simulator";
 import type { ComplexAmplitude } from "./benchmark_task";
 
 const MAX_UNITARY_QUBITS = 8;
 const MAX_DETAILS = 16;
+
+export interface RandomProbes {
+  readonly seed: string;
+  readonly count: number;
+}
+
+export function validateRandomProbeTolerance(tolerance: number): void {
+  if (!(tolerance > 0 && tolerance <= 1e-8)) {
+    throw new Error("randomized unitary tolerance must be in (0, 1e-8]");
+  }
+}
 
 export interface UnitaryMismatch {
   readonly input: string;
@@ -30,19 +43,28 @@ export function validateUnitaryTolerance(tolerance: number): void {
   }
 }
 
-export function validateReferenceCircuit(circuit: CircuitData): void {
-  validateUnitaryCircuit(circuit, "reference");
+export function validateReferenceCircuit(
+  circuit: CircuitData,
+  probes?: RandomProbes
+): void {
+  validateUnitaryCircuit(
+    circuit,
+    "reference",
+    probes ? 16 : MAX_UNITARY_QUBITS
+  );
 }
 
-function validateUnitaryCircuit(circuit: CircuitData, side: string): void {
+function validateUnitaryCircuit(
+  circuit: CircuitData,
+  side: string,
+  maxQubits = MAX_UNITARY_QUBITS
+): void {
   if (
     !Number.isInteger(circuit.qubits) ||
     circuit.qubits < 1 ||
-    circuit.qubits > MAX_UNITARY_QUBITS
+    circuit.qubits > maxQubits
   ) {
-    throw new Error(
-      `${side} unitary circuit must have 1..${MAX_UNITARY_QUBITS} qubits`
-    );
+    throw new Error(`${side} unitary circuit must have 1..${maxQubits} qubits`);
   }
   if (circuitContainsMeasurements(circuit)) {
     throw new Error(
@@ -61,11 +83,12 @@ export function compareReferenceCircuit(
   actual: CircuitData,
   reference: CircuitData,
   tolerance: number,
-  upToGlobalPhase = false
+  upToGlobalPhase = false,
+  probes?: RandomProbes
 ): ReferenceCircuitComparison {
   validateUnitaryTolerance(tolerance);
-  validateUnitaryCircuit(reference, "reference");
-  validateUnitaryCircuit(actual, "submitted");
+  validateReferenceCircuit(reference, probes);
+  validateUnitaryCircuit(actual, "submitted", probes ? 16 : MAX_UNITARY_QUBITS);
   if (actual.qubits !== reference.qubits) {
     return {
       status: "failed",
@@ -73,6 +96,14 @@ export function compareReferenceCircuit(
       mismatches: { displayed: [], omittedCount: 0 },
     };
   }
+  if (probes)
+    return compareRandomProbes(
+      actual,
+      reference,
+      tolerance,
+      upToGlobalPhase,
+      probes
+    );
   const expectedColumns = unitaryColumns(reference);
   const actualColumns = unitaryColumns(actual);
   const phase = upToGlobalPhase
@@ -105,6 +136,70 @@ export function compareReferenceCircuit(
     status: count === 0 ? "passed" : "failed",
     mismatches: { displayed, omittedCount: count - displayed.length },
   };
+}
+
+function compareRandomProbes(
+  actual: CircuitData,
+  reference: CircuitData,
+  tolerance: number,
+  upToGlobalPhase: boolean,
+  probes: RandomProbes
+): ReferenceCircuitComparison {
+  validateRandomProbeTolerance(tolerance);
+  const candidate = new Simulator(actual);
+  const target = new Simulator(reference);
+  let phase = upToGlobalPhase ? undefined : new Complex(1);
+  const mismatches = { displayed: [], omittedCount: 0 };
+  for (let probe = 0; probe < probes.count; probe++) {
+    const input = probeState(2 ** reference.qubits, probes.seed, probe);
+    const measured = candidate.numericAmplitudes(input);
+    const expected = target.numericAmplitudes(input);
+    // The overlap fixes a common phase. Compare residuals directly to avoid
+    // losing precision by subtracting an overlap close to 1 from 1.
+    if (!phase) {
+      const overlap = expected.reduce(
+        (sum, value, i) => sum.add(value.conjugate().multiply(measured[i])),
+        new Complex(0)
+      );
+      const magnitude = Math.hypot(overlap.real, overlap.imaginary);
+      phase = magnitude > 0 ? overlap.multiply(1 / magnitude) : new Complex(1);
+    }
+    const rotation = phase;
+    const error = Math.sqrt(
+      expected.reduce(
+        (sum, value, i) =>
+          sum + measured[i].subtract(value.multiply(rotation)).absSquared(),
+        0
+      )
+    );
+    if (!Number.isFinite(error))
+      throw new Error("unitary circuit produced a non-finite amplitude");
+    if (error > tolerance) {
+      return {
+        status: "failed",
+        reason: `randomized unitary probe ${probe + 1}: residual L2 ${error} exceeds ${tolerance}`,
+        mismatches,
+      };
+    }
+  }
+  return { status: "passed", mismatches };
+}
+
+function probeState(size: number, seed: string, probe: number): Complex[] {
+  // Independent complex normal amplitudes, normalized to a unit vector.
+  const bytes = createHash("shake256", { outputLength: size * 8 })
+    .update(JSON.stringify(["qni-unitary-probe-v1", seed, probe]))
+    .digest();
+  const amplitudes = Array.from({ length: size }, (_, i) => {
+    const u = (bytes.readUInt32LE(i * 8) + 0.5) / 2 ** 32;
+    const v = (bytes.readUInt32LE(i * 8 + 4) + 0.5) / 2 ** 32;
+    const radius = Math.sqrt(-2 * Math.log(u));
+    const angle = 2 * Math.PI * v;
+    return new Complex(radius * Math.cos(angle), radius * Math.sin(angle));
+  });
+  const scale =
+    1 / Math.sqrt(amplitudes.reduce((sum, a) => sum + a.absSquared(), 0));
+  return amplitudes.map((amplitude) => amplitude.multiply(scale));
 }
 
 function unitaryColumns(circuit: CircuitData): ComplexAmplitude[][] {

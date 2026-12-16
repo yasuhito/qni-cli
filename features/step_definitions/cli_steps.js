@@ -1663,10 +1663,11 @@ Given(/^空の 3 (?:qubit 回路|量子ビット回路)がある$/, function () 
   });
 });
 
-Given("空の 31 量子ビット回路がある", function () {
+Given(/^空の (16|31) 量子ビット回路がある$/, function (width) {
+  const qubits = Number(width);
   writeCircuitJson(this.scenarioDir, {
-    qubits: 31,
-    cols: [Array(31).fill(1)],
+    qubits,
+    cols: [Array(qubits).fill(1)],
   });
 });
 

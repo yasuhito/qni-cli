@@ -23,7 +23,14 @@ const model = {
   baseUrl: url,
 };
 // Fake SDK: scripted assistant turns, optional tool calls through the real extension tool.
-function fakeSdk({ responses, responsesByPrompt, onTool, onPrompt }) {
+function fakeSdk({
+  responses,
+  responsesByPrompt,
+  onTool,
+  onPrompt,
+  deliverTool,
+  sessionModel = model,
+}) {
   let tool, options, beforeAgentStart, providerStreamEvent;
   const subscribers = [],
     agentSubscribers = [];
@@ -71,7 +78,7 @@ function fakeSdk({ responses, responsesByPrompt, onTool, onPrompt }) {
         activeTools = o.tools,
         promptCount = 0;
       const session = {
-        model,
+        model: sessionModel,
         thinkingLevel: o.thinkingLevel,
         systemPrompt: buildSystemPrompt({
           customPrompt: options.systemPrompt,
@@ -116,11 +123,11 @@ function fakeSdk({ responses, responsesByPrompt, onTool, onPrompt }) {
           const turns = responsesByPrompt?.[promptCount++] ?? responses;
           for (const response of turns) {
             if (abort) break;
-            await session.agent.prepareRequest({ model });
+            await session.agent.prepareRequest({ model: sessionModel });
             const message = {
               role: "assistant",
-              provider: model.provider,
-              model: model.id,
+              provider: sessionModel.provider,
+              model: sessionModel.id,
               content: response.content,
               stopReason: response.stopReason ?? "stop",
               usage: response.usage,
@@ -149,6 +156,19 @@ function fakeSdk({ responses, responsesByPrompt, onTool, onPrompt }) {
                 new AbortController().signal
               );
               onTool?.(result);
+              if (deliverTool) {
+                for (const fn of subscribers)
+                  fn({
+                    type: "message_end",
+                    message: {
+                      role: "toolResult",
+                      toolCallId: call.id,
+                      toolName: "qni",
+                      isError: result.isError ?? false,
+                      content: result.content,
+                    },
+                  });
+              }
             }
           }
         },
@@ -251,6 +271,228 @@ function oversizedTurn(answer) {
     usage: { input: 100, output: 400, cacheRead: 0, cacheWrite: 0 },
   };
 }
+
+test(
+  "the Sol16 entry point grades both mock arms and checks their shared prompt",
+  {
+    skip:
+      process.env.QNI_SOL16_MOCK !== "1" &&
+      "requires the local native runtime and built CLI",
+  },
+  async (t) => {
+    const { mockCell, classify } = require("./qni_sol16_confirmatory");
+    const dir = tmp(t);
+    const planDir = recordLimitPlan(dir);
+    const taskId = "mock-sol16/block-unitary/fixture";
+    const file = path.join(planDir, "tasks", taskId + ".md");
+    const sha = (value) =>
+      crypto.createHash("sha256").update(value).digest("hex");
+    const sol = { ...model, id: "gpt-6.2-sol" };
+    const mockTask = {
+      id: taskId,
+      title: taskId,
+      qubits: 16,
+      available_gates: ["X(target)", "Z(target)"],
+      allowed_commands: ["qni add"],
+      checks: {
+        tolerance: 1e-8,
+        items: [
+          {
+            type: "unitary",
+            reference_circuit: { qubits: 16, cols: [] },
+            random_probes: { seed: "ab".repeat(32), count: 8 },
+          },
+        ],
+      },
+    };
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(
+      file,
+      `---\n${JSON.stringify(mockTask)}\n---\nMock input.\n`
+    );
+    fs.writeFileSync(path.join(planDir, "sol-model.json"), "{}");
+    const planFile = path.join(planDir, "plan.json");
+    const plan = JSON.parse(fs.readFileSync(planFile));
+    plan.systemSha256 = sha(fs.readFileSync(path.join(planDir, "system.txt")));
+    for (const cell of plan.cells) cell.model = sol.id;
+    Object.assign(plan.tasks[0], {
+      taskId,
+      qubits: 16,
+      availableGates: mockTask.available_gates,
+      taskFileSha256: sha(fs.readFileSync(file)),
+    });
+    fs.writeFileSync(planFile, JSON.stringify(plan));
+    const zero = "|0000000000000000>";
+    const wrong = '{"operations":[{"gate":"X","targets":[15]}]}';
+    const right =
+      '{"operations":[{"gate":"Z","targets":[15]},{"gate":"Z","targets":[15]}]}';
+    const audit = path.join(dir, "audit");
+    fs.mkdirSync(path.join(audit, "wrong"), { recursive: true });
+    fs.copyFileSync(file, path.join(audit, "task.md"));
+    fs.writeFileSync(path.join(audit, "prompt.md"), "Mock input.\n");
+    fs.writeFileSync(
+      path.join(audit, "derivation.md"),
+      "Z squared is identity.\n"
+    );
+    fs.writeFileSync(path.join(audit, "reference.json"), right);
+    fs.writeFileSync(path.join(audit, "wrong/x.json"), wrong);
+    fs.writeFileSync(
+      path.join(audit, "checks.json"),
+      JSON.stringify(
+        [zero, "|1000000000000000>"].map((input) => ({
+          input,
+          phase: "exact",
+          target: input,
+        }))
+      )
+    );
+    const auditResult = require("node:child_process").spawnSync(
+      process.execPath,
+      [
+        path.resolve(
+          __dirname,
+          "../research/qni-sol16-confirmatory/verify.cjs"
+        ),
+        audit,
+        path.resolve(__dirname, ".."),
+      ],
+      { encoding: "utf8", timeout: 30_000 }
+    );
+    assert.equal(auditResult.status, 0, auditResult.stderr);
+    const firstPrompts = [];
+    const mock = async (arm, suffix, responsesByPrompt) => {
+      const prompts = [];
+      const outRoot = path.join(dir, suffix);
+      const outcome = await mockCell(
+        { planDir, taskId, arm, outRoot },
+        {
+          sdk: fakeSdk({
+            sessionModel: sol,
+            responsesByPrompt,
+            deliverTool: true,
+            onPrompt: ({ user, system, tools }) =>
+              prompts.push({ user, system, tools }),
+          }),
+          modelRuntime: { getModel: () => sol },
+          expectedBaseUrl: url,
+        }
+      );
+      firstPrompts.push(prompts[0]);
+      const variant =
+        arm === "no-tools" ? "baseline" : "two-stage-check-required-v2";
+      const cell = path.join(
+        outRoot,
+        variant,
+        "rep0/cells",
+        `${arm}-low-${taskId.replaceAll("/", "__")}`
+      );
+      const recording = JSON.parse(
+        fs.readFileSync(path.join(cell, "recording.json"))
+      );
+      assert.deepEqual(
+        [
+          recording.wallMs,
+          recording.modelRequests,
+          recording.toolAttempts,
+          recording.graderTimeoutMs,
+        ],
+        [2400000, 192, 256, 90000]
+      );
+      return { outcome, prompts, cell };
+    };
+    const baseline = await mock("no-tools", "control", [
+      [{ content: text(wrong) }],
+    ]);
+    assert.equal(baseline.outcome.score, 0);
+    const assisted = await mock("qni-assisted", "assisted", [
+      [{ content: text(wrong) }],
+      [
+        { content: call("add0", ["add", "Z", "--qubit", "15", "--step", "0"]) },
+        { content: call("add1", ["add", "Z", "--qubit", "15", "--step", "1"]) },
+        {
+          content: call("check", [
+            "check",
+            "state",
+            "--input",
+            zero,
+            "--target",
+            zero,
+            "--phase",
+            "exact",
+            "--json",
+          ]),
+        },
+        { content: call("run", ["run"]) },
+        { content: text(right) },
+      ],
+    ]);
+    assert.equal(assisted.outcome.score, 1);
+    assert.equal(
+      assisted.outcome.processCompliant,
+      true,
+      JSON.stringify(
+        (({ answerKind, verification, checks }) => ({
+          answerKind,
+          verification,
+          checks,
+        }))(
+          JSON.parse(fs.readFileSync(path.join(assisted.cell, "result.json")))
+        )
+      )
+    );
+    assert.deepEqual(firstPrompts[0], firstPrompts[1]);
+    assert.deepEqual(firstPrompts[0].tools, []);
+    assert.deepEqual(assisted.prompts[1].tools, ["qni"]);
+
+    const invalid = await mock("no-tools", "invalid", [
+      [{ content: text('{"operations":[{"gate":"Z","targets":[16]}]}') }],
+    ]);
+    assert.equal(invalid.outcome.reason, "invalid_submission");
+    const overRequests = await mock("no-tools", "requests", [
+      Array.from({ length: 193 }, () => ({
+        content: text("{}"),
+        stopReason: "toolUse",
+      })),
+    ]);
+    assert.equal(overRequests.outcome.reason, "turn_limit");
+    assert.equal(overRequests.outcome.score, 0);
+    const overTools = await mock("qni-assisted", "tools", [
+      [{ content: text(right) }],
+      [
+        {
+          content: Array.from(
+            { length: 257 },
+            (_, index) => call(`extra-${index}`, ["view"])[0]
+          ),
+        },
+      ],
+    ]);
+    assert.equal(overTools.outcome.reason, "tool_budget");
+    assert.equal(overTools.outcome.score, 1);
+    assert.equal(overTools.outcome.processCompliant, false);
+    const transport = { initialFailure: "transport_error" };
+    assert.equal(classify(transport, {}, 0).retryEligible, true);
+    assert.equal(classify(transport, {}, 1).retryEligible, false);
+    assert.equal(classify(null, { error: "EAGAIN" }, 0).retryEligible, true);
+    assert.equal(classify(null, { status: 137 }, 0).score, null);
+    assert.equal(classify({ failure: "grader_error" }, {}, 0).score, null);
+    assert.equal(
+      classify(
+        {
+          initialFailure: "tool_budget",
+          failure: "grader_error",
+        },
+        {},
+        0
+      ).score,
+      null
+    );
+    assert.equal(
+      classify({ failure: "quota_error" }, {}, 0).stopLaunches,
+      true
+    );
+  }
+);
 
 test("the record-limit-safe runner grades after over 20 MiB of updates", async (t) => {
   const { runDevCell } = require("./qni_dev_cell_bounded");
