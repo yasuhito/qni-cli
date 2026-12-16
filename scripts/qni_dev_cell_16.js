@@ -35,6 +35,22 @@ const integration = `
     assert.equal(sha256(fs.readFileSync(catalog)), options.modelCatalogSha256);
     replaceDriver("modelsPath: null,", "modelsPath: " + JSON.stringify(catalog) + ",");
   }
+  if (options.submissionDomainSha256 !== undefined) {
+    const files = ["submission-domain.cjs", "numeric-domain.cjs"];
+    for (const file of files) {
+      assert.equal(
+        sha256(fs.readFileSync(path.join(__dirname, file))),
+        options.submissionDomainSha256[file]
+      );
+    }
+    const entry = "function submissionFor(task, submissionText) {";
+    replaceDriver(entry, entry + \`
+      if (!Number.isInteger(task.qubits) ||
+          !require("./submission-domain.cjs").inSubmissionDomain(
+            submissionText, ROOT + "/dist/angle_expression.js", task.qubits))
+        return null;
+    \`);
+  }
 `;
 const recordingFields = `
     profile: "numeric-check-16-v1",
@@ -44,6 +60,7 @@ const recordingFields = `
     wideDescriptionSha256: sha256(fs.readFileSync(path.join(__dirname, "qni_dev_variants/check-16-description.txt"))),
     wideStageTwoSha256: sha256(fs.readFileSync(path.join(__dirname, "qni_dev_variants/check-16-stage-two.txt"))),
     modelCatalogSha256: options.modelCatalogSha256 ?? null,
+    submissionDomainSha256: options.submissionDomainSha256 ?? null,
 `;
 const adapted = { exports: {} };
 function localRequire(id) {

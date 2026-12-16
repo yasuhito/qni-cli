@@ -1,0 +1,10 @@
+A01	sparse-state	位相を付けた少数の離れた基底への振幅の分配
+A02	sparse-state	異なる二つの経路が干渉する疎な出力状態
+A03	mixed-state	非対称な振幅と複素位相をもつ状態準備
+A04	mixed-state	離れた線の条件付き回転を要する状態準備
+A05	conditional-action	複数の入力基底が張る部分空間上で、枝をまたぐ位相規則をもつ作用
+A06	conditional-action	出力への振幅の混合と交差項がある部分空間上の作用
+A07	block-unitary	全入力に対する、異なる基底軸でのブロック作用の合成
+A08	block-unitary	全入力に対する、条件付き位相と回転の非可換な作用
+A09	fourier-action	全入力に対する、標準形から番地と位相がずれたフーリエ型作用
+A10	fourier-action	全入力に対する、異なる線集合のフーリエ型作用と条件付き位相

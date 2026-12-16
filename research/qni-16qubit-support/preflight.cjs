@@ -23,7 +23,7 @@ for (const entry of ["scripts", "dist", "libexec"]) {
 for (const entry of ["node_modules", "package.json"]) {
   fs.symlinkSync(path.join(repo, entry), path.join(runtime, entry));
 }
-const symbolic = path.resolve(process.argv[3]);
+const symbolic = fs.realpathSync(process.argv[3]);
 fs.symlinkSync(symbolic, path.join(runtime, ".python-symbolic"));
 const { runDevCell } = require(path.join(scripts, "qni_dev_cell_16.js"));
 const { execute } = require(path.join(scripts, "qni_dev_tool_16.js"));
