@@ -172,6 +172,10 @@ export class Simulator {
     return this.stateVector(initial).copyAmplitudes();
   }
 
+  numericInitialAmplitudes(): readonly Complex[] {
+    return this.startingStateVector().copyAmplitudes();
+  }
+
   validateStateVectorInput(): void {
     try {
       validateQubitCount(this.data.qubits);

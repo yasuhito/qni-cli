@@ -3,7 +3,11 @@ import {
   normalizeKet,
   parseKetCoefficient,
 } from "../check_ket";
-import { CircuitFileError, currentCircuitFile } from "../circuit_file";
+import {
+  CircuitFileError,
+  currentCircuitFile,
+  normalizeCircuit,
+} from "../circuit_file";
 import { Complex } from "../complex";
 import type { CommandHandlerContext } from "../dispatcher";
 import {
@@ -14,11 +18,17 @@ import {
 
 const TOLERANCE = 1e-8;
 const MAX_KET_BYTES = 4096;
-const HELP = `Usage: qni check state --target KET [--input KET] [--phase global|exact] [--json]
+const MAX_QUBITS = 16;
+const USAGE =
+  "qni check state (--target KET | --target-circuit JSON) [--input KET] [--phase global|exact] [--json]";
+const HELP = `Usage: ${USAGE}
 
 Compare the numeric circuit output with a normalized target in the computational basis.
 Use one argument per ket expression. Join terms with + or -. Coefficients
 can use arithmetic, sqrt, pi, i, exp(i*angle), or (real,imag). Qubits are written from q0 on the left. Absent terms have amplitude zero.
+For a dense target, give an inline circuit JSON object (qubits, cols, optional variables).
+Both circuits use the same input and must have the same width. Each argument
+is limited to 4096 bytes. Compare up to 16 qubits and 256 steps per circuit.
 By default, use the saved input and ignore global phase. --input applies only
 to this comparison. --phase exact includes global phase in the comparison.
 match and mismatch both exit 0. Invalid inputs exit 2.`;
@@ -47,24 +57,32 @@ export function runCheckCommand(
   }
   const json = args.includes("--json");
   try {
-    const { target, input, phase } = parseOptions(args);
+    const { target, targetCircuit, input, phase } = parseOptions(args);
     const circuit = currentCircuitFile(context.cwd).load();
-    if (circuit.qubits > 8 || circuit.cols.length > 256)
+    if (circuit.qubits > MAX_QUBITS || circuit.cols.length > 256)
       throw new CheckInputError(
         "resource_limit",
-        "Use at most 8 qubits and 256 steps."
+        "Use at most 16 qubits and 256 steps."
       );
     if (circuitContainsMeasurements(circuit))
       throw new CheckInputError(
         "unsupported_circuit",
         "Compare a circuit without measurements or classical conditions."
       );
-    const expected = parseKet(target, circuit.qubits, "target");
     const initial =
       input === undefined
         ? undefined
         : parseKet(input, circuit.qubits, "input");
-    const actual = new Simulator(circuit).numericAmplitudes(initial);
+    const simulator = new Simulator(circuit);
+    const expected =
+      target === undefined
+        ? referenceState(
+            targetCircuit!,
+            circuit.qubits,
+            initial ?? simulator.numericInitialAmplitudes()
+          )
+        : parseKet(target, circuit.qubits, "target");
+    const actual = simulator.numericAmplitudes(initial);
     const result = compare(expected, actual, circuit.qubits, phase);
     process.stdout.write(
       (json ? JSON.stringify(result) : formatResult(result)) + "\n"
@@ -117,21 +135,25 @@ function classifyError(error: unknown): CheckInputError {
 }
 
 function parseOptions([subcommand, ...args]: string[]): {
-  target: string;
+  target?: string;
+  targetCircuit?: string;
   input?: string;
   phase: "global" | "exact";
 } {
   const invalid = () =>
-    new CheckInputError(
-      "invalid_arguments",
-      "Use check state --target KET [--input KET] [--phase global|exact] [--json]."
-    );
+    new CheckInputError("invalid_arguments", "Use " + USAGE + ".");
   if (subcommand !== "state") throw invalid();
   const seen = new Map<string, string>();
   for (let i = 0; i < args.length; i++) {
     const option = args[i];
     if (
-      !["--target", "--input", "--phase", "--json"].includes(option) ||
+      ![
+        "--target",
+        "--target-circuit",
+        "--input",
+        "--phase",
+        "--json",
+      ].includes(option) ||
       seen.has(option)
     )
       throw invalid();
@@ -140,10 +162,61 @@ function parseOptions([subcommand, ...args]: string[]): {
     seen.set(option, value);
   }
   const target = seen.get("--target");
+  const targetCircuit = seen.get("--target-circuit");
   const phase = seen.get("--phase") ?? "global";
-  if (target === undefined || (phase !== "global" && phase !== "exact"))
+  if (
+    (target === undefined) === (targetCircuit === undefined) ||
+    (phase !== "global" && phase !== "exact")
+  )
     throw invalid();
-  return { target, input: seen.get("--input"), phase };
+  return { target, targetCircuit, input: seen.get("--input"), phase };
+}
+
+function referenceState(
+  source: string,
+  qubits: number,
+  initial: readonly Complex[]
+): readonly Complex[] {
+  if (Buffer.byteLength(source, "utf8") > MAX_KET_BYTES)
+    throw new CheckInputError(
+      "resource_limit",
+      "Use at most 4096 bytes for the reference circuit."
+    );
+  const circuit = (() => {
+    try {
+      const data = JSON.parse(source);
+      if (
+        data == null ||
+        Object.keys(data).some(
+          (key) => !["qubits", "cols", "variables"].includes(key)
+        )
+      ) {
+        throw new Error("unexpected reference circuit fields");
+      }
+      return normalizeCircuit(data);
+    } catch {
+      throw new CheckInputError(
+        "invalid_target_circuit",
+        "Provide inline JSON with qubits, cols and optional variables."
+      );
+    }
+  })();
+  if (circuit.qubits !== qubits)
+    throw new CheckInputError(
+      "width_mismatch",
+      "Use the same width in both circuits."
+    );
+  if (circuit.cols.length > 256)
+    throw new CheckInputError(
+      "resource_limit",
+      "Use at most 256 reference circuit steps."
+    );
+  if (circuitContainsMeasurements(circuit))
+    throw new CheckInputError(
+      "unsupported_circuit",
+      "Compare a reference circuit without measurements or classical conditions."
+    );
+  return new Simulator(circuit).numericAmplitudes(initial);
 }
 
 function parseKet(

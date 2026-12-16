@@ -13,7 +13,9 @@ import { parseDocument } from "yaml";
 import { normalizeCircuit, type CircuitData } from "../circuit_file";
 import {
   validateReferenceCircuit,
+  validateRandomProbeTolerance,
   validateUnitaryTolerance,
+  type RandomProbes,
 } from "./reference_circuit";
 import { splitCommandLine } from "../qni_command_line";
 
@@ -61,6 +63,7 @@ export interface UnitaryCheck {
   readonly type: "unitary";
   readonly referenceCircuit: CircuitData;
   readonly upToGlobalPhase?: boolean;
+  readonly randomProbes?: RandomProbes;
 }
 
 export interface RunCheck {
@@ -281,6 +284,8 @@ function parseChecks(frontmatter: FrontmatterRecord): BenchmarkChecks {
       );
     }
     validateUnitaryTolerance(tolerance);
+    if (items.some((item) => item.type === "unitary" && item.randomProbes))
+      validateRandomProbeTolerance(tolerance);
   }
   return { items, tolerance };
 }
@@ -390,6 +395,10 @@ function parseCheckItems(checks: FrontmatterRecord): BenchmarkCheck[] {
 function parseCheckItem(item: unknown): BenchmarkCheck {
   const check = requiredRecord(item, "checks.items entries must be mappings");
   const type = scalarValue(check, "type");
+  if (type !== "unitary" && hasValue(check, "random_probes"))
+    throw new BenchmarkTaskError(
+      "random_probes is only supported for unitary checks"
+    );
 
   switch (type) {
     case "expect":
@@ -410,10 +419,31 @@ function parseCheckItem(item: unknown): BenchmarkCheck {
         );
       }
       const referenceCircuit = normalizeCircuit(reference);
-      validateReferenceCircuit(referenceCircuit);
+      const probes = check.random_probes;
+      let randomProbes: RandomProbes | undefined;
+      if (hasValue(check, "random_probes")) {
+        const { seed, count } = requiredRecord(
+          probes,
+          "random_probes must be a mapping"
+        );
+        if (
+          typeof seed !== "string" ||
+          !/^[a-f0-9]{64}$/u.test(seed) ||
+          typeof count !== "number" ||
+          !Number.isInteger(count) ||
+          count < 8 ||
+          count > 16
+        )
+          throw new BenchmarkTaskError(
+            "random_probes requires a 64-digit lowercase hex seed and an integer count from 8 to 16"
+          );
+        randomProbes = { seed, count };
+      }
+      validateReferenceCircuit(referenceCircuit, randomProbes);
       return {
         type: "unitary",
         referenceCircuit,
+        ...(randomProbes ? { randomProbes } : {}),
         ...parseGlobalPhaseOption(check),
       };
     }

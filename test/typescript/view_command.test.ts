@@ -281,11 +281,12 @@ describe('view command TypeScript route', () => {
       assert.equal(
         result.stdout,
         `Usage:
-  qni view
+  qni view [--steps START:END]
 
 Overview:
   Render ./circuit.json as an ASCII circuit diagram.
   Output uses plain box-drawing text in non-TTY contexts.
+  --steps selects a zero-based interval with an exclusive end.
 
 Examples:
   qni view

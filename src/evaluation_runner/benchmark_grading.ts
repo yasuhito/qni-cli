@@ -792,7 +792,8 @@ function runBenchmarkCheck(
           currentCircuitFile(workDir).load(),
           check.referenceCircuit,
           checkContext.checks.tolerance,
-          check.upToGlobalPhase
+          check.upToGlobalPhase,
+          check.randomProbes
         ),
       };
     case "expect":
