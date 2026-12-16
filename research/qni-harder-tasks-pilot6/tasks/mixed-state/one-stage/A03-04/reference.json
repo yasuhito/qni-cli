@@ -1,0 +1,172 @@
+{
+  "operations": [
+    {
+      "gate": "Ry",
+      "targets": [
+        0
+      ],
+      "angle": "2*acos(sqrt(1112/1577))"
+    },
+    {
+      "gate": "X",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        1
+      ],
+      "controls": [
+        0
+      ],
+      "angle": "2*acos(sqrt(837/1112))"
+    },
+    {
+      "gate": "X",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        2
+      ],
+      "controls": [
+        1
+      ],
+      "angle": "2*acos(sqrt(55/93))"
+    },
+    {
+      "gate": "X",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        3
+      ],
+      "controls": [
+        2
+      ],
+      "angle": "2*acos(sqrt(38/55))"
+    },
+    {
+      "gate": "X",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        3
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        4
+      ],
+      "controls": [
+        3
+      ],
+      "angle": "2*acos(sqrt(9/38))"
+    },
+    {
+      "gate": "X",
+      "targets": [
+        3
+      ]
+    },
+    {
+      "gate": "Phase",
+      "targets": [
+        0
+      ],
+      "angle": "acos(1/sqrt(5))"
+    },
+    {
+      "gate": "Phase",
+      "targets": [
+        1
+      ],
+      "angle": "acos(-2/sqrt(5))"
+    },
+    {
+      "gate": "Phase",
+      "targets": [
+        3
+      ],
+      "angle": "-acos(-4/sqrt(17))"
+    },
+    {
+      "gate": "Phase",
+      "targets": [
+        4
+      ],
+      "angle": "-acos(5/sqrt(29))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        5
+      ],
+      "controls": [
+        4
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        3
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        3
+      ],
+      "controls": [
+        2
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        2
+      ],
+      "controls": [
+        1
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        1
+      ],
+      "controls": [
+        0
+      ]
+    }
+  ]
+}

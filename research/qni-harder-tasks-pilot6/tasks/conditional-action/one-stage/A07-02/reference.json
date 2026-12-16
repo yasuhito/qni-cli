@@ -1,0 +1,424 @@
+{
+  "operations": [
+    {
+      "gate": "S",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "gate": "Z",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "gate": "Z",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "S",
+      "targets": [
+        3
+      ]
+    },
+    {
+      "gate": "S",
+      "targets": [
+        5
+      ]
+    },
+    {
+      "gate": "Z",
+      "targets": [
+        5
+      ]
+    },
+    {
+      "gate": "Z",
+      "targets": [
+        6
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        5
+      ],
+      "controls": [
+        6
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        6
+      ],
+      "controls": [
+        5
+      ],
+      "angle": "-2*acos(6/sqrt(85))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        5
+      ],
+      "controls": [
+        6
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        5
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        5
+      ],
+      "controls": [
+        4
+      ],
+      "angle": "-2*acos(5/sqrt(110))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        5
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        3
+      ],
+      "controls": [
+        4
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        4
+      ],
+      "controls": [
+        3
+      ],
+      "angle": "-2*acos(4/sqrt(126))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        3
+      ],
+      "controls": [
+        4
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        2
+      ],
+      "controls": [
+        3
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        3
+      ],
+      "controls": [
+        2
+      ],
+      "angle": "-2*acos(3/sqrt(135))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        2
+      ],
+      "controls": [
+        3
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        1
+      ],
+      "controls": [
+        2
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        2
+      ],
+      "controls": [
+        1
+      ],
+      "angle": "-2*acos(2/sqrt(139))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        1
+      ],
+      "controls": [
+        2
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        0
+      ],
+      "controls": [
+        1
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        1
+      ],
+      "controls": [
+        0
+      ],
+      "angle": "-2*acos(1/sqrt(140))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        0
+      ],
+      "controls": [
+        1
+      ]
+    },
+    {
+      "gate": "Z",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        0
+      ],
+      "controls": [
+        1
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        1
+      ],
+      "controls": [
+        0
+      ],
+      "angle": "2*acos(1/sqrt(140))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        0
+      ],
+      "controls": [
+        1
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        1
+      ],
+      "controls": [
+        2
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        2
+      ],
+      "controls": [
+        1
+      ],
+      "angle": "2*acos(2/sqrt(139))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        1
+      ],
+      "controls": [
+        2
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        2
+      ],
+      "controls": [
+        3
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        3
+      ],
+      "controls": [
+        2
+      ],
+      "angle": "2*acos(3/sqrt(135))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        2
+      ],
+      "controls": [
+        3
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        3
+      ],
+      "controls": [
+        4
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        4
+      ],
+      "controls": [
+        3
+      ],
+      "angle": "2*acos(4/sqrt(126))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        3
+      ],
+      "controls": [
+        4
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        5
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        5
+      ],
+      "controls": [
+        4
+      ],
+      "angle": "2*acos(5/sqrt(110))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        5
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        5
+      ],
+      "controls": [
+        6
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        6
+      ],
+      "controls": [
+        5
+      ],
+      "angle": "2*acos(6/sqrt(85))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        5
+      ],
+      "controls": [
+        6
+      ]
+    },
+    {
+      "gate": "S",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "gate": "Z",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "S",
+      "targets": [
+        3
+      ]
+    },
+    {
+      "gate": "Z",
+      "targets": [
+        3
+      ]
+    },
+    {
+      "gate": "S",
+      "targets": [
+        5
+      ]
+    },
+    {
+      "gate": "Z",
+      "targets": [
+        6
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "operations": [
+    {"gate": "CNOT", "targets": [1], "controls": [3]},
+    {"gate": "CNOT", "targets": [2], "controls": [0]},
+    {"gate": "Toffoli", "targets": [4], "controls": [0, 3]},
+    {"gate": "CNOT", "targets": [5], "controls": [0]},
+    {"gate": "CNOT", "targets": [5], "controls": [3]},
+    {"gate": "H", "targets": [0]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "CNOT", "targets": [3], "controls": [0]},
+    {"gate": "X", "targets": [0]},
+    {"gate": "CRy", "targets": [3], "controls": [0], "angle": "-2*acos(sqrt(3/11))"},
+    {"gate": "H", "targets": [0]},
+    {"gate": "CNOT", "targets": [5], "controls": [3]},
+    {"gate": "CNOT", "targets": [5], "controls": [0]},
+    {"gate": "Toffoli", "targets": [4], "controls": [0, 3]},
+    {"gate": "CNOT", "targets": [2], "controls": [0]},
+    {"gate": "CNOT", "targets": [1], "controls": [3]}
+  ]
+}

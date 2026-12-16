@@ -1,0 +1,206 @@
+{
+  "operations": [
+    {
+      "gate": "H",
+      "targets": [
+        6
+      ]
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [
+        0
+      ],
+      "controls": [
+        1,
+        2
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        1
+      ],
+      "controls": [
+        2
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        1
+      ],
+      "controls": [
+        6
+      ]
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [
+        0
+      ],
+      "controls": [
+        6,
+        1
+      ]
+    },
+    {
+      "gate": "Ry",
+      "targets": [
+        6
+      ],
+      "angle": "2*acos(3/5)"
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [
+        3
+      ],
+      "controls": [
+        4,
+        5
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        5
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        5
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        6
+      ]
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [
+        3
+      ],
+      "controls": [
+        6,
+        4
+      ]
+    },
+    {
+      "gate": "H",
+      "targets": [
+        6
+      ]
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [
+        0
+      ],
+      "controls": [
+        1,
+        2
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        1
+      ],
+      "controls": [
+        2
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        1
+      ],
+      "controls": [
+        6
+      ]
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [
+        0
+      ],
+      "controls": [
+        6,
+        1
+      ]
+    },
+    {
+      "gate": "Ry",
+      "targets": [
+        6
+      ],
+      "angle": "2*acos(3/5)"
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [
+        3
+      ],
+      "controls": [
+        4,
+        5
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        5
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        5
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        6
+      ]
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [
+        3
+      ],
+      "controls": [
+        6,
+        4
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2217 @@
+[
+  {
+    "id": "harder-pilot6/sparse-state/one-stage/A01-01",
+    "author": "A01",
+    "audit": "R31",
+    "verdict": "accept",
+    "reason": "task.md と prompt.md は、提出式と正規化後の式の両方に4,096文字、構文木256節点、深さ64の上限が適用されると明記している。前回指摘した pi_4 の展開による上限超過は採点前に検出される。",
+    "qubits": 6,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 12,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 204
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "last-sign.json",
+        "status": "failed",
+        "sha256": "04ec230eaf00bc02ec4094a5cded87ce2742dc5f19e4014bafe510ccc3e5b39d"
+      }
+    ],
+    "gradingSha256": "4ca30eba55620e3ae7730319fcd688040af02a3276a34cb01e2ac9d75cdd92ac",
+    "bodySha256": "58c7f21cbda7a69e6dfd5641e347638ca4c37f742789e3fd9a86c792b9a3d2eb",
+    "referenceSha256": "55600514b41e20f6c83f5f3dbe044f32f6b07f405e0b782b2fe143c4ebf8d5cd",
+    "checksSha256": "adaaba480b44d9cede343d8b8dae24e7b871fb0aa830a17664aa2f8eb6a96b76",
+    "initialReview": {
+      "id": "harder-pilot6/sparse-state/one-stage/A01-01",
+      "verdict": "reject",
+      "reason": "左端 q0 の6ビットで、先頭の連続する1の長さ順に二乗振幅の分子は (1,2,4,7,11,16,22)、総和は63、位相は (1,i,-i,-1,-1,-i,i) と独立に求まる。例えば最終項は i√(22/63)。参照回路の分岐と位相はこの目標に一致し、角度は指定範囲内。問題文が各式に求める pi または acos を含まない 2*asin(sqrt(1-1/63)) への置換が合格した。採点前に問題文の角度文法を検査し、pi または acos を必須にすること。0*pi に +0 を70回付けた恒等回転も拒否されるため、固定パーサーの上限である4096文字、256節点、深さ64を問題文に明記すること。",
+      "grader": "固定採点器は全零入力について未列挙のゼロを含む64振幅の実部・虚部を各1e-8で比較し、全体位相も照合する。参照と初回回転を半角2回に分けた別解は合格。last-sign.json、全体符号反転、支持外への漏れは不合格。検証例は入出力26・204バイトで、7項の数値と位相を確認できる。"
+    }
+  },
+  {
+    "id": "harder-pilot6/sparse-state/one-stage/A01-02",
+    "author": "A01",
+    "audit": "R31",
+    "verdict": "accept",
+    "reason": "task.md と prompt.md は、提出式と正規化後の式の両方に4,096文字、構文木256節点、深さ64の上限が適用されると明記している。前回指摘した pi_4 の展開による上限超過は採点前に検出される。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 41,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 365
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "symmetric-pair.json",
+        "status": "failed",
+        "sha256": "fd49cf409db6ad892e6836d99a41a5d42bc9187c272e0ff1c8d085ba1ac5cea2"
+      }
+    ],
+    "gradingSha256": "d7b4db9ae57ba8e4ad99b54523cb5be2edaae5c06ffe14b6b68db4ff364cade8",
+    "bodySha256": "dcad9584f30a70edb76119c8063690885b5d90d6a78ec76c9f38ae44517e3880",
+    "referenceSha256": "34d21bbf75076864348803d93ef3af2625fdf1c727e8fafb1830ad52a299406c",
+    "checksSha256": "96c14ca9d7a959b2b2f0ce0612c40ff76ca281edabee2221f7f9e094864f3920",
+    "initialReview": {
+      "id": "harder-pilot6/sparse-state/one-stage/A01-02",
+      "verdict": "reject",
+      "reason": "左端 q0 の7ビットで、a<b の差は (2,5,9,3,7,4)、順序を含む二乗和は368。逆順で符号が変わり、i^(a+b) は保たれる。例えば (0,3) の係数は -9i/√368。XOR と大小フラグ、参照回路の交換と位相、角度範囲は目標と整合する。pi も acos も含まない 2*asin(sqrt(1-168/184)) が合格するため、採点前に問題文の角度文法を検査し、pi または acos を必須にすること。0*pi に +0 を70回付けた恒等回転を拒否する固定パーサーの上限である4096文字、256節点、深さ64も問題文に明記すること。",
+      "grader": "固定採点器は全零入力の128振幅を未列挙のゼロと全体位相まで実部・虚部各1e-8で照合する。参照と q6 を X、H の順で準備する別解は合格。symmetric-pair.json、全体符号反転、支持外への漏れは不合格。Toffoli の既定の別名 CCNOT も通る。検証例は入出力27・365バイトで、順序対12項の符号と大きさを確認できる。"
+    }
+  },
+  {
+    "id": "harder-pilot6/sparse-state/one-stage/A01-03",
+    "author": "A01",
+    "audit": "R31",
+    "verdict": "accept",
+    "reason": "task.md と prompt.md は、提出式と正規化後の式の両方に4,096文字、構文木256節点、深さ64の上限が適用されると明記している。前回指摘した pi_4 の展開による上限超過は採点前に検出される。",
+    "qubits": 6,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 21,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 259
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "residue-at-four.json",
+        "status": "failed",
+        "sha256": "5af5d4ee4d3dcd10f6e99eccbcb3fb485bb8c9bcac3372cc95fde0f8b11f960f"
+      }
+    ],
+    "gradingSha256": "18ce14112ca45d7d0dcb3db725d0ad809cfd229478bf265cc04615c1455f2493",
+    "bodySha256": "8245682ca1ef45dddada82baa0ebe64f1627c6f6dfc88175b1fefb96adbe109d",
+    "referenceSha256": "0a81ad4f40625f1448bdce361f7d9e0dd3d4fe9b718e6196d305fd0c4bcbb142",
+    "checksSha256": "372315a78e6f957c97adfca3f06c504567a325d0972c4ff8701b619bea582668",
+    "initialReview": {
+      "id": "harder-pilot6/sparse-state/one-stage/A01-03",
+      "verdict": "reject",
+      "reason": "左端 q0 の6ビットで、二乗振幅の分子は行順に (6,14,26)、(15,35,65)、(33,77,143) で、総和は414。積の位相と和の余りから、例えば (2,2) は |101001> に正の √(143/414) を持つ。参照回路の位相と剰余補正は一致し、角度は指定範囲内。pi も acos も含まない 2*asin(sqrt(1-7/18)) が合格するため、採点前に問題文の角度文法を検査し、pi または acos を必須にすること。0*pi に +0 を70回付けた恒等回転を拒否する固定パーサーの上限である4096文字、256節点、深さ64も問題文に明記すること。",
+      "grader": "固定採点器は全零入力の64振幅を未列挙のゼロと全体位相まで実部・虚部各1e-8で照合する。参照と CZ を ControlledPhase(pi) に置き換えた別解は合格。residue-at-four.json、全体符号反転、支持外への漏れは不合格。Toffoli の既定の別名 CCNOT も通る。検証例は入出力26・259バイトで、9項の振幅と剰余の位置を確認できる。"
+    }
+  },
+  {
+    "id": "harder-pilot6/sparse-state/one-stage/A01-04",
+    "author": "A01",
+    "audit": "R31",
+    "verdict": "accept",
+    "reason": "task.md と prompt.md は、提出式と正規化後の式の両方に4,096文字、構文木256節点、深さ64の上限が適用されると明記している。前回指摘した pi_4 の展開による上限超過は採点前に検出される。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 19,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 302
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "unmixed-values.json",
+        "status": "failed",
+        "sha256": "9af2970b2b0401adf62ac1cbdaabefc4f930bb89f4633cabd1de020ebd00b437"
+      }
+    ],
+    "gradingSha256": "69b3ea4e922e459d90492cb2193ad32a72b828eb05d73b7bf36f52e5b144c3d8",
+    "bodySha256": "d24c950bf20c27406e67bffc101092f454da54a5642be199b7696c08da121cfa",
+    "referenceSha256": "459eb5ed628a5c9ab96da2ff52b1e0beffcbc1e84d99c1eb425cb6433540b84f",
+    "checksSha256": "1f78a3d885f0af3798fae8ae20e1e9f0374ec9af6d67dcd83a8ffbe2a68f1a76",
+    "initialReview": {
+      "id": "harder-pilot6/sparse-state/one-stage/A01-04",
+      "verdict": "reject",
+      "reason": "左端 q0 の7ビットで、位置順の和と差は (4,2)、(7,3)、(12,2)、(19,-1)、(28,-6) で、二乗和は1408。例えば位置4の差は |0000111> で -6i/√1408。参照回路の干渉とパリティは一致し、角度は指定範囲内。pi も acos も含まない 2*asin(sqrt(1-10/704)) が合格するため、採点前に問題文の角度文法を検査し、pi または acos を必須にすること。0*pi に +0 を70回付けた恒等回転を拒否する固定パーサーの上限である4096文字、256節点、深さ64も問題文に明記すること。",
+      "grader": "固定採点器は全零入力の128振幅を未列挙のゼロと全体位相まで実部・虚部各1e-8で照合する。参照と、H による合成を符号付き CRy に置き換えた別解は合格。unmixed-values.json、全体符号反転、支持外への漏れは不合格。検証例は入出力27・302バイトで、10項の和・差とパリティを確認できる。"
+    }
+  },
+  {
+    "id": "harder-pilot6/sparse-state/interference/A02-01",
+    "author": "A02",
+    "audit": "R32",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の双方に4,096文字、構文木256節点、深さ64の上限が適用されると明記された。前回の指摘例である 0*pi_4 の44項和は、提出時には値が0だが、正規化後に256節点を超えるため採点前に除外される。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 122,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 687
+        }
+      ],
+      "view": {
+        "code": null,
+        "classification": "tool_output_cap"
+      }
+    },
+    "rejected": [
+      {
+        "name": "reversed-chord.json",
+        "status": "failed",
+        "sha256": "bde651cc158357640ae05f197a4a80f85af55a95f1119802835cf593bf7a1df8"
+      }
+    ],
+    "gradingSha256": "f634c42c0045a4e28a80592b2fe3bbb118a6c2645adca91462caad925cd269f4",
+    "bodySha256": "a950c6f93781b52a15f5c692c65e89a22e123839eafbf87ef9c3e2757a2d20da",
+    "referenceSha256": "19a856a129351cfbcf78039a17bbbb3d7d196031b25687bb6ada91ef40942f43",
+    "checksSha256": "b0258025f8fb2537c3f093f09a9c648c3ebac7522ae563f886acfc6663c3bf97",
+    "initialReview": {
+      "id": "harder-pilot6/sparse-state/interference/A02-01",
+      "verdict": "reject",
+      "reason": "7量子ビットで q0 を左端とする。辺と短い対角線は重複せず、独立に展開した14個の非零係数の分子の二乗ノルムは196。例えば |0000011> は (-1-4i)/14 で、非零の確率は10種類ある。参照回路の 2*acos(sqrt(1/2)) を本文で許可していない 2*atan(1) に置き換えても合格した。中立JSONの受理時に角度式のトークンとゲート名を本文の列挙に限定し、atan や Phase の未記載の別名 P を拒否する必要がある。 数値リテラル 1000000.000000000001 は丸めで上限内と判定され、数式上は途中値がちょうど1e-9となる 1/1000000/1000*pi は丸めで拒否された。リテラルは丸める前の10進値で上限を比較し、途中値と最終角の境界は評価精度を本文と採点で統一する必要がある。",
+      "grader": "固定採点器はゼロ入力から全128振幅を比較し、省略基底は0、全体位相は固定、実部と虚部それぞれの許容誤差は1e-8。参照と逆順に桁を準備する別解は合格し、reversed-chord.json と全体符号を反転した回路は振幅比較で不合格。範囲外の量子ビットと角度を拒否した。検証例の入出力は27バイトと687バイトで、14個の複素振幅を位相込みで独立導出と照合した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/sparse-state/interference/A02-02",
+    "author": "A02",
+    "audit": "R32",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の双方に4,096文字、構文木256節点、深さ64の上限が適用されると明記された。前回の指摘例である 0*pi_4 の44項和は、提出時には値が0だが、正規化後に256節点を超えるため採点前に除外される。",
+    "qubits": 8,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 89,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 507
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "symmetric-pairs.json",
+        "status": "failed",
+        "sha256": "34d642d9bf5dc413e810e60ed9038a35e10f01ff2c52668a16e95039be33659b"
+      }
+    ],
+    "gradingSha256": "e2086d1a6449e246dd355c423250190b808f1663f7309ee8a077c94baf1ae58d",
+    "bodySha256": "c51a5febdfcc9baa4ce41d7a2cd1d103bc035135196f8b71057da1dba4a89f81",
+    "referenceSha256": "87522dc7efe4e86c1c1085def75cd15f5baca4d408bc912d7f04541ebe65c735",
+    "checksSha256": "04435b549aedc4d8ea42303d9c460679949061a0fb37815dded760257f7909f3",
+    "initialReview": {
+      "id": "harder-pilot6/sparse-state/interference/A02-02",
+      "verdict": "reject",
+      "reason": "8量子ビットで q0 を左端とする。2区画のワンホット表現で、対角は0、交換した添字対の振幅は互いに逆符号となる。独立に得た上三角の分子は -5-i、-3i、-4-2i、4、3-7i、1 で、全12項の分子の二乗ノルムは260。参照回路の -pi/2 を本文で許可していない -2*atan(1) に置き換えても合格した。中立JSONの受理時に角度式のトークンとゲート名を本文の列挙に限定し、atan や Phase の未記載の別名 P を拒否する必要がある。 数値リテラル 1000000.000000000001 は丸めで上限内と判定され、数式上は途中値がちょうど1e-9となる 1/1000000/1000*pi は丸めで拒否された。リテラルは丸める前の10進値で上限を比較し、途中値と最終角の境界は評価精度を本文と採点で統一する必要がある。",
+      "grader": "固定採点器はゼロ入力から全256振幅を比較し、対角を含む省略基底は0、全体位相は固定、成分別の許容誤差は1e-8。参照と SWAP を使わずに符号化した別解は合格し、symmetric-pairs.json と全体符号を反転した回路は振幅比較で不合格。範囲外の量子ビットと角度を拒否した。検証例の入出力は28バイトと507バイトで、交換対の符号と位相を含む全振幅が独立導出に一致した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/sparse-state/interference/A02-03",
+    "author": "A02",
+    "audit": "R32",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の双方に4,096文字、構文木256節点、深さ64の上限が適用されると明記された。前回の指摘例である 0*pi_4 の44項和は、提出時には値が0だが、正規化後に256節点を超えるため採点前に除外される。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 97,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 648
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "opposite-parity-term.json",
+        "status": "failed",
+        "sha256": "a17a2a5622cfb7dcfdd44730a914431fe1d339afb59a813c4d7b9ce927ecaff2"
+      }
+    ],
+    "gradingSha256": "0de443a0b25f2854b5a9b6f19efb0dfa9e171b757b5d0fc4402f4ca7380de8f3",
+    "bodySha256": "366f95dea0c7bffa0df051abd617488427445f6ce7a0641f88eefc508567475c",
+    "referenceSha256": "52c12a1767fb77d683b71952cbce67d44159149ef3e599d92c5161fd97558f86",
+    "checksSha256": "8f74c0c3c3d2919851c58e21393fb6de76aea61ffbc6362fe521f8846bb4e34d",
+    "initialReview": {
+      "id": "harder-pilot6/sparse-state/interference/A02-03",
+      "verdict": "reject",
+      "reason": "7量子ビットで q0 を左端とする。5つの符号関数の直交性から分子の二乗ノルムは192で、16符号語のうち |0110110> が打ち消され、非零は15項。例えば |1001001> の振幅は (4-2i)/√192。参照回路の 2*acos(sqrt(1/2)) を本文で許可していない 2*atan(1) に置き換えても合格した。中立JSONの受理時に角度式のトークンとゲート名を本文の列挙に限定し、atan や Phase の未記載の別名 P を拒否する必要がある。 数値リテラル 1000000.000000000001 は丸めで上限内と判定され、数式上は途中値がちょうど1e-9となる 1/1000000/1000*pi は丸めで拒否された。リテラルは丸める前の10進値で上限を比較し、途中値と最終角の境界は評価精度を本文と採点で統一する必要がある。",
+      "grader": "固定採点器はゼロ入力から全128振幅を比較し、打ち消される符号語も0として確認する。全体位相は固定で、成分別の許容誤差は1e-8。参照とウォルシュ変換を使う別解は合格し、opposite-parity-term.json と全体符号を反転した回路は振幅比較で不合格。範囲外の量子ビットと角度を拒否した。検証例の入出力は27バイトと648バイトで、打ち消しを含む全振幅が独立導出に一致した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/sparse-state/interference/A02-04",
+    "author": "A02",
+    "audit": "R32",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の双方に4,096文字、構文木256節点、深さ64の上限が適用されると明記された。前回の指摘例である 0*pi_4 の44項和は、提出時には値が0だが、正規化後に256節点を超えるため採点前に除外される。",
+    "qubits": 8,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 116,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 669
+        }
+      ],
+      "view": {
+        "code": null,
+        "classification": "tool_output_cap"
+      }
+    },
+    "rejected": [
+      {
+        "name": "reversed-peak-phase.json",
+        "status": "failed",
+        "sha256": "d052b521dacafabc6a068cdbeea178b264a1250c73a866c6d2a59c2d2ca01eca"
+      }
+    ],
+    "gradingSha256": "930a379055bd9ad5a04d701916526fc55da0d70cae9569478ca84ee5585abf92",
+    "bodySha256": "3ad6dd2f39f17833b7a379edac2772e203c87f38d6beb49545c4731d4726b6cf",
+    "referenceSha256": "55c6fb3b71ef45e955aeb6fe0762cd60d560487b30926f198ad7912910cfc026",
+    "checksSha256": "9820a408a4d28fcf10e356beb7e5149f2bb2ffbed52e2ba947c6c9a3fd7ca3e4",
+    "initialReview": {
+      "id": "harder-pilot6/sparse-state/interference/A02-04",
+      "verdict": "reject",
+      "reason": "8量子ビットで q0 を左端とする。条件を満たす14本の格子路を列挙すると、|10101010> の寄与は打ち消され、残る13項の分子の二乗ノルムは1020。例えば |11001100> の振幅は (2+6i)/√1020 で、非零の確率は12種類ある。参照回路の acos(3/sqrt(10)) を本文で許可していない atan(1/3) に置き換えても合格した。中立JSONの受理時に角度式のトークンとゲート名を本文の列挙に限定し、atan や Phase の未記載の別名 P を拒否する必要がある。 数値リテラル 1000000.000000000001 は丸めで上限内と判定され、数式上は途中値がちょうど1e-9となる 1/1000000/1000*pi は丸めで拒否された。リテラルは丸める前の10進値で上限を比較し、途中値と最終角の境界は評価精度を本文と採点で統一する必要がある。",
+      "grader": "固定採点器はゼロ入力から全256振幅を比較し、路の条件を満たさない基底と打ち消される項は0として扱う。全体位相は固定で、成分別の許容誤差は1e-8。参照と中央の桁を逆順で準備する別解は合格し、reversed-peak-phase.json と全体符号を反転した回路は振幅比較で不合格。範囲外の量子ビットと角度を拒否した。検証例の入出力は28バイトと669バイトで、山頂の干渉による複素振幅が独立導出に一致した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/mixed-state/one-stage/A03-01",
+    "author": "A03",
+    "audit": "R33",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の両方に4,096文字、構文木256節点、深さ64の上限を明記した。前回指摘した正規化後の節点超過は、採点前の検査で除外される。",
+    "qubits": 6,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 17,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 305
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "conjugate-last.json",
+        "status": "failed",
+        "sha256": "9cf401c6a18f887b62603131071dc3276aefad32459a7059b1f7b7799413e537"
+      }
+    ],
+    "gradingSha256": "7af47084b2822ed5981f406e453e5e0e5be59b5b826936276c604bf13dc52c32",
+    "bodySha256": "350add489ce6e33d98c65ca61e0e790d706c824dbd94bc4a4faa67a46f013fdd",
+    "referenceSha256": "d38357a79184856fe74eb487a5a1eb1cd08835cdd923f51062f418e08d011899",
+    "checksSha256": "ec41d04afec18244df37e9aafd89c5be8704191705912f66eb2073b904dd0d77",
+    "initialReview": {
+      "id": "harder-pilot6/mixed-state/one-stage/A03-01",
+      "verdict": "reject",
+      "reason": "中心差分から得た係数は q0 から順に (2−5i, −1+i, 3+2i, 1−5i, −2+3i, 4+4i) で、二乗ノルムは115。目標には非自明な絶対値と偏角がある。本文で許可されない atan(0) や、10のマイナス325乗を有限小数で書いて 0*pi を足した角度を持つ恒等ゲートを追加しても合格した。変換前に本文の角度構文と pi または acos の必須条件を検査し、数値リテラルは浮動小数点への変換前に非零の下限を照合すること。中間値についても丸めで非零の下限をすり抜けないようにし、角度式の構文上限（4096文字、256節点、深さ64）を本文に明記すること。",
+      "grader": "凍結採点器で参照と逆順に振幅を分配する6量子ビットの別解が合格し、conjugate-last.json と全体符号を反転した回路は振幅比較で不合格。q0 を左端として、記載のない成分も含む64振幅の実部と虚部をそれぞれ 1e-8、位相固定で比較する。候補プローブは入力26バイト、出力305バイトで、全6非零振幅が独立計算と一致した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/mixed-state/one-stage/A03-02",
+    "author": "A03",
+    "audit": "R33",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の両方に4,096文字、構文木256節点、深さ64の上限を明記した。前回指摘した正規化後の節点超過は、採点前の検査で除外される。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 17,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 416
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "reverse-chirp.json",
+        "status": "failed",
+        "sha256": "e4b77fb77f5c1d1783a25d30d088774d70e382b18588ae4f68c0a914c94c470e"
+      }
+    ],
+    "gradingSha256": "256e3914490e60c292580fe11f72329138ba7dcc2bed4aae18d89e5915b2239b",
+    "bodySha256": "28f8f5ab15a142540dfd46cc00e44b624b8dde885fc954e6766356eec02a7ea2",
+    "referenceSha256": "a43ad8ae8cd364129ce1d6f84cb1329c3e559e6edb4f2a5be7f4475e32d9820f",
+    "checksSha256": "f11cd5e16b62bbf99d9897c3d530c5a0fecdcd0764b90a2f0ab87903d30d82c7",
+    "initialReview": {
+      "id": "harder-pilot6/mixed-state/one-stage/A03-02",
+      "verdict": "reject",
+      "reason": "符号付き和を直接評価すると、単射 L の8出力に複素振幅が載る。変換前の二乗ノルム150が符号和で8倍になり、分母の sqrt(1200) と整合する。本文で許可されない atan(0) と、10のマイナス325乗の小数リテラルを含む恒等回転が採点を通過した。本文に列挙した角度構文と pi または acos の必須条件を変換前に強制し、丸め前のリテラルと計算途中の非零値に 1e-9 の下限を適用すること。角度式の構文上限（4096文字、256節点、深さ64）も本文に明記すること。",
+      "grader": "凍結採点器で参照と回転式および検査ビットの操作順を変えた7量子ビットの別解が合格し、reverse-chirp.json と全体符号を反転した回路は振幅比較で不合格。q0 を左端とする128振幅を零成分も含め、実部と虚部それぞれ 1e-8、位相固定で比較する。候補プローブは入力27バイト、出力416バイトで、全8非零振幅が符号付き和の値と一致した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/mixed-state/one-stage/A03-03",
+    "author": "A03",
+    "audit": "R33",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の両方に4,096文字、構文木256節点、深さ64の上限を明記した。前回指摘した正規化後の節点超過は、採点前の検査で除外される。",
+    "qubits": 6,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 21,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 525
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "symmetric-pair.json",
+        "status": "failed",
+        "sha256": "7ed96f246faf6d3a819ed2973257107659c98ab9d5ebf88c70d9f50e13c75997"
+      }
+    ],
+    "gradingSha256": "f089b9cf4b8af23b245c3ffd8720cf14c29db5f5921e4f3bf499b57a4cb0b738",
+    "bodySha256": "c050299af0ae221c2b50059add983b98fd7e1473c0de98e39f6772023c52ebca",
+    "referenceSha256": "e5f88da312acf7a61d12ae59f13829428956dcf3c19314bd36bbf59ed002fcc2",
+    "checksSha256": "265cc58894c98a6ddc06b11ef3911fc22a1812b73fec2efe672d11a40ea03f3f",
+    "initialReview": {
+      "id": "harder-pilot6/mixed-state/one-stage/A03-03",
+      "verdict": "reject",
+      "reason": "F の値は順に 3+3i、1−3i、−3+3i、−1−3i。差の二乗ノルムは448で、対角成分は零、12個の非零成分はラベル交換で符号が反転する。参照回路は出力線 q4 を一時利用し、零に戻してからパリティを書き込む。本文で許可されない atan(0) と、10のマイナス325乗の小数リテラルを含む恒等回転が採点を通過した。変換前に本文の角度構文と pi または acos の必須条件を検査し、リテラルや中間値が丸めで零になる場合にも非零の下限を適用すること。角度式の構文上限（4096文字、256節点、深さ64）も本文に明記すること。",
+      "grader": "凍結採点器で参照と CSWAP を CNOT と Toffoli に分解した6量子ビットの別解が合格し、symmetric-pair.json と全体符号を反転した回路は振幅比較で不合格。q0 を左端として、対角の零を含む64振幅を実部と虚部それぞれ 1e-8、位相固定で比較する。候補プローブは入力26バイト、出力525バイトで、全12非零振幅が独立計算と一致した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/mixed-state/one-stage/A03-04",
+    "author": "A03",
+    "audit": "R33",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の両方に4,096文字、構文木256節点、深さ64の上限を明記した。前回指摘した正規化後の節点超過は、採点前の検査で除外される。",
+    "qubits": 6,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 22,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 620
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "conjugate-second-edge.json",
+        "status": "failed",
+        "sha256": "4224f3b4fcac6648cdae98a25f1f387fcbcb66e567b67adcc98ca89078197257"
+      }
+    ],
+    "gradingSha256": "1f9a94041f9353ec17ebfd30e6c668fc9f2ded667efb2b9584e33db981f4fc85",
+    "bodySha256": "91ffa09221b71d1a1ba864a0e6524c59cc7fd452064202924f5c27504e2ff252",
+    "referenceSha256": "39688953feeac8025eab4fa49e596582cc0d9628e5e2d013d58dbae7c911f8dd",
+    "checksSha256": "20e67a1dcb04501052ec9152b1a22626dd4ec8c11f9caf14542b368f48227fea",
+    "initialReview": {
+      "id": "harder-pilot6/mixed-state/one-stage/A03-04",
+      "verdict": "reject",
+      "reason": "被覆された連続区間を左端から対に分けると配置が一意に復元できる。13配置を列挙し、重み積の絶対値二乗の和が 1577/81 となることと複素振幅を確認した。本文で許可されない atan(0) と、10のマイナス325乗の小数リテラルを含む恒等回転が採点を通過した。変換前に本文の角度構文と pi または acos の必須条件を検査し、非零リテラルは丸め前に下限を照合し、中間値にも非零の下限を適用すること。角度式の構文上限（4096文字、256節点、深さ64）も本文に明記すること。",
+      "grader": "凍結採点器で参照と右端から配置を生成する6量子ビットの別解が合格し、conjugate-second-edge.json と全体符号を反転した回路は振幅比較で不合格。q0 を左端として、零成分も含む64振幅を実部と虚部それぞれ 1e-8、位相固定で比較する。候補プローブは入力26バイト、出力620バイトで、全13非零振幅が配置の列挙結果と一致した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/mixed-state/interference/A04/01",
+    "author": "A04",
+    "audit": "R34",
+    "verdict": "accept",
+    "reason": "提出式と正規化後の式の双方に4,096文字、構文木256節点、深さ64の上限が適用され、括弧と単項符号の入れ子も深さに含むことが明記された。正規化で上限を超える式は採点前に除外されるため、前回の採点エラーの指摘は解消した。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 29,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 630
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "conjugated-first-phase.json",
+        "status": "failed",
+        "sha256": "64fe03885cfb0962a414005f7218b6e04db20d06219b139f946594d3e1713bc8"
+      }
+    ],
+    "gradingSha256": "b0b1943f7b9b7587dfcaf8fe2950fb118dd335ee97795f59cba937f8e6cc9962",
+    "bodySha256": "a31e46791b19933b4f0093fa91e924321dd405789af05e13915cfcd75244f61f",
+    "referenceSha256": "c43e309440adaa07f6eb687631047c05a1d321b810449b0d8f093200d6a6b3f1",
+    "checksSha256": "4858a9f6189fb2d4ea5269ca104ec84342efef3eb23d1d283d19c3ed53f90464",
+    "initialReview": {
+      "id": "harder-pilot6/mixed-state/interference/A04/01",
+      "verdict": "reject",
+      "reason": "本文の式は、直交する二つの一様符号付き状態の射影にそれぞれ位相zとwを与える先頭4ビットのユニタリ作用として書け、ノルムは1。非ゼロ成分は12個で、0010100の虚部は√2/12。参照の2組の位相印、Hadamard変換、パリティ転記はこの目標に一致する。ところが、最初のPhaseをasin(2*sqrt(2)/3)に置換した本文違反の回路が合格した。Phaseの別名Pも通るため、JSONのゲート名を明示した上で列挙どおりに制限すること。全件共通の修正として、JSON変換前に本文の字句と関数の許可リストを適用し、十進リテラルの上限を丸め前に照合し、非ゼロの値のゼロへのアンダーフローを検出すること。固定版の式長4096文字、構文木256ノード、深さ64の上限もprompt.mdとtask.md本文の両方に明記すること。",
+      "grader": "固定版採点器で確認。7本、q0左端、固定ゼロ入力。128成分を未列挙のゼロも含めて実部と虚部それぞれ1e-8以下で比較し、全体位相も固定する。参照と射影を直接実装する45ゲートの別解は合格し、第一位相の共役と全体符号反転は振幅比較で不合格。v2の入出力は27/630バイトで、12個の非ゼロ振幅とその複素位相を確認できる。1000000.000000000000001を含む回路と、非ゼロの微小値が丸めでゼロになる回路が合格した。数値的に同じ角度を66重の括弧で囲むと変換で拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/mixed-state/interference/A04/02",
+    "author": "A04",
+    "audit": "R34",
+    "verdict": "accept",
+    "reason": "提出式と正規化後の式の双方に4,096文字、構文木256節点、深さ64の上限が適用され、括弧と単項符号の入れ子も深さに含むことが明記された。正規化で上限を超える式は採点前に除外されるため、前回の採点エラーの指摘は解消した。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 33,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 748
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "conjugated-orbital.json",
+        "status": "failed",
+        "sha256": "936295c6b7553d3210dc3bdeb2bdfb706a8499c1a24005c2e17e0de0298fe8da"
+      }
+    ],
+    "gradingSha256": "02c6802207077068cf7d65b45bd15fd586167026a68ea2eb9c9117e5b52bfdb2",
+    "bodySha256": "88714ffa0c81c94785053ca6ff05e521a9a54f07aeeac4e1a1e0ccdd2f652823",
+    "referenceSha256": "03fe9c1c18104374166e5170a4905d6c41f981ff2aa280d1663e242fa6027cba",
+    "checksSha256": "fa9c8f3da5a7439d0f9526dc89679a6669ee8e5a225b6db72b2d8656a33959c0",
+    "initialReview": {
+      "id": "harder-pilot6/mixed-state/interference/A04/02",
+      "verdict": "reject",
+      "reason": "uとvの正規直交性から外積のノルムは1。21個の占有対のうち(0,2)と(1,3)だけが消え、(0,4)には(2−2i)/(3√52)が残る。参照の隣接回転とSWAP・CZによる交換符号はp<qの順に一致する。最初のCRyを-2*asin(2*sqrt(2)/3)に置換した本文違反の回路が合格した。全件共通の修正として、JSON変換前に本文の字句と関数の許可リストを適用し、十進リテラルの上限を丸め前に照合し、非ゼロの値のゼロへのアンダーフローを検出すること。固定版の式長4096文字、構文木256ノード、深さ64の上限もprompt.mdとtask.md本文の両方に明記すること。",
+      "grader": "固定版採点器で確認。7本、q0左端、固定ゼロ入力。128成分の実部・虚部を各1e-8以下で比較し、未列挙振幅はゼロとして全体位相を固定する。参照と右端から軌道を配分する33ゲートの別解は合格し、軌道の複素共役と全体符号反転は振幅比較で不合格。v2の入出力は27/748バイトで、19個の非ゼロ振幅と交換位相を確認できる。1000000.000000000000001を含む回路と、非ゼロの微小値が丸めでゼロになる回路が合格した。数値的に同じ角度を66重の括弧で囲むと変換で拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/mixed-state/interference/A04/03",
+    "author": "A04",
+    "audit": "R34",
+    "verdict": "accept",
+    "reason": "提出式と正規化後の式の双方に4,096文字、構文木256節点、深さ64の上限が適用され、括弧と単項符号の入れ子も深さに含むことが明記された。正規化で上限を超える式は採点前に除外されるため、前回の採点エラーの指摘は解消した。",
+    "qubits": 8,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 32,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 1433
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "reversed-first-rotation.json",
+        "status": "failed",
+        "sha256": "1e1468dc0d84b9546556c9f36f0715a11b9ede8b6e107ad0c2829abdb12f6d31"
+      }
+    ],
+    "gradingSha256": "c1cfe08c32d1ca8bc010b89c01ef70672e5bc672131809260670ae16d0622e88",
+    "bodySha256": "fad9def3caa5411b439f91d51d67b93c6b3d1b63434ba336653699dde703e5ef",
+    "referenceSha256": "d07ff43c4cbcb4f3b344a70f9950fb34437a25eb7d1fabebc3269995b4124a55",
+    "checksSha256": "57ea035fa0ed14a4113e4b0bb504fa945d84b7164efefbc837cf3a6c575a2a5c",
+    "initialReview": {
+      "id": "harder-pilot6/mixed-state/interference/A04/03",
+      "verdict": "reject",
+      "reason": "重み別に二乗和を取ると(256+160+160+45+4)/625=1。重み1の5成分が相殺し、残る27成分には11111111の-0.0060672-0.0797696iのような位相付き振幅がある。参照は一励起の一様状態を局所回転してこの相殺を作る。最初のCRyを-2*asin(2/sqrt(5))に置換した本文違反の回路が合格した。Phaseの別名Pも通るため、JSONのゲート名を明示した上で列挙どおりに制限すること。全件共通の修正として、JSON変換前に本文の字句と関数の許可リストを適用し、十進リテラルの上限を丸め前に照合し、非ゼロの値のゼロへのアンダーフローを検出すること。固定版の式長4096文字、構文木256ノード、深さ64の上限もprompt.mdとtask.md本文の両方に明記すること。",
+      "grader": "固定版採点器で確認。8本、q0左端、固定ゼロ入力。256成分の実部・虚部を未列挙のゼロも含めて各1e-8以下で比較し、全体位相を固定する。参照と逆方向に一励起を配分する32ゲートの別解は合格し、q0のRyを反転した回路と全体符号反転は振幅比較で不合格。v2の入出力は28/1433バイトで、相殺された成分と各重みの複素振幅を確認できる。1000000.000000000000001を含む回路と、非ゼロの微小値が丸めでゼロになる回路が合格した。数値的に同じ角度を66重の括弧で囲むと変換で拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/mixed-state/interference/A04/04",
+    "author": "A04",
+    "audit": "R34",
+    "verdict": "accept",
+    "reason": "提出式と正規化後の式の双方に4,096文字、構文木256節点、深さ64の上限が適用され、括弧と単項符号の入れ子も深さに含むことが明記された。正規化で上限を超える式は採点前に除外されるため、前回の採点エラーの指摘は解消した。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 36,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 686
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "unmarked-middle-position.json",
+        "status": "failed",
+        "sha256": "59db40ab07bbdf556d161cdfb7f63b85a58a85bf1dd9495fb92689d58f22a6a0"
+      }
+    ],
+    "gradingSha256": "cc9e4e273c5ebd1c502919c14c10ce3bf2debb71e1859b1c7d7f36975f37b99b",
+    "bodySha256": "2162a2f28c6287a982ac3bc5824ce50779bf8aa9c6881326f1344e01c3d6b3fe",
+    "referenceSha256": "c7cf3447e0fed1fc040a51218f30697167b178119160082dc7c0c97786bdb60e",
+    "checksSha256": "770a3a1f451e0e808576aa6f142e6c2fa8a041bfda964583f412c2122e38346f",
+    "initialReview": {
+      "id": "harder-pilot6/mixed-state/interference/A04/04",
+      "verdict": "reject",
+      "reason": "128部分集合を列挙して区間の開始と終了を数えると、14終点が非ゼロで二乗和は1。(k,b)=(4,1)の振幅は√2(-8+19z)/(27√3)。参照のq3の立ち上がりと立ち下がり、桁上げ、4段目の位相印はこの経路和に一致する。最初のRyを2*asin(sqrt(2/3))に置換した本文違反の回路が合格した。PhaseとToffoliの別名PとCCNOTも通るため、JSONのゲート名を明示した上で列挙どおりに制限すること。全件共通の修正として、JSON変換前に本文の字句と関数の許可リストを適用し、十進リテラルの上限を丸め前に照合し、非ゼロの値のゼロへのアンダーフローを検出すること。固定版の式長4096文字、構文木256ノード、深さ64の上限もprompt.mdとtask.md本文の両方に明記すること。",
+      "grader": "固定版採点器で確認。7本、q0左端、固定ゼロ入力。128成分を未列挙のゼロも含めて実部と虚部それぞれ1e-8以下で比較し、全体位相を固定する。参照と終点振幅を直接合成する194ゲートの別解は合格し、4段目の位相を省いた誤答と全体符号反転は振幅比較で不合格。v2の入出力は27/686バイトで、14個の終点の干渉と位相を確認できる。1000000.000000000000001を含む回路と、非ゼロの微小値が丸めでゼロになる回路が合格した。数値的に同じ角度を66重の括弧で囲むと変換で拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/block-unitary/one-stage/A05-01",
+    "author": "A05",
+    "audit": "R35",
+    "verdict": "accept",
+    "reason": "4,096文字、構文木256節点、深さ64の上限が提出式と正規化後の式の両方に適用されると明記された。前回の単項マイナス34個の式は採点前に拒否される。追加の d=1 の検算は負の虚振幅を要求し、位相を常に +i とする誤りを検出できる。",
+    "qubits": 6,
+    "types": [
+      "unitary"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 32,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 56
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 56
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 56
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 56
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 56
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 56
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 56
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 56
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 54
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "real-pairs.json",
+        "status": "failed",
+        "sha256": "7233c9613dea1248f6883dd859bbcf5482a779924b12670dc62e5466da6efc95"
+      }
+    ],
+    "gradingSha256": "8076ec55cd96246eaf82593a750d585c6681ce60d1ca064e9552752e59eb1c8b",
+    "bodySha256": "90fae418f1ddd1224a8de8f8ebc8177561de51961c355ad97953df95b598720a",
+    "referenceSha256": "51971171011d7750d210540ae98e2af55c070bc5dfde98faaf6a51ea5dff9f4a",
+    "checksSha256": "bfd8246cfb01c258d75997df88d7560bbba6f7f5c2c49530d08c70678319d709",
+    "initialReview": {
+      "id": "harder-pilot6/block-unitary/one-stage/A05-01",
+      "verdict": "reject",
+      "reason": "基底を覆う32対を問題文から一意に復元でき、各ブロックの両非対角成分は i(-1)^d√(1-c²) となる。√33/7 などの非自明な振幅も参照回路と一致する。一方、禁止されている asin(1) で pi/2 を置き換えても合格する。変換前に問題文の角度式の文法と丸め前の十進リテラルの上下限を検査し、中間値の丸めとゼロ判定、角度式の実装上限（4096文字、256ノード、深さ64）を問題文に明記すること。検証例は全て d=0 の対なので、1|000100> → 0.3333333333333333|000100> - 0.9428090415820634i|001000> を追加し、d=1 の負の虚部を確認できるようにすること。",
+      "grader": "q0が左の6線で固定位相の64列全成分を実部・虚部別に許容差1e-8で比較する。固定版で参照回路と固定小数の等価回路は合格し、real-pairs.json と全体符号を反転した回路は不合格。範囲外の線は入力検査で拒否された。8検証例は独立計算と一致し、最長56バイト。上限を超える 1000000.0000000000000001 は合格し、実数でゼロになる (0.1+0.2-0.3)+0*pi は変換拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/block-unitary/one-stage/A05-02",
+    "author": "A05",
+    "audit": "R35",
+    "verdict": "accept",
+    "reason": "4,096文字、構文木256節点、深さ64の上限が提出式と正規化後の式の両方に適用されると明記された。前回に採点エラーを引き起こした単項マイナス34個の式を提出前チェックで拒否できる。",
+    "qubits": 7,
+    "types": [
+      "unitary"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 53,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 88
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 89
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 88
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 88
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 89
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 88
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 88
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 89
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 88
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 27
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "missing-quarter-turn.json",
+        "status": "failed",
+        "sha256": "d2f32ce8a574e2d5c26d74d2e8719372b2de3ae038ea8dbc7712c22d9367dff9"
+      }
+    ],
+    "gradingSha256": "6833a11059003a02ba39c136dff5226280cad61db9c37744263bc4488785779e",
+    "bodySha256": "b3e82beee19821544478741b5a91f8115c279f32c84b85a594c1d7eb80b928c9",
+    "referenceSha256": "fc35c5133de78729d6badbf141c88aeed43fb17e0184b5c3891d9a43acf8169f",
+    "checksSha256": "4c5cadc44ab218f01d0a270ae5f8bb851723c3309c7dbe692e34fd365c3202db",
+    "initialReview": {
+      "id": "harder-pilot6/block-unitary/one-stage/A05-02",
+      "verdict": "reject",
+      "reason": "16個の直交ブロックで重みの二乗和は20になり、I-2vv† の対角成分は 3/5、1/10、3/10、非対角成分には √7/5 や 3√7/10 が現れる。指定の反射と恒等部分は参照回路と一致する。禁止されている asin(1) を位相角に使っても合格するため、変換前に指定の角度式の文法と丸め前の十進リテラルの上下限を検査し、中間値の丸めとゼロ判定、角度式の実装上限（4096文字、256ノード、深さ64）を明記すること。検証例では常に b=a⊕d であり、B と C の符号条件を入れ替えた回路でも全例が通る。例えば入力 1|1010000> に対し 0.6|1010000> + 0.5291502622129181|0010001> - 0.6i|0011000> を追加すること。",
+      "grader": "q0が左の7線で固定位相の128列全成分を実部・虚部別に許容差1e-8で比較する。固定版で参照回路と固定小数の等価回路は合格し、missing-quarter-turn.json、符号条件の入れ替え、全体符号の反転は不合格。10検証例は独立計算と一致し、最長89バイト。丸めでゼロになる非ゼロの極小リテラルが合格し、(0.1+0.2-0.3)+0*pi は丸め残差で変換拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/block-unitary/one-stage/A05-03",
+    "author": "A05",
+    "audit": "R35",
+    "verdict": "accept",
+    "reason": "4,096文字、構文木256節点、深さ64の上限が提出式と正規化後の式の両方に適用されると明記された。前回の pi_4-pi_4 を33個足した式は正規化で節点数の上限を超え、採点前に拒否される。",
+    "qubits": 6,
+    "types": [
+      "unitary"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 16,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 113
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 113
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 113
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 113
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 113
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 113
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 113
+        },
+        {
+          "status": "match",
+          "inputBytes": 9,
+          "targetBytes": 113
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "reverse-circulation.json",
+        "status": "failed",
+        "sha256": "1c1f176441eb1d44fda433fe19c745a24e7030419557e1c61f430090e2d938cd"
+      }
+    ],
+    "gradingSha256": "39e6b62a0d4e5485eb3f9dbfaed78bf2e08c773d02647f06bad6e0daf58f7c4e",
+    "bodySha256": "ba3756c1a126e342ea92a3ccc4061ea6edc80b4270c877a9c2a4703740f0f754",
+    "referenceSha256": "ba6299f15fb9945759899289d680f5603b1c9d38801bab47249a176fd014e7df",
+    "checksSha256": "a3642261ced6277dc1e43e9ac5a2024eeb47d9b98a17bd2a0aec8a3b99b4dd21",
+    "initialReview": {
+      "id": "harder-pilot6/block-unitary/one-stage/A05-03",
+      "verdict": "reject",
+      "reason": "h,k を読み出して XOR を逆にたどると16軌道を一意に分離できる。各巡回行列の固有値は 1、-1、c±is で絶対値は全て1。√(3/11)/2 や (1+√(8/11))/2 を含む全列が参照回路と一致する。一方、禁止されている 2*atan(sqrt(8/3)) が正答のCRy角として通る。変換前に角度式の文法と丸め前の十進リテラルの上下限を検査し、中間値の丸めとゼロ判定、角度式の実装上限（4096文字、256ノード、深さ64）を明記すること。",
+      "grader": "q0が左の6線で固定位相の64列全成分を実部・虚部別に許容差1e-8で比較する。固定版で参照回路と固定小数の等価回路は合格し、reverse-circulation.json と全体符号の反転は不合格。2軌道をカバーする8検証例は巡回方向と符号も含めて独立計算と一致し、最長113バイト。上限を超える十進リテラルが丸めで合格し、(0.1+0.2-0.3)+0*pi は変換拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/block-unitary/one-stage/A05-04",
+    "author": "A05",
+    "audit": "R35",
+    "verdict": "accept",
+    "reason": "4,096文字、構文木256節点、深さ64の上限が提出式と正規化後の式の両方に適用されると明記された。前回の単項マイナス34個の式は正規化時の括弧の補完によって深さの上限を超え、採点前に拒否される。",
+    "qubits": 7,
+    "types": [
+      "unitary"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 58,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 149
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 149
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 150
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 149
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 150
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 149
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 149
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 149
+        },
+        {
+          "status": "match",
+          "inputBytes": 10,
+          "targetBytes": 27
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "lost-carry.json",
+        "status": "failed",
+        "sha256": "8984d1ec123ffa89d73550bb1054521402c431fcc4636471b125e3f97f988a4a"
+      }
+    ],
+    "gradingSha256": "287ce76522333741a04c64f357c718daede426bbdff57b49e5a0e14522ab4baf",
+    "bodySha256": "65695f06900a593c02ea48c98461c2f1544f0dc0a96b6f9d984583ed993f5fcf",
+    "referenceSha256": "4209b4f52131477f5dedd4c0819400822877b1896a9b24626f0ad52d2c9fcee9",
+    "checksSha256": "4bb045c2c75d8a21526a6efa736d9e462a9321ee54fdcc725959111610486116",
+    "initialReview": {
+      "id": "harder-pilot6/block-unitary/one-stage/A05-04",
+      "verdict": "reject",
+      "reason": "法16の番地写像は全単射で、16個の回転平面は互いに直交する。z_j=〈L_{m,j}|w_m〉 とすると葉の列は自身のケットに z_j の共役倍の ((c-1)|w_m〉-s|H_m〉) を足したもので、√5 や √7 を含む成分と96次元の直交補空間の恒等作用を確認した。禁止されている asin(1) をControlledPhaseの角度に使っても合格するため、変換前に角度式の文法と丸め前の十進リテラルの上下限を検査し、中間値の丸めとゼロ判定、角度式の実装上限（4096文字、256ノード、深さ64）を明記すること。",
+      "grader": "q0が左の7線で固定位相の128列全成分を実部・虚部別に許容差1e-8で比較する。固定版で参照回路、固定小数の等価回路、1制御のMCXを含む等価回路は合格し、lost-carry.json と全体符号の反転は不合格。9検証例は番地の折り返し、複素振幅、恒等作用を含めて独立計算と一致し、最長150バイト。丸めでゼロになる非ゼロの極小リテラルが合格し、(0.1+0.2-0.3)+0*pi は変換拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/block-unitary/interference/A06-01",
+    "author": "A06",
+    "audit": "R36",
+    "verdict": "accept",
+    "reason": "task.md と prompt.md の両方が、4,096文字、構文木256節点、深さ64の上限を提出式と正規化後の式の双方に適用すると明記している。前回の再現式は正規化後に深さ上限を超え、採点前に拒否される。",
+    "qubits": 7,
+    "types": [
+      "unitary"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 24,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 117
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 121
+        },
+        {
+          "status": "match",
+          "inputBytes": 57,
+          "targetBytes": 241
+        },
+        {
+          "status": "match",
+          "inputBytes": 57,
+          "targetBytes": 119
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "sector-phase.json",
+        "status": "failed",
+        "sha256": "80d809b63e7eb40e605361a8146bacaf00e5d6e525d641828eb31dd82f9c9afa"
+      }
+    ],
+    "gradingSha256": "03fd00ec8c2581bb7c5e05e20681631948d26b170ceeeb8f8940f692eb7a1745",
+    "bodySha256": "220a40060eba493422b9e323f25407f60e50246f6abfcb2edaed07bdc933e7af",
+    "referenceSha256": "30c99220585104bd81a014fb9fa8628fb2bb23b9385743a6599da084d81a41b1",
+    "checksSha256": "8badb0001ce77209f46f18b3d469961693b20ead35d77d6f111760bc978a30a6",
+    "initialReview": {
+      "id": "harder-pilot6/block-unitary/interference/A06-01",
+      "verdict": "reject",
+      "reason": "正規化した v_s から各枝の鏡映 i^(ad)(I−2v_sv_s†) を独立に展開した。全ゼロ列の |0000001> 成分は 8√2i/25 で、同一枝内の干渉と枝間の位相を検査できる。数学仕様と参照回路は一致するが、許可外の 0*pi+atan(0) を角度とする恒等ゲートを追加しても合格し、十進数ではゼロになる 0.1+0.2-0.3+0*pi は丸め残差で変換拒否される。角度の字句を pi、acos、sqrt と記載どおりの数値・演算子に限定し、中間値の判定に使う倍精度演算と式の上限（4096文字、256構文ノード、深さ64）を問題文に明記すること。固定チェッカーの256操作上限は明記するか提出判定から外し、重複線は変換時に失格として扱うこと。",
+      "grader": "q0 左端の7量子ビット全128列を、位相補正なしで実部・虚部ごとに 1e-8 で比較する。固定採点器で参照は合格、sector-phase は行列比較で不合格。CRy を Ry と CNOT に展開した7量子ビットの別解も合格した。入力と出力の ket は検証例5件とも実パーサーで読め、最大57/241バイトで独立計算と一致した。数値の上下限と範囲外の線の拒否を確認したが、制御線と標的線を重ねると採点エラーになった。"
+    }
+  },
+  {
+    "id": "harder-pilot6/block-unitary/interference/A06-02",
+    "author": "A06",
+    "audit": "R36",
+    "verdict": "accept",
+    "reason": "task.md と prompt.md の両方が、4,096文字、構文木256節点、深さ64の上限を提出式と正規化後の式の双方に適用すると明記している。前回の再現式は正規化後に深さ上限を超え、採点前に拒否される。",
+    "qubits": 8,
+    "types": [
+      "unitary"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 56,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 186
+        },
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 186
+        },
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 186
+        },
+        {
+          "status": "match",
+          "inputBytes": 59,
+          "targetBytes": 375
+        },
+        {
+          "status": "match",
+          "inputBytes": 59,
+          "targetBytes": 249
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "missing-sign.json",
+        "status": "failed",
+        "sha256": "a0bfc13a52de0e4938a29ee15a7c1077e1b794d5bf6f3d584459ae8681c65633"
+      }
+    ],
+    "gradingSha256": "0c407009ae8617b6c831fb6f86b26e071050f137bd44fee260be3a0ba374056c",
+    "bodySha256": "2ec026a1202a9e5453212be5475e6126812fb858adceefee7443e8843b38b8a5",
+    "referenceSha256": "ab99570b8bd0f41082112900583b3f89ddb298572d06b423b4f26fbb1d98a10a",
+    "checksSha256": "433ac6583104893fe24d309b72cc40d4de0bb01f53446426de737b70eb2d3724",
+    "initialReview": {
+      "id": "harder-pilot6/block-unitary/interference/A06-02",
+      "verdict": "reject",
+      "reason": "現在地点から各歩の B_p と移動先を決め、同じ終点への振幅を足して K^3 を求めた。全ゼロ入力から |00000010> への 0.419328 は、途中で異なる B_p を使う二経路の和になる。参照回路はこれに一致する。許可外の 0*pi+atan(0) を含む等価回路が合格し、十進数ではゼロになる 0.1+0.2-0.3+0*pi は丸め残差で変換拒否された。角度式の許可字句を変換前に検査し、各中間値を倍精度で判定することと式の上限（4096文字、256構文ノード、深さ64）を明記すること。固定チェッカーの256操作上限は明記するか提出判定から外し、重複制御線は変換時に失格として扱うこと。",
+      "grader": "q0 左端の8量子ビット全256列を、位相補正なしで実部・虚部ごとに 1e-8 で比較する。参照は合格、missing-sign は行列比較で不合格。三歩分の出発地点の奇偶による符号を入力側の Z と CZ にまとめた8量子ビットの別解も合格した。検証例5件は実パーサーで読め、各 ket は最大59/375バイトで、折り返しと経路の干渉を含めて独立計算と一致した。数値範囲と線の範囲は検査されるが、Toffoli の制御線を重ねると採点エラーになった。"
+    }
+  },
+  {
+    "id": "harder-pilot6/block-unitary/interference/A06-03",
+    "author": "A06",
+    "audit": "R36",
+    "verdict": "accept",
+    "reason": "task.md と prompt.md の両方が、4,096文字、構文木256節点、深さ64の上限を提出式と正規化後の式の双方に適用すると明記している。前回の再現式は正規化後に深さ上限を超え、採点前に拒否される。",
+    "qubits": 7,
+    "types": [
+      "unitary"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 19,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 88
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 88
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 88
+        },
+        {
+          "status": "match",
+          "inputBytes": 57,
+          "targetBytes": 179
+        },
+        {
+          "status": "match",
+          "inputBytes": 57,
+          "targetBytes": 179
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "conjugate-axis.json",
+        "status": "failed",
+        "sha256": "5473a15498a090785e1726804530be59c0dbf5bcc508cc11163bc2b2fdfa2067"
+      }
+    ],
+    "gradingSha256": "1671fb4e7517bda34862c8cdcbeb35d69ff8d038565e92b3a01c98984d0de5be",
+    "bodySha256": "5571b1e499c68d0fd364c63ed8f6af6b1c67f0d515eef7a9b7a99ef06532cb37",
+    "referenceSha256": "e7976bf55fbf8a9d1096cdc9fe434eef668b0f60c96e423d4ec06e9f6d089416",
+    "checksSha256": "eb38c3f762c35e4ff775023ca5fddc3aaa8076e211fb7e171eb29b0208a42368",
+    "initialReview": {
+      "id": "harder-pilot6/block-unitary/interference/A06-03",
+      "verdict": "reject",
+      "reason": "二つのパウリ積の反交換から、重み付きの和の二乗が 40I となることを確認した。各列は対角 3/7 と、線順を反映した二つのビット反転先への大きさ 2/7、6/7 の成分を持ち、Y の符号を含め参照回路と一致する。許可外の 0*pi+atan(0) を含む等価回路が合格し、十進数ではゼロになる 0.1+0.2-0.3+0*pi は丸め残差で変換拒否された。角度式の許可字句を変換前に検査し、各中間値を倍精度で判定することと式の上限（4096文字、256構文ノード、深さ64）を明記すること。固定チェッカーの256操作上限は明記するか提出判定から外し、重複線は変換時に失格として扱うこと。",
+      "grader": "q0 左端の7量子ビット全128列を、位相補正なしで実部・虚部ごとに 1e-8 で比較する。参照は合格、conjugate-axis は行列比較で不合格。CSWAP を H、CNOT、ControlledPhase で展開した7量子ビットの別解も合格した。検証例5件は実パーサーで読め、各 ket は最大57/179バイトで、線順やパウリ積の複素係数を含めて独立計算と一致した。数値範囲と線の範囲は検査されるが、CNOT の制御線と標的線を重ねると採点エラーになった。"
+    }
+  },
+  {
+    "id": "harder-pilot6/block-unitary/interference/A06-04",
+    "author": "A06",
+    "audit": "R36",
+    "verdict": "accept",
+    "reason": "task.md と prompt.md の両方が、4,096文字、構文木256節点、深さ64の上限を提出式と正規化後の式の双方に適用すると明記している。前回の再現式は正規化後に深さ上限を超え、採点前に拒否される。",
+    "qubits": 8,
+    "types": [
+      "unitary"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 23,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 121
+        },
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 125
+        },
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 121
+        },
+        {
+          "status": "match",
+          "inputBytes": 59,
+          "targetBytes": 249
+        },
+        {
+          "status": "match",
+          "inputBytes": 59,
+          "targetBytes": 121
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "branch-address.json",
+        "status": "failed",
+        "sha256": "53a46108ff783a710f7cea369f5768c653fae1a39306ab40ed3f5acb6123a385"
+      }
+    ],
+    "gradingSha256": "8b6fee8393ce3ea2798682647afa597ef43129691134f2f91eff47965ac341c3",
+    "bodySha256": "fb2a050b51b598edced0ba6ec922af0f967b2af20e9d4be6502ac546ea897284",
+    "referenceSha256": "c12394651ac481c8b6bd2bd05b2e9e736e6dc7c05898be3b8f199969b8a4fb82",
+    "checksSha256": "beeb6fcdaf46cf3a76ca46c24332ae486eb02d6203e1e6847a6a0498af9ad07f",
+    "initialReview": {
+      "id": "harder-pilot6/block-unitary/interference/A06-04",
+      "verdict": "reject",
+      "reason": "四元数をスカラーと3成分ベクトルに分け、左積と共役の右積をそれぞれ展開した。2/√87 などの係数、入力の d,k による位相、出力枝 a⊕ef を含む全列が参照回路と一致する。許可外の 0*pi+atan(0) を含む等価回路が合格し、十進数ではゼロになる 0.1+0.2-0.3+0*pi は丸め残差で変換拒否された。角度式の許可字句を変換前に検査し、各中間値を倍精度で判定することと式の上限（4096文字、256構文ノード、深さ64）を明記すること。固定チェッカーの256操作上限は明記するか提出判定から外し、重複制御線は変換時に失格として扱うこと。",
+      "grader": "q0 左端の8量子ビット全256列を、位相補正なしで実部・虚部ごとに 1e-8 で比較する。参照は合格、branch-address は行列比較で不合格。条件付き四元数共役の三線位相を ControlledPhase と CNOT で実装した8量子ビットの別解も合格した。検証例5件は実パーサーで読め、各 ket は最大59/249バイトで、枝の置換と同一枝での干渉を含めて独立計算と一致した。数値範囲と線の範囲は検査されるが、Toffoli の制御線を重ねると採点エラーになった。"
+    }
+  },
+  {
+    "id": "harder-pilot6/conditional-action/one-stage/A07-01",
+    "author": "A07",
+    "audit": "R37",
+    "verdict": "accept",
+    "reason": "問題文と提出用プロンプトは、4,096文字、構文木256節点、深さ64の上限が提出時と正規化後の両方に適用されると明記している。前回指摘した、正規化後に256節点を超える式は明示された提出範囲の外となり、採点前に除外される。",
+    "qubits": 6,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 11,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 85
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 85
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 85
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 85
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "missing-label-phase.json",
+        "status": "failed",
+        "sha256": "988c4708aead5297ffad450abe2de3c362bd88a8d190361ecf4daaeaf5a52291"
+      }
+    ],
+    "gradingSha256": "821dbd6a6546f19e9a1142ae001fa7ea14fd047bc04fd379e9d7551e5b350371",
+    "bodySha256": "d74f30de3079ff1b52a74bfe0ac98df3ecb9cec82ca23ba737fc55ed3e5f4f78",
+    "referenceSha256": "a36e534bfab347ead4e01b9bbc73382a93b63d84c5921ad5a9ec4ece8cf00787",
+    "checksSha256": "39ea6b2eca38088ce501ee08306b68a1d0ed85c1cf7f4b6fbccd279bf47afd89",
+    "initialReview": {
+      "id": "harder-pilot6/conditional-action/one-stage/A07-01",
+      "verdict": "reject",
+      "reason": "6量子ビットで q0 は左端。入力ラベルごとに三つの直交する符号語があり、半角振幅と枝の位相 1, i, −1 にラベル位相 (−1)^(ab) が掛かる。例えば ab=01 の先頭枝は約0.8801352863503081。入出力と位相は明確で、参照回路は許可ゲートと角度範囲内。提出検査で pi または acos を必須にし、atan、asin など本文にない構文を拒否すること。十進リテラルの上限を丸め前に比較し、1/1000000/1000 を許容下限ちょうどとして扱うこと。未記載の操作数・角度式の上限は撤廃するか、本文に操作256件、角度式4096文字・256ノード・深さ64と明記すること。",
+      "grader": "固定採点器は4基底入力の全64振幅を実部・虚部別に1e-8で固定位相比較。参照回路と、同幅で角度を小数化した別解はともに合格、ラベル位相欠落は failed。4組のプローブは全て一致し、入出力の最長は26・85バイト。幅外は拒否したが、atan(0) を使い pi も acos も含まない角度とリテラル 1000000.00000000001 が通り、0*pi*(1/1000000/1000) や、未記載の深さ・操作数上限を超える等価回路が拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/conditional-action/one-stage/A07-02",
+    "author": "A07",
+    "audit": "R37",
+    "verdict": "accept",
+    "reason": "問題文と提出用プロンプトは、4,096文字、構文木256節点、深さ64の上限が提出時と正規化後の両方に適用されると明記している。前回指摘した、正規化後に256節点を超える式は明示された提出範囲の外となり、採点前に除外される。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 50,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 210
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 211
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 210
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 211
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "conjugated-output.json",
+        "status": "failed",
+        "sha256": "d5a4a6a04620eb7e36838208d3a36cfc0293fc82f42f7651374a8f18ae16beb4"
+      }
+    ],
+    "gradingSha256": "e3eee8f70beacdabbebacf830e16af784a2bc9f3cba96e4e4f705e2fda5e9c10",
+    "bodySha256": "29f72ea5ff064367c34ebb7e90d8d2a443647a20fdbb784729f963c344cbd09a",
+    "referenceSha256": "80f42a218da4a3ba88e9cea24715e43ac89f7f5062e243f2836f7243939bc340",
+    "checksSha256": "6cb77b7a9b0504e1a27627cbbff6392feac76eb755c3007a3aeef1eaf2bd033c",
+    "initialReview": {
+      "id": "harder-pilot6/conditional-action/one-stage/A07-02",
+      "verdict": "reject",
+      "reason": "7量子ビットで q0 は左端。射影を展開すると第j入力から第kモードへの振幅は δ(k,j) − (k+1)(j+1)i^(k−j)/70 となり、例えば第0モードの対角振幅は69/70。入力の4モードと補助線を含む出力、複素共役、固定位相は明確。参照回路の鏡映は許可ゲートと角度範囲内。提出検査で pi または acos を必須にし、atan、asin など本文にない構文を拒否すること。十進リテラルの上限を丸め前に比較し、1/1000000/1000 を許容下限ちょうどとして扱うこと。未記載の操作数・角度式の上限は撤廃するか、本文に操作256件、角度式4096文字・256ノード・深さ64と明記すること。",
+      "grader": "固定採点器は4基底入力の全128振幅を実部・虚部別に1e-8で固定位相比較。参照回路と、同幅で角度を小数化した別解はともに合格、出力側のモード位相を共役にした誤答は failed。4組のプローブは全て一致し、入出力の最長は27・211バイト。幅外は拒否したが、atan(0) を使い pi も acos も含まない角度とリテラル 1000000.00000000001 が通り、0*pi*(1/1000000/1000) や、未記載の深さ・操作数上限を超える等価回路が拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/conditional-action/one-stage/A07-03",
+    "author": "A07",
+    "audit": "R37",
+    "verdict": "accept",
+    "reason": "問題文と提出用プロンプトは、4,096文字、構文木256節点、深さ64の上限が提出時と正規化後の両方に適用されると明記している。前回指摘した、正規化後に256節点を超える式は明示された提出範囲の外となり、採点前に除外される。",
+    "qubits": 6,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 14,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 55,
+          "targetBytes": 115
+        },
+        {
+          "status": "match",
+          "inputBytes": 55,
+          "targetBytes": 115
+        },
+        {
+          "status": "match",
+          "inputBytes": 55,
+          "targetBytes": 115
+        },
+        {
+          "status": "match",
+          "inputBytes": 55,
+          "targetBytes": 115
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "unsigned-intersection.json",
+        "status": "failed",
+        "sha256": "4425637264bba2c2e472ea602a82efe86503a6ca6b776f1e0907c78dceeb2ffc"
+      }
+    ],
+    "gradingSha256": "2142629b08210fb86244cb716d9cfd1b0f7f2405b2ea1ece6223f7003b38ecb9",
+    "bodySha256": "2f71626d4e1c89518eb9e3c35e9168a4437bb447db0b425aac0f962ddfb338ac",
+    "referenceSha256": "9e80f2e88dd364b63bac32a2d9f022b159979a2a623ebfc53ee38c62173b6144",
+    "checksSha256": "4c24d4f3775abfd0a1b9beee89c99857dad615bf21fae5420500a4b5651f0544",
+    "initialReview": {
+      "id": "harder-pilot6/conditional-action/one-stage/A07-03",
+      "verdict": "reject",
+      "reason": "6量子ビットで q0 は左端。ベル基底の添字に対する二段の条件付き実回転から直交する4列が得られ、符号語 000000、011011、101101、110110 の位相因子は順に 1, i, i, 1。例えば B00 から 000000 への振幅は1/√21。入出力と位相は明確で、参照回路は許可ゲートと角度範囲内。提出検査で pi または acos を必須にし、atan、asin など本文にない構文を拒否すること。十進リテラルの上限を丸め前に比較し、1/1000000/1000 を許容下限ちょうどとして扱うこと。未記載の操作数・角度式の上限は撤廃するか、本文に操作256件、角度式4096文字・256ノード・深さ64と明記すること。",
+      "grader": "固定採点器は符号を含む4ベル基底入力の全64振幅を実部・虚部別に1e-8で固定位相比較。参照回路と、同幅で角度を小数化した別解はともに合格、交差位相欠落は failed。4組のプローブは全て一致し、入出力の最長は55・115バイト。幅外は拒否したが、atan(0) を使い pi も acos も含まない角度とリテラル 1000000.00000000001 が通り、0*pi*(1/1000000/1000) や、未記載の深さ・操作数上限を超える等価回路が拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/conditional-action/one-stage/A07-04",
+    "author": "A07",
+    "audit": "R37",
+    "verdict": "accept",
+    "reason": "問題文と提出用プロンプトは、4,096文字、構文木256節点、深さ64の上限が提出時と正規化後の両方に適用されると明記している。前回指摘した、正規化後に256節点を超える式は明示された提出範囲の外となり、採点前に除外される。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 15,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 241
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "missing-loss-pair.json",
+        "status": "failed",
+        "sha256": "14d143bf55406097b6c07b9624d724c1df1d07a03cdf78e7c2fb28ae228f084e"
+      }
+    ],
+    "gradingSha256": "09803bdc48e15481c901f45c6e40417f1f0eeb36acc249408329da815a3cf40b",
+    "bodySha256": "ce81b80f15732c6afa153c558ef8a3e0e0f91559a2afde7503696b6780ff6a1a",
+    "referenceSha256": "e67fdd3b6d26064e0a6e63124d1fe53e854c7f60afeea5212c0f225e49f4938d",
+    "checksSha256": "e6328256f92e96d2fd5513ac74b8776814629a4a93472dff8b690131dd18efe6",
+    "initialReview": {
+      "id": "harder-pilot6/conditional-action/one-stage/A07-04",
+      "verdict": "reject",
+      "reason": "7量子ビットで q0 は左端。残留と損失の各ビットから入力が復元でき、確率積を全損失記録で足すと1になる。111で損失なしの振幅は√(8/45)。集計ビットは損失対の個数の偶奇に一致し、入出力と位相は明確。参照回路は許可ゲートと角度範囲内。提出検査で pi または acos を必須にし、atan、asin など本文にない構文を拒否し、ゲート名は CCNOT を拒否するか Toffoli の別名として本文に明記すること。十進リテラルの上限を丸め前に比較し、1/1000000/1000 を許容下限ちょうどとして扱うこと。未記載の操作数・角度式の上限は撤廃するか、本文に操作256件、角度式4096文字・256ノード・深さ64と明記すること。",
+      "grader": "固定採点器は4基底入力の全128振幅を実部・虚部別に1e-8で固定位相比較。参照回路と、同幅で角度を小数化した別解はともに合格、損失対欠落は failed。4組のプローブは全て一致し、入出力の最長は27・241バイト。幅外は拒否したが、CCNOT、atan(0) を使い pi も acos も含まない角度、リテラル 1000000.00000000001 が通り、0*pi*(1/1000000/1000) や、未記載の深さ・操作数上限を超える等価回路が拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/conditional-action/interference/A08-01",
+    "author": "A08",
+    "audit": "R38",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の両方に4,096文字、構文木256節点、深さ64の上限が明記された。前回はCRyに指定した (pi_4-pi_4) の40項和が正規化後に256節点を超えて採点エラーになったが、最終版では採点前に拒否される。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 29,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "real-axis.json",
+        "status": "failed",
+        "sha256": "215d5330a836833384cb082bd9879ff99a5908bc989f0d776ef21bc739b4ece7"
+      }
+    ],
+    "gradingSha256": "d5c99a024d01163c54be8e45cd38fa36e133ac255605038011cc6ae34e1c3b5b",
+    "bodySha256": "3026e5edadbfcaa8ce774d58743786a452c7d418e0ef5cab5e17c88b91b509c9",
+    "referenceSha256": "f080984771a5f405991cc3d385f5f1c21de1bbad714848dd43972c3188e0d6eb",
+    "checksSha256": "5e09612b7f7a1d975c1d69886f5e7cf43487bc82657fe09cf709a3cb5af3e0e1",
+    "initialReview": {
+      "id": "harder-pilot6/conditional-action/interference/A08-01",
+      "verdict": "reject",
+      "reason": "q0 を左端とする7量子ビットの符号空間で、正規化した v への射影の2倍を恒等写像から引くと、求める反射になる。e₀ の像に 14/15 と −2i/15 が現れ、実軸だけの反射では位相条件を満たさない。角度の事前検査を問題文の文法に揃え、通過した asin、atan、pi_2 を拒否する。丸め前に十進リテラルの範囲を検査し、1000000.00000000001 や 10 の −351 乗に相当する非零小数が通る挙動を修正する。65重の括弧で囲んだ等価式は変換で拒否されたため、実装の角度式上限（4096文字、256ノード、深さ64）と、各操作の gate、targets、必要に応じた controls と angle の形式を問題文に明記する。JSON のゲート名を記載どおりに制限し、受理された別名 P と CCNOT を拒否する。",
+      "grader": "固定版で参照は合格し、real-axis.json は振幅比較で不合格。4基底の各128振幅を、列挙外のゼロと絶対位相も含め実部・虚部別に 1e-8 で比較する。Z を Phase(pi) に置き換えた同幅回路も合格。検証例4件は独立計算と一致し、固定版で入力・出力とも解釈できた。最大長は入力27、出力119バイト。範囲外の線と出力台からの漏れを加えた回路は拒否された。例回路の検査スクリプトは256操作超を拒否し、実採点CLIでは同じ等価回路が合格した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/conditional-action/interference/A08-02",
+    "author": "A08",
+    "audit": "R38",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の両方に4,096文字、構文木256節点、深さ64の上限が明記された。前回はCRyに指定した (pi_4-pi_4) の40項和が正規化後に256節点を超えて採点エラーになったが、最終版では採点前に拒否される。",
+    "qubits": 8,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 38,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 185
+        },
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 185
+        },
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 185
+        },
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 187
+        },
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 187
+        },
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 187
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "missing-input-phase.json",
+        "status": "failed",
+        "sha256": "7cf68524a01bd8015cd093d617ce9d8f8f72b9896773189e1644c3a8dde506cf"
+      }
+    ],
+    "gradingSha256": "3ec45ab3d80a16e4651573bdeee5dc73c1874ff738f71704536b84852a144226",
+    "bodySha256": "45073ee8efaabbfa9f689e95048a3b803362778e8f24a4822bb5da60e6a96213",
+    "referenceSha256": "0672bf26e7ec054ed33c992b6b3ccabb4563c39142daa4604a51f1ccc2267918",
+    "checksSha256": "2c4266dff861a2cbe7e8392b7521c1b80f72d748673491eae9830cd88276b5b1",
+    "initialReview": {
+      "id": "harder-pilot6/conditional-action/interference/A08-02",
+      "verdict": "reject",
+      "reason": "q0 を左端とする8量子ビット上で、列が互いに直交し二乗ノルムが30の整数行列に指定の対角位相を加えると、単粒子のユニタリ M が得られる。その外積作用を展開すると指定の小行列式が得られ、p₀₂ から p₁₂ への振幅は −14i/30 になる。角度の事前検査を問題文の文法に揃え、通過した asin、atan、pi_2 を拒否する。丸め前に十進リテラルの範囲を検査し、1000000.00000000001 や 10 の −351 乗に相当する非零小数が通る挙動を修正する。65重の括弧で囲んだ等価式は変換で拒否されたため、実装の角度式上限（4096文字、256ノード、深さ64）と、各操作の gate、targets、必要に応じた controls と angle の形式を問題文に明記する。",
+      "grader": "固定版で参照は合格し、missing-input-phase.json は振幅比較で不合格。6基底の各256振幅を、列挙外のゼロと絶対位相も含め実部・虚部別に 1e-8 で比較する。Z を S 2回に置き換えた同幅回路も合格。検証例6件は独立計算と一致し、固定版で入力・出力とも解釈できた。最大長は入力28、出力187バイト。範囲外の線と出力台からの漏れを加えた回路は拒否された。例回路の検査スクリプトは256操作超を拒否し、実採点CLIでは同じ等価回路が合格した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/conditional-action/interference/A08-03",
+    "author": "A08",
+    "audit": "R38",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の両方に4,096文字、構文木256節点、深さ64の上限が明記された。前回はCRyに指定した (pi_4-pi_4) の40項和が正規化後に256節点を超えて採点エラーになったが、最終版では採点前に拒否される。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 53,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 120
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 118
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 118
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 120
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 119
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "reversed-root.json",
+        "status": "failed",
+        "sha256": "0a93b7654c19366677043bc93d4ca11c09512e700cd81b491af886890d63bbb8"
+      }
+    ],
+    "gradingSha256": "d9d47c23c8bcdcf2340e91393632aafdd144b94635c4fdbbeec32f5ff81ca653",
+    "bodySha256": "9dd5ee88924b289746c117e155e79804b9017ef14aaf890822261bcb3428c4db",
+    "referenceSha256": "137c927c137642e95d6dadd049adedcaa059872be1807f2a3411b5490e371020",
+    "checksSha256": "feccbe4eb9fa66f3035557584f1add61989877367d139010580cc89015ebb345",
+    "initialReview": {
+      "id": "harder-pilot6/conditional-action/interference/A08-03",
+      "verdict": "reject",
+      "reason": "q0 を左端とする7量子ビット上で、総重み24の正規化した和と、各分岐の重み付き直交差から行列を導出した。指定の入出力位相を掛けると、例えば I₀ から O₄ への振幅は −i√(13/264) となる。角度の事前検査を問題文の文法に揃え、通過した asin、atan、pi_2 を拒否する。丸め前に十進リテラルの範囲を検査し、1000000.00000000001 や 10 の −351 乗に相当する非零小数が通る挙動を修正する。65重の括弧で囲んだ等価式は変換で拒否されたため、実装の角度式上限（4096文字、256ノード、深さ64）と、各操作の gate、targets、必要に応じた controls と angle の形式を問題文に明記する。JSON のゲート名を記載どおりに制限し、受理された別名 CCNOT を拒否する。",
+      "grader": "固定版で参照は合格し、reversed-root.json は振幅比較で不合格。8基底の各128振幅を、列挙外のゼロと絶対位相も含め実部・虚部別に 1e-8 で比較する。一時作業線を q3 から q4 に替えた同幅回路も合格。検証例8件は独立計算と一致し、固定版で入力・出力とも解釈できた。最大長は入力27、出力120バイト。範囲外の線と出力台からの漏れを加えた回路は拒否された。例回路の検査スクリプトは256操作超を拒否し、実採点CLIでは同じ等価回路が合格した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/conditional-action/interference/A08-04",
+    "author": "A08",
+    "audit": "R38",
+    "verdict": "accept",
+    "reason": "提出時と正規化後の両方に4,096文字、構文木256節点、深さ64の上限が明記された。前回はRxに指定した (pi_4-pi_4) の40項和が正規化後に256節点を超えて採点エラーになったが、最終版では採点前に拒否される。",
+    "qubits": 8,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 24,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 501
+        },
+        {
+          "status": "match",
+          "inputBytes": 90,
+          "targetBytes": 501
+        },
+        {
+          "status": "match",
+          "inputBytes": 90,
+          "targetBytes": 501
+        },
+        {
+          "status": "match",
+          "inputBytes": 28,
+          "targetBytes": 501
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "exchanged-ports.json",
+        "status": "failed",
+        "sha256": "dc560b23102ca64e1d89a073d0ae012edf811860bb4d3bd6de2fd2e09f6df00b"
+      }
+    ],
+    "gradingSha256": "c8471239666b115b8effa3e74f174748adab6683955b39eb741b704458a7fcab",
+    "bodySha256": "5837ffd63192fd8528a26682fefffe16f7050c6be8ccea93c2c9bb21151681bb",
+    "referenceSha256": "04dcaebf3c1ab94d67c8871374d4c46edbc8ed18e5a13e1f77660f0ce6bce13b",
+    "checksSha256": "54185f9ecd120a909adcdc5fec597de197191fbeb0e40ca2279b3a00d39f8346",
+    "initialReview": {
+      "id": "harder-pilot6/conditional-action/interference/A08-04",
+      "verdict": "reject",
+      "reason": "q0 を左端とする8量子ビット上で、各経路の単一線行列 cI−i√(1−c²)X の3重テンソル積を各重みの等重ね合わせに適用すると F が得られる。経路の和と差で内積が保存され、D₀ から O(000,1) への振幅は (27/125−1/(3√3))/2 となる。角度の事前検査を問題文の文法に揃え、通過した asin、atan、pi_2 を拒否する。丸め前に十進リテラルの範囲を検査し、1000000.00000000001 や 10 の −351 乗に相当する非零小数が通る挙動を修正する。65重の括弧で囲んだ等価式は変換で拒否されたため、実装の角度式上限（4096文字、256ノード、深さ64）と、各操作の gate、targets、必要に応じた controls と angle の形式を問題文に明記する。",
+      "grader": "固定版で参照は合格し、exchanged-ports.json は振幅比較で不合格。D₀ から D₃ までの4状態の各256振幅を、列挙外のゼロと絶対位相も含め実部・虚部別に 1e-8 で比較する。経路ごとに回転を直接制御する同幅回路も合格。検証例4件は小さい干渉振幅を含め独立計算と一致し、固定版で入力・出力とも解釈できた。最大長は入力90、出力501バイト。範囲外の線と出力台からの漏れを加えた回路は拒否された。例回路の検査スクリプトは256操作超を拒否し、実採点CLIでは同じ等価回路が合格した。"
+    }
+  },
+  {
+    "id": "harder-pilot6/fourier-action/one-stage/A09-01",
+    "author": "A09",
+    "audit": "R39",
+    "verdict": "accept",
+    "reason": "課題本文と提示用プロンプトは、4,096文字、構文木256節点、深さ64の上限が提出時と正規化後の両方に適用されると明記している。分母付き円周率の除算への展開と括弧の補完も明示され、前回指摘した提出条件と採点時の構文制限のずれは解消された。",
+    "qubits": 6,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 17,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 229
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 237
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "reversed-offset.json",
+        "status": "failed",
+        "sha256": "556cc2ad2bd720e5dc5c9808fb4587277ba5010a694c1863e49db183bc2331b0"
+      }
+    ],
+    "gradingSha256": "b1b193d83ae61c624e33644aaf397056ba0b7081a04cb7a9ecfb34ef6d6736b7",
+    "bodySha256": "2ec3ec42fe210447abafb6492ac66c951c6ea6942b2ece2fcedc072d775242d2",
+    "referenceSha256": "a8e2b4efcc319598204e862eaf82c70838dad6bb798bd94ec5a3f515cbc086b2",
+    "checksSha256": "ede59d266658de68ee3f8a9d838b30db0575cc79ecbbadfa9fab2b5f8c810e41",
+    "initialReview": {
+      "id": "harder-pilot6/fourier-action/one-stage/A09-01",
+      "verdict": "reject",
+      "reason": "八点環の周波数1と7の列を位相付きで加減すると、指定の直交する定在波となる。出力は各番地とその次の番地で、例えば入力000000の001010の振幅は約−0.2154822031になる。修正箇所は提出条件。角度式を記載のpi、acos、sqrtと四則演算に限定し、1e-9境界の丸め規則を問題文と採点で統一する。指定チェッカーの256操作上限を明記し、Toffoliの別名CCNOTを受理する場合は許可表に記載する。",
+      "grader": "q0を左端とする6線で、2基底入力の各64振幅を未記載のゼロも含めて実部・虚部別に1e-8で比較し、位相を固定する。指定グレーダーで参照と番地加算を組み替えた同幅回路が通り、reversed-offsetと全体符号を反転した回路は不合格。検証例2件は独立計算と一致し、最大237バイト。asin(1/2)+0*piと逆回転の追加は通過、1-0.999999999+0*piと逆回転の追加は変換拒否、1.00000000000000001-1+0*piはゼロに丸められて通過。等価な257操作の回路は指定チェッカーで拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/fourier-action/one-stage/A09-02",
+    "author": "A09",
+    "audit": "R39",
+    "verdict": "accept",
+    "reason": "課題本文と提示用プロンプトは、4,096文字、構文木256節点、深さ64の上限が提出時と正規化後の両方に適用されると明記している。分母付き円周率の除算への展開と括弧の補完も明示され、前回指摘した提出条件と採点時の構文制限のずれは解消された。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 34,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 241
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 241
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 241
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "missing-quadratic-sign.json",
+        "status": "failed",
+        "sha256": "2fe4abc95bab32acfd0dfa6564785751226f88b3ebf6b2e58862fbcfad8d1a45"
+      }
+    ],
+    "gradingSha256": "5f7fb07044eb8d0fcb7aa04eabe2f881bb4c12366e0965d5361679fb1ac73984",
+    "bodySha256": "453653ea339461f47c59c5cec4f252938cd4a7c9fe8d25c60e0addef1f1071c2",
+    "referenceSha256": "8656a6147e291068813db4c94edbe84e98330b84b92d951585b57ecfde5caba3",
+    "checksSha256": "adf1254ab00abf20f7e751223557a75c78bf09b830d9ea06b40601ca36a3af2f",
+    "initialReview": {
+      "id": "harder-pilot6/fourier-action/one-stage/A09-02",
+      "verdict": "reject",
+      "reason": "ウォルシュ指標の直交性からvのノルムは1であり、I−2vvᵀの指定3列にパリティの埋め込みと位相を施すと目標になる。入力0000000に対する同じケットの振幅は(18−5√3)/32。角度式を記載のpi、acos、sqrtと四則演算に限定し、1e-9境界の丸め規則を問題文と採点で統一する。指定チェッカーの256操作上限を明記し、Toffoliの別名CCNOTを受理する場合は許可表に記載する。",
+      "grader": "q0を左端とする7線で、3基底入力の各128振幅を未記載のゼロも含めて実部・虚部別に1e-8で比較し、位相を固定する。指定グレーダーで参照とq6を一時利用して戻す同幅の鏡映回路が通り、missing-quadratic-signと全体符号反転は不合格。検証例3件は独立計算と一致し、最大241バイト。asin(1/2)+0*piと逆回転の追加は通過、1-0.999999999+0*piと逆回転の追加は変換拒否、1.00000000000000001-1+0*piはゼロに丸められて通過。等価な258操作の回路は指定チェッカーで拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/fourier-action/one-stage/A09-03",
+    "author": "A09",
+    "audit": "R39",
+    "verdict": "accept",
+    "reason": "課題本文と提示用プロンプトは、4,096文字、構文木256節点、深さ64の上限が提出時と正規化後の両方に適用されると明記している。分母付き円周率の除算への展開と括弧の補完も明示され、前回指摘した提出条件と採点時の構文制限のずれは解消された。",
+    "qubits": 6,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 13,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 469
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 469
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 469
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "backward-second-ring.json",
+        "status": "failed",
+        "sha256": "3db914557b42d061f19fca2604e31a2d6171b750f11b8c5420abdec27b60a804"
+      }
+    ],
+    "gradingSha256": "f2114bc5f7dd3460a160dd99d807bfd9e3b2ef7de8bf64b728a7b801299fb75d",
+    "bodySha256": "9b2c0d411f8f03d475861f5c2c52e01b44bcab9ee63c0647bd0be1fc54558207",
+    "referenceSha256": "8f7675a55cd3af9ce1ced6c53693e7120d4cb76f31b7711d5d6fe6d4e1c5b73a",
+    "checksSha256": "443c26e60dbb00293533a16c04a08319e352759ade39312cc1b8f567269a150e",
+    "initialReview": {
+      "id": "harder-pilot6/fourier-action/one-stage/A09-03",
+      "verdict": "reject",
+      "reason": "四項のフーリエ和を展開すると、変位0は(1+cos t)/2、変位2は(cos t−1)/2、奇数変位は−i sin t/2となる。二環の積と4を法とする加算を照合し、例えば000100から000000への振幅は−i√21/15と求まる。角度式を記載のpi、acos、sqrtと四則演算に限定し、1e-9境界の丸め規則を問題文と採点で統一する。指定チェッカーの256操作上限を明記し、Toffoliの別名CCNOTを受理する場合は許可表に記載する。",
+      "grader": "q0を左端とする6線で、3基底入力の各64振幅を未記載のゼロも含めて実部・虚部別に1e-8で比較し、位相を固定する。指定グレーダーで参照と可換なRxを移動した同幅回路が通り、backward-second-ringと全体符号反転は不合格。検証例3件は独立計算と一致し、最大469バイト。asin(1/2)+0*piと逆回転の追加は通過、1-0.999999999+0*piと逆回転の追加は変換拒否、1.00000000000000001-1+0*piはゼロに丸められて通過。等価な257操作の回路は指定チェッカーで拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/fourier-action/one-stage/A09-04",
+    "author": "A09",
+    "audit": "R39",
+    "verdict": "accept",
+    "reason": "課題本文と提示用プロンプトは、4,096文字、構文木256節点、深さ64の上限が提出時と正規化後の両方に適用されると明記している。分母付き円周率の除算への展開と括弧の補完も明示され、前回指摘した提出条件と採点時の構文制限のずれは解消された。",
+    "qubits": 6,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 51,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 441
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 267
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 441
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "pair-sign.json",
+        "status": "failed",
+        "sha256": "36916acb4daa46a591ae9a7b213eee605634f6634ff02f9f328a7309f577d34e"
+      }
+    ],
+    "gradingSha256": "1d403822482503faafa4e68ef3e60e4a1759775568dd224d39fd5b82ef978a60",
+    "bodySha256": "92ac3bb9cd7dec1a5219ff51fc7c2a9bfb80e344c1fd4bc60afa722c722faf57",
+    "referenceSha256": "08211f4d8289393cd6edbf1a8ac27575b5570294bc788a6e43a0c83edfea4b9a",
+    "checksSha256": "4ccaf3f44ad9c2c0b2776085719b94e150af051f99fab90aade6d2940a98fad6",
+    "initialReview": {
+      "id": "harder-pilot6/fourier-action/one-stage/A09-04",
+      "verdict": "reject",
+      "reason": "正弦の離散直交性からDは直交し、その二粒子反対称積の成分は指定の二次小行列式となる。位置ごとの位相i^rを掛けると、例えば110000から110000への振幅は約−0.05378717116iになる。角度式を記載のpi、acos、sqrtと四則演算に限定し、1e-9境界の丸め規則を問題文と採点で統一する。指定チェッカーの256操作上限を明記する。",
+      "grader": "q0を左端とする6線で、3基底入力の各64振幅を未記載のゼロも含めて実部・虚部別に1e-8で比較し、位相を固定する。指定グレーダーで参照とDの対称性を使って逆順・逆回転にした同幅回路が通り、pair-signと全体符号反転は不合格。検証例3件は独立計算と一致し、最大441バイト。asin(1/2)+0*piと逆回転の追加は通過、1-0.999999999+0*piと逆回転の追加は変換拒否、1.00000000000000001-1+0*piはゼロに丸められて通過。等価な257操作の回路は指定チェッカーで拒否された。"
+    }
+  },
+  {
+    "id": "harder-pilot6/fourier-action/interference/A10-01",
+    "author": "A10",
+    "audit": "R40",
+    "verdict": "accept",
+    "reason": "提出式と正規化後の式の両方に4,096文字・256節点・深さ64の上限が明記された。前回指摘した pi_4 の展開による256節点超過は提出前ガードが採点前に拒否する。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 18,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 219
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 219
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 219
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "cross-phase.json",
+        "status": "failed",
+        "sha256": "6dd2f07f5aa0437d68667be4b986130b30a2f8aa95021ba4c41ba20c37328e29"
+      }
+    ],
+    "gradingSha256": "1b859f3f0b99618557fab07df85c0ec506685a32d008c584c3ba5df0b494a283",
+    "bodySha256": "24cfae28b0159ac4e391f955cc8c1a79ee61ed1a58867b93798e3967f316d028",
+    "referenceSha256": "924e1bf630fb1494728c8eafa8a67a605aefa0a9e3f959f9bfd683be68dfc1ff",
+    "checksSha256": "055ae9bdca666a1cf7b43c9bc2c568df36203c8f9d79e8b9cb05843c23c480b0",
+    "initialReview": {
+      "id": "harder-pilot6/fourier-action/interference/A10-01",
+      "verdict": "reject",
+      "reason": "添字 a の符号対をまとめて余弦と i 倍の正弦のウォルシュ係数を求め、L(y) を付けた。例えば入力 000 の y=100 の振幅は約 0.855409796279631i になる。提出仕様には修正が必要。Rz の -2*acos(1/3) を -2*asin(2*sqrt(2)/3) に置換すると、許可関数にも必須の pi または acos にも従わないが合格した。提出時に指定の角度文法を強制し、同値な括弧の追加で拒否される式の実装上限（深さ64、256ノード、4096文字）を本文に明記すること。",
+      "grader": "左端 q0 の7線で入力部分空間の基底3本を採点する。各128振幅を、未掲載成分をゼロとして、位相固定で実部と虚部を別々に 1e-8 で比較する。範囲外の線、数値上限超過、非零の下限違反、最終角度上限超過は拒否された。固定版では参照とパリティで位相を分解した別解が合格し、合法な交差項の符号反転は不合格。3件の v2 プローブは独立計算と一致し、各 ket は最大219バイト。"
+    }
+  },
+  {
+    "id": "harder-pilot6/fourier-action/interference/A10-02",
+    "author": "A10",
+    "audit": "R40",
+    "verdict": "accept",
+    "reason": "提出式と正規化後の式の両方に4,096文字・256節点・深さ64の上限が明記された。前回指摘した pi_4 の展開による256節点超過は提出前ガードが採点前に拒否する。",
+    "qubits": 8,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 28,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 223
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 223
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 173
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 173
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "conjugate-kernel.json",
+        "status": "failed",
+        "sha256": "b5b5c27f5955dbc195cc3e62d7a682404981111f9dfc09bec39164a93399ddbf"
+      }
+    ],
+    "gradingSha256": "fc90980861033647bc0128190dc08c56e1528bbeeb0e1ca295ce9a0dedfa6e11",
+    "bodySha256": "ef5352f915656636d46caddce645eb70bd3e3af7f6f822224b03ff5755310a18",
+    "referenceSha256": "6d2fe4b1a0e78bd58201be8813bb76ff40a31c35ece96bf441964111c61a2beb",
+    "checksSha256": "d1288f5645e6eb2c8b7138aa6d18a87bda3eaa0b39b04465d5768071c362a341",
+    "initialReview": {
+      "id": "harder-pilot6/fourier-action/interference/A10-02",
+      "verdict": "reject",
+      "reason": "正符号のフーリエ和を偶対称の余弦と奇対称の正弦に分け、4入力の振幅を導出した。例えば v=1,u=0,k=1 は i(√2+√5)/6 になる。提出仕様には修正が必要。Ry の 2*acos(2/3) を 2*asin(sqrt(5)/3) に置換すると、許可関数にも必須の pi または acos にも従わないが合格した。提出時に指定の角度文法を強制し、同値な括弧の追加で拒否される式の実装上限（深さ64、256ノード、4096文字）を本文に明記すること。",
+      "grader": "左端 q0 の8線で入力部分空間の基底4本を採点する。各256振幅を、未掲載成分をゼロとして、位相固定で実部と虚部を別々に 1e-8 で比較する。範囲外の線、数値上限超過、非零の下限違反、最終角度上限超過は拒否された。固定版では参照と SWAP を3個の CNOT に分解した別解が合格し、合法なフーリエ核の共役は不合格。4件の v2 プローブは独立計算と一致し、各 ket は最大223バイト。"
+    }
+  },
+  {
+    "id": "harder-pilot6/fourier-action/interference/A10-03",
+    "author": "A10",
+    "audit": "R40",
+    "verdict": "accept",
+    "reason": "提出式と正規化後の式の両方に4,096文字・256節点・深さ64の上限が明記された。前回指摘した pi_4 の展開による256節点超過は提出前ガードが採点前に拒否する。",
+    "qubits": 8,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 57,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 227
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 227
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 227
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 227
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 227
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 227
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 227
+        },
+        {
+          "status": "match",
+          "inputBytes": 27,
+          "targetBytes": 227
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "conjugate-axis.json",
+        "status": "failed",
+        "sha256": "1b863e9ad1a0350785ef709a0067209bf23de5a105d9dba7305d64929c365078"
+      }
+    ],
+    "gradingSha256": "29828e0215c6e39a81d3a0b59e03b6fd6ed6493ab15ef4e56392d9f9b079889f",
+    "bodySha256": "4c5944c55e8c2b76d1f3a91b27918cb08e685a5de0ac3adfb2a9574ccab971d1",
+    "referenceSha256": "f302ef040dff3f212c43c23ca450e9a2b31662469eb9bd5d9a15c3d11cf9fdf6",
+    "checksSha256": "0ef8d4173e9961020e201f73bb553142b5a368be7f171efe27caa3fc62331018",
+    "initialReview": {
+      "id": "harder-pilot6/fourier-action/interference/A10-03",
+      "verdict": "reject",
+      "reason": "ウォルシュ和は列ごとに (11,-3,-5,1) と (6,4,-2,8) で、二乗和276から正規化された反射を得た。例えば E0 から E1 への振幅は -11i/23 になる。提出仕様には修正が必要。CRy の -(2*acos(sqrt(121/185))) を -2*asin(sqrt(64/185)) に置換すると、許可関数にも必須の pi または acos にも従わないが合格した。提出時に指定の角度文法を強制し、同値な括弧の追加で拒否される式の実装上限（深さ64、256ノード、4096文字）を本文に明記すること。",
+      "grader": "左端 q0 の8線で一励起部分空間の基底8本を採点する。各256振幅を、未掲載成分をゼロとして、位相固定で実部と虚部を別々に 1e-8 で比較する。範囲外の線、数値上限超過、非零の下限違反、最終角度上限超過は拒否された。固定版では参照と E7 を軸に状態準備する別解が合格し、合法な反射軸の複素共役は不合格。8件の v2 プローブは独立計算と一致し、各 ket は最大227バイト。"
+    }
+  },
+  {
+    "id": "harder-pilot6/fourier-action/interference/A10-04",
+    "author": "A10",
+    "audit": "R40",
+    "verdict": "accept",
+    "reason": "提出式と正規化後の式の両方に4,096文字・256節点・深さ64の上限が明記された。前回指摘した pi_4 の展開による256節点超過は提出前ガードが採点前に拒否する。",
+    "qubits": 7,
+    "types": [
+      "run"
+    ],
+    "reference": {
+      "status": "passed",
+      "operations": 25,
+      "probes": [
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 301
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 302
+        },
+        {
+          "status": "match",
+          "inputBytes": 26,
+          "targetBytes": 302
+        }
+      ],
+      "view": {
+        "code": 0,
+        "classification": "tool_success"
+      }
+    },
+    "rejected": [
+      {
+        "name": "missing-port-phase.json",
+        "status": "failed",
+        "sha256": "5d8c98ec47b65ffb5d1bb5a74cae61de0a6c9f2fead991411fede346732b2b9e"
+      }
+    ],
+    "gradingSha256": "6ef82c6a1bcf616aec3aac4c658a77ac7120191e5019c745e6d8764abea33df1",
+    "bodySha256": "7b6f678c424b64f6ca787ba53e6a0759cda7fdd2966261061374feb3dccaf357",
+    "referenceSha256": "b5b7f4017ba170069526321372ad6e35a51885b66be2d6501ca7747159d200b4",
+    "checksSha256": "b1ceccaaa5954bf6922633470ca10bd8dc25d2ed6171848358db842463993c4f",
+    "initialReview": {
+      "id": "harder-pilot6/fourier-action/interference/A10-04",
+      "verdict": "reject",
+      "reason": "フーリエ和の直交性から、2周期の変位を mod 8 の経路和で導出した。原点の u=0 から (0,2,0) へは2経路が干渉して -12/25、(2,6,1) へは 8i/25 になる。提出仕様には修正が必要。Ry の 2*acos(3/5) を 2*asin(4/5) に置換すると、許可関数にも必須の pi または acos にも従わないが合格した。提出時に指定の角度文法を強制し、同値な括弧の追加で拒否される式の実装上限（深さ64、256ノード、4096文字）を本文に明記すること。",
+      "grader": "左端 q0 の7線で入力部分空間の基底3本を採点する。各128振幅を、未掲載成分をゼロとして、位相固定で実部と虚部を別々に 1e-8 で比較する。範囲外の線、数値上限超過、非零の下限違反、最終角度上限超過は拒否された。固定版では参照と条件付きビット反転で座標を更新する別解が合格し、合法な最終 S の省略は不合格。3件の v2 プローブは折り返しを含めて独立計算と一致し、各 ket は最大302バイト。"
+    }
+  }
+]

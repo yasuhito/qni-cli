@@ -1,0 +1,147 @@
+{
+  "operations": [
+    {
+      "gate": "X",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        1
+      ],
+      "controls": [
+        0
+      ],
+      "angle": "2*acos(sqrt(29/115))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        0
+      ],
+      "controls": [
+        1
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        2
+      ],
+      "controls": [
+        1
+      ],
+      "angle": "2*acos(sqrt(2/86))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        1
+      ],
+      "controls": [
+        2
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        3
+      ],
+      "controls": [
+        2
+      ],
+      "angle": "2*acos(sqrt(13/84))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        2
+      ],
+      "controls": [
+        3
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        4
+      ],
+      "controls": [
+        3
+      ],
+      "angle": "2*acos(sqrt(26/71))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        3
+      ],
+      "controls": [
+        4
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        5
+      ],
+      "controls": [
+        4
+      ],
+      "angle": "2*acos(sqrt(13/45))"
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        5
+      ]
+    },
+    {
+      "gate": "Phase",
+      "targets": [
+        0
+      ],
+      "angle": "-acos(2/sqrt(29))"
+    },
+    {
+      "gate": "Phase",
+      "targets": [
+        1
+      ],
+      "angle": "acos(-1/sqrt(2))"
+    },
+    {
+      "gate": "Phase",
+      "targets": [
+        2
+      ],
+      "angle": "acos(3/sqrt(13))"
+    },
+    {
+      "gate": "Phase",
+      "targets": [
+        3
+      ],
+      "angle": "-acos(1/sqrt(26))"
+    },
+    {
+      "gate": "Phase",
+      "targets": [
+        4
+      ],
+      "angle": "acos(-2/sqrt(13))"
+    },
+    {
+      "gate": "Phase",
+      "targets": [
+        5
+      ],
+      "angle": "-acos(4/sqrt(32))"
+    }
+  ]
+}

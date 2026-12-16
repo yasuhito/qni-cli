@@ -1,0 +1,27 @@
+{
+  "operations": [
+    {"gate": "CNOT", "targets": [0], "controls": [2]},
+    {"gate": "CNOT", "targets": [0], "controls": [4]},
+    {"gate": "CNOT", "targets": [1], "controls": [3]},
+    {"gate": "CRy", "targets": [5], "controls": [0], "angle": "-(2*(acos(5/13)-acos(3/5)))"},
+    {"gate": "Ry", "targets": [5], "angle": "-(2*acos(3/5))"},
+    {"gate": "CNOT", "targets": [5], "controls": [6]},
+    {"gate": "ControlledPhase", "targets": [6], "controls": [1], "angle": "-(pi/2)"},
+    {"gate": "Phase", "targets": [6], "angle": "-(pi/2)"},
+    {"gate": "Ry", "targets": [6], "angle": "-(acos(1/3))"},
+    {"gate": "X", "targets": [5]},
+    {"gate": "X", "targets": [6]},
+    {"gate": "CZ", "targets": [6], "controls": [5]},
+    {"gate": "X", "targets": [6]},
+    {"gate": "X", "targets": [5]},
+    {"gate": "Ry", "targets": [6], "angle": "acos(1/3)"},
+    {"gate": "Phase", "targets": [6], "angle": "pi/2"},
+    {"gate": "ControlledPhase", "targets": [6], "controls": [1], "angle": "pi/2"},
+    {"gate": "CNOT", "targets": [5], "controls": [6]},
+    {"gate": "Ry", "targets": [5], "angle": "2*acos(3/5)"},
+    {"gate": "CRy", "targets": [5], "controls": [0], "angle": "2*(acos(5/13)-acos(3/5))"},
+    {"gate": "CNOT", "targets": [1], "controls": [3]},
+    {"gate": "CNOT", "targets": [0], "controls": [4]},
+    {"gate": "CNOT", "targets": [0], "controls": [2]}
+  ]
+}

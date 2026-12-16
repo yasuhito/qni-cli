@@ -1,0 +1,252 @@
+{
+  "operations": [
+    {
+      "gate": "CZ",
+      "targets": [
+        2
+      ],
+      "controls": [
+        1
+      ]
+    },
+    {
+      "gate": "H",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "H",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "gate": "H",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        1
+      ],
+      "controls": [
+        0
+      ],
+      "angle": "-(2*acos(2/sqrt(7)))"
+    },
+    {
+      "gate": "X",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "Ry",
+      "targets": [
+        0
+      ],
+      "angle": "-(2*acos(sqrt(7)/4))"
+    },
+    {
+      "gate": "X",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "H",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "Toffoli",
+      "targets": [
+        2
+      ],
+      "controls": [
+        0,
+        1
+      ]
+    },
+    {
+      "gate": "H",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "gate": "X",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "Ry",
+      "targets": [
+        0
+      ],
+      "angle": "2*acos(sqrt(7)/4)"
+    },
+    {
+      "gate": "X",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "CRy",
+      "targets": [
+        1
+      ],
+      "controls": [
+        0
+      ],
+      "angle": "2*acos(2/sqrt(7))"
+    },
+    {
+      "gate": "X",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "H",
+      "targets": [
+        0
+      ]
+    },
+    {
+      "gate": "H",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "gate": "H",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "gate": "CZ",
+      "targets": [
+        2
+      ],
+      "controls": [
+        1
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        3
+      ],
+      "controls": [
+        0
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        3
+      ],
+      "controls": [
+        1
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        1
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        4
+      ],
+      "controls": [
+        2
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        5
+      ],
+      "controls": [
+        2
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        5
+      ],
+      "controls": [
+        0
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        6
+      ],
+      "controls": [
+        3
+      ]
+    },
+    {
+      "gate": "CNOT",
+      "targets": [
+        6
+      ],
+      "controls": [
+        2
+      ]
+    },
+    {
+      "gate": "S",
+      "targets": [
+        6
+      ]
+    }
+  ]
+}
