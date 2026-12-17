@@ -6,6 +6,31 @@ const { reconstructFinal } =
 
 const tolerance = 1e-8;
 
+function emptyCircuit(candidate, task, compiled) {
+  if (Buffer.byteLength(candidate) > 65536) return null;
+  try {
+    const submission = JSON.parse(candidate);
+    if (!Array.isArray(submission?.operations) || submission.operations.length)
+      return null;
+    const { convertNeutralCircuitJsonToQniSubmission } = require(
+      path.join(
+        compiled,
+        "evaluation_runner/neutral_circuit_json_submission.js"
+      )
+    );
+    if (
+      convertNeutralCircuitJsonToQniSubmission({
+        availableGates: task.availableGates,
+        submissionText: candidate,
+      }) === ""
+    )
+      return { qubits: task.qubits, cols: [] };
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function validateProbes(probes, width) {
   assert(Array.isArray(probes) && probes.length >= 1 && probes.length <= 4);
   assert.equal(new Set(probes.map(({ input }) => input)).size, probes.length);
@@ -38,12 +63,13 @@ function checkCandidate({
   if (candidate === null) return { status: "invalid_submission" };
   const directory = path.join(artifacts, `auto-check-${round}`);
   fs.mkdirSync(directory, { mode: 0o700 });
-  const circuit = reconstructFinal({
-    finalText: candidate,
-    availableGates: task.availableGates,
-    compiled,
-    artifacts: directory,
-  });
+  const circuit =
+    reconstructFinal({
+      finalText: candidate,
+      availableGates: task.availableGates,
+      compiled,
+      artifacts: directory,
+    }) ?? emptyCircuit(candidate, task, compiled);
   if (!circuit || circuit.qubits > task.qubits)
     return { status: "invalid_submission" };
   circuit.qubits = task.qubits;

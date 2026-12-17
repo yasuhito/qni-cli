@@ -244,3 +244,35 @@ test("global phase is shared across the public probe inputs", (t) => {
   assert.equal(evaluate("exact", identity, 2), "mismatch");
   assert.equal(evaluate("global", z, 3), "mismatch");
 });
+
+test("an empty operation list is checked as identity on the task width", (t) => {
+  const artifacts = fs.mkdtempSync(
+    path.join(os.tmpdir(), "qni-autocheck-empty-")
+  );
+  t.after(() => fs.rmSync(artifacts, { recursive: true, force: true }));
+  const evaluate = (candidate, output, round) =>
+    checkCandidate({
+      candidate,
+      task: { qubits: 4, availableGates: ["X(target)"] },
+      compiled: path.resolve(__dirname, "../dist"),
+      artifacts,
+      round,
+      deadline: Date.now() + 30_000,
+      target: {
+        phase: "exact",
+        probes: [{ input: "1001", target: [[output, 1, 0]] }],
+      },
+    });
+  const identity = '{"operations":[]}';
+  const match = evaluate(identity, "1001", 1);
+  assert.equal(match.status, "match");
+  assert.equal(match.probes[0].errorL2, 0);
+  const mismatch = evaluate(identity, "0001", 2);
+  assert.equal(mismatch.status, "mismatch");
+  assert.equal(mismatch.probes[0].errorL2, Math.SQRT2);
+  assert.equal(evaluate(null, "1001", 3).status, "invalid_submission");
+  assert.equal(
+    evaluate('{"operations":[],"extra":true}', "1001", 4).status,
+    "invalid_submission"
+  );
+});
