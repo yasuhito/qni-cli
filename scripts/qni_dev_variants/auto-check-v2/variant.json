@@ -1,0 +1,4 @@
+{
+  "name": "auto-check-v2",
+  "description": "Harness-supplied checks of public task targets, with up to two resubmissions and no model tools."
+}
